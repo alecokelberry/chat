@@ -49,14 +49,6 @@
       "computedHash": "7ff2383b40fe9d8f3e753d267d964fb2b44d120a948fd2a57c3b26ddfc318370",
       "installMode": "copy"
     },
-    "better-auth-best-practices": {
-      "source": "better-auth/skills",
-      "commit": "20c9e88a5c007461a703f1c213572b073196113e",
-      "sourceType": "github",
-      "skillPath": "better-auth/best-practices/SKILL.md",
-      "computedHash": "2773c3687f2cf96d659049ebf2d8c86058a33541b09360712df0dc6b1404c403",
-      "installMode": "copy"
-    },
     "better-auth-security-best-practices": {
       "source": "better-auth/skills",
       "commit": "20c9e88a5c007461a703f1c213572b073196113e",
