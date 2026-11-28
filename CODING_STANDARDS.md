@@ -48,5 +48,6 @@ Polished at every size (1440 and 390), in light and dark, by mouse, touch and ke
 | A drawer, sheet, swipe or drag                                                     | `gestures`, `apple-design`                 | 1:1 tracking, interruptible, velocity on release, rubber-banding, reduced motion                       |
 | Motion that stutters, or a long list or stream                                     | `animation-performance`                    | Composite-only properties, main-thread work during motion                                              |
 | A new part whose look isn't settled                                                | `prototype`                                | Real directions behind a picker; Alec picks                                                            |
+| Sign-in, sessions or passkeys (`src/lib/auth`, Better Auth's config)               | `better-auth-security-best-practices`      | Session and cookie settings, trusted origins, rate limits, secret handling                             |
 
 `review-animations` and `learn-taste` are Alec's to run.
