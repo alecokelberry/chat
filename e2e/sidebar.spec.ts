@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 
 import {
+  deleteChatAt,
   closeDeleteToast,
   expect,
   expectNoHeldStart,
@@ -481,13 +482,7 @@ const rowFor = (page: Page, path: string) =>
  *  makes a chat it keeps deletes it, since the agent test sees only the
  *  first 100 controls. */
 async function deleteForGood(page: Page, path: string) {
-  await rowFor(page, path).hover()
-  await sidebar(page)
-    .getByRole("listitem")
-    .filter({ has: page.locator(`a[href="${path}"]`) })
-    .getByRole("button", { name: /^Actions for / })
-    .click()
-  await menu(page).getByRole("menuitem", { name: "Delete" }).click()
+  await deleteChatAt(page, path)
   await expect(toasts(page)).toContainText("Chat deleted")
   // The row's … went with it, so focus goes to the page.
   await expect(page.locator("#main")).toBeFocused()
@@ -675,11 +670,11 @@ test("holds up with 1,000 chats and worst-case titles", async ({ page }) => {
   await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
   await expect(last).toHaveAttribute("aria-current", "page")
 
-  // Search lists its 7 actions and the recent 50, and ranks all 1,000
+  // Search lists its 6 actions and the recent 50, and ranks all 1,000
   // (only the rows in view render), so the oldest is a few letters away.
   await page.keyboard.press("ControlOrMeta+k")
   const search = page.getByRole("dialog", { name: "Search" })
-  await expect(search.getByRole("option")).toHaveCount(57)
+  await expect(search.getByRole("option")).toHaveCount(56)
   await page
     .getByRole("combobox", { name: "Search chats" })
     .fill("seeded chat 995")

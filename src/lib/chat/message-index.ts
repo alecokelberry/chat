@@ -14,8 +14,7 @@
 // an edited question's old text and the replies an edit or Retry replaced
 // stop matching. A question's attachments count by their file names. A
 // chat whose words were never all indexed (one from before the index, or
-// the tour, put back whole, or one whose index write failed, which marks it
-// unindexed) is indexed whole instead:
+// one whose index write failed, which marks it unindexed) is indexed whole instead:
 // on its next reply, or sooner, when Search opens and asks the agents of a
 // few such chats to (indexOlderChats, src/lib/chat/list.ts). Rows belong to their chat's row in the chat list, so
 // deleting a chat (or its user) deletes its text too.

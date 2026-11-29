@@ -551,12 +551,6 @@ test.describe("actions", () => {
     await expect(sidebar(page)).not.toHaveAttribute("data-collapsed")
   })
 
-  test("Feature tour opens the tour chat", async ({ page }) => {
-    await signInAsDev(page)
-    await run(page, "tour", "Feature tour")
-    await expect(page).toHaveURL(/\/c\//)
-  })
-
   test("a phone's palette has no Toggle sidebar", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signInAsDev(page)

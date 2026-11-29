@@ -1,6 +1,6 @@
-// The sidebar's account row and its menu: Settings, Theme, Feature tour, Sign out.
+// The sidebar's account row and its menu: Settings, Theme, Sign out.
 // The rail shows the avatar alone, named in a tooltip.
-import { CompassIcon, LogOutIcon, SettingsIcon } from "lucide-react"
+import { LogOutIcon, SettingsIcon } from "lucide-react"
 
 import type { SettingsController } from "@/components/chat/settings-dialog"
 
@@ -23,7 +23,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
-import { useOpenTour } from "@/lib/chat/use-open-tour"
 import { initialsOf } from "@/lib/settings/initials"
 
 export type Account = { name: string; email: string }
@@ -32,16 +31,13 @@ export function AccountMenu({
   account,
   settings,
   tooltip = false,
-  onOpenChat,
 }: {
   account: Account
   settings: SettingsController
   tooltip?: boolean
-  onOpenChat?: () => void
 }) {
   const toggleTheme = useToggleTheme()
   const signOut = useSignOut()
-  const openTour = useOpenTour(onOpenChat)
   return (
     <>
       <Menu>
@@ -88,10 +84,6 @@ export function AccountMenu({
           <MenuItem closeOnSelect={false} onSelect={toggleTheme}>
             <ThemeIcon />
             Theme
-          </MenuItem>
-          <MenuItem onSelect={openTour}>
-            <CompassIcon aria-hidden />
-            Feature tour
           </MenuItem>
           <MenuSeparator />
           <MenuItem data-agent-confirm={SIGN_OUT_CONFIRM} onSelect={signOut}>
