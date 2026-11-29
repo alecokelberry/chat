@@ -46,8 +46,13 @@ export function WarmAgentProvider({ children }: { children: ReactNode }) {
   const [started, setStarted] = useState<ReadonlySet<string>>(new Set())
   const pathname = useLocation({ select: (l) => l.pathname })
   const listChanged = useListChanged()
-  if (id !== undefined && pathname === `/c/${id}` && !started.has(id))
+  // Added once, as the page moves on to the chat, so a chat settled while
+  // its page is still open isn't added again.
+  const [entered, setEntered] = useState<string>()
+  if (id !== undefined && pathname === `/c/${id}` && entered !== id) {
+    setEntered(id)
     setStarted(new Set(started).add(id))
+  }
   const warming =
     id !== undefined && (pathname === "/" || pathname === `/c/${id}`)
       ? id
