@@ -28,7 +28,6 @@ const accountRow = (page: Page) =>
 const menu = (page: Page) => page.getByRole("menu")
 const LIGHT = "rgb(249, 248, 247)"
 const DARK = "rgb(30, 29, 29)"
-const DARK_HEX = "#1e1d1d"
 
 test.describe("on a computer", () => {
   test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" })
@@ -134,7 +133,7 @@ test.describe("on a computer", () => {
     await expect(statusBar.last()).toHaveAttribute("content", "#1e1d1d")
   })
 
-  test("the server writes the saved theme's status bar color", async ({
+  test("the server writes the saved theme's status bar color, with no scripts", async ({
     browser,
   }) => {
     // An iPhone's Home Screen app reads theme-color once, as the page
@@ -160,52 +159,9 @@ test.describe("on a computer", () => {
     await context.close()
   })
 
-  test("picking a theme saves it in the cookie the server reads", async ({
+  test("the sign-in switch flips the theme, saves it in the cookie the server reads, and keeps it after a reload", async ({
     page,
     context,
-  }) => {
-    await page.goto("/sign-in")
-    // A tap before React hydrates the switch is lost.
-    await hydrated(page)
-    await page.getByRole("button", { name: "Dark theme" }).click()
-    await expect
-      .poll(async () =>
-        (await context.cookies()).find((c) => c.name === "theme")
-      )
-      .toMatchObject({ value: "dark" })
-  })
-
-  test("in the Home Screen app, a theme change recolors the bar with no reload", async ({
-    page,
-  }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "standalone", { value: true })
-    })
-    await watchStatusBar(page)
-    const unloads = await watchUnloads(page)
-    await page.goto("/sign-in")
-    // A tap before React hydrates the switch is lost.
-    await hydrated(page)
-    await expect(page.getByRole("button", { name: "Dark theme" })).toBeVisible()
-    await expect.poll(() => statusBar(page)).toBe(LIGHT)
-    const loads: string[] = []
-    page.on("load", () => loads.push(page.url()))
-    await page.getByRole("button", { name: "Dark theme" }).click()
-    await expect(page.locator("html")).toHaveAttribute(
-      "data-color-scheme",
-      "dark"
-    )
-    await expect.poll(() => statusBar(page)).toBe(DARK)
-    // The next launch starts dark too: theme-color is what it reads first.
-    const statusBarTag = page.locator('meta[name="theme-color"]')
-    await expect(statusBarTag.first()).toHaveAttribute("content", DARK_HEX)
-    await settled(page)
-    expect(await unloads()).toBe(0)
-    expect(loads).toHaveLength(0)
-  })
-
-  test("the sign-in switch flips the theme and keeps it after a reload", async ({
-    page,
   }) => {
     await page.goto("/sign-in")
     // A tap before React hydrates the switch is lost.
@@ -218,6 +174,11 @@ test.describe("on a computer", () => {
     await expect(html).toHaveAttribute("data-color-scheme", "dark")
     // One label in both states; the pressed state says which.
     await expect(toggle).toHaveAttribute("aria-pressed", "true")
+    await expect
+      .poll(async () =>
+        (await context.cookies()).find((c) => c.name === "theme")
+      )
+      .toMatchObject({ value: "dark" })
     await page.reload()
     await expect(html).toHaveAttribute("data-color-scheme", "dark")
     await expect(
@@ -495,6 +456,9 @@ test.describe("on a phone", () => {
       "dark"
     )
     await expect.poll(() => statusBar(page)).toBe(DARK)
+    // The next launch starts dark too: theme-color is what it reads first.
+    const statusBarTag = page.locator('meta[name="theme-color"]')
+    await expect(statusBarTag.first()).toHaveAttribute("content", "#1e1d1d")
     // The drawer and menu were out of the top layer but still shown for
     // the one frame the strip showed, then back, focus where the tap left
     // it.

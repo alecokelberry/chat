@@ -522,7 +522,7 @@ test.describe("actions", () => {
     await expect(dialog(page)).toHaveCount(0)
   }
 
-  test("Change theme flips light and dark like the Theme button", async ({
+  test("Change theme flips light and dark, and Sign out lands on /sign-in", async ({
     page,
   }) => {
     await signInAsDev(page)
@@ -530,6 +530,10 @@ test.describe("actions", () => {
     const before = await html.getAttribute("data-color-scheme")
     await run(page, "theme", "Change theme")
     await expect(html).not.toHaveAttribute("data-color-scheme", before ?? "")
+
+    // Sign out ends the session and lands on sign-in.
+    await run(page, "sign out", "Sign out")
+    await expect(page).toHaveURL(/\/sign-in$/)
   })
 
   test("Open settings opens Settings", async ({ page }) => {
@@ -551,12 +555,6 @@ test.describe("actions", () => {
     await signInAsDev(page)
     await run(page, "tour", "Feature tour")
     await expect(page).toHaveURL(/\/c\//)
-  })
-
-  test("Sign out lands on /sign-in", async ({ page }) => {
-    await signInAsDev(page)
-    await run(page, "sign out", "Sign out")
-    await expect(page).toHaveURL(/\/sign-in$/)
   })
 
   test("a phone's palette has no Toggle sidebar", async ({ page }) => {

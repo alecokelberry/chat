@@ -1,0 +1,104 @@
+import type { Page } from "@playwright/test"
+
+import { expect, replies, send, signInAsDev, test } from "./session"
+
+// A long chat draws its last few messages first and the older ones right
+// after (src/components/chat/thread.tsx). These watch the order the page
+// fills in, not how long it takes.
+
+const TURNS = 6
+
+/** Signs in and has a TURNS-turn chat answered and saved; returns its URL. */
+async function seedChat(page: Page) {
+  await signInAsDev(page)
+  for (let i = 1; i <= TURNS; i++) {
+    await send(page, `Question ${i}`)
+    await expect(replies(page)).toHaveCount(i)
+    // The stream has ended and the reply is saved, so a reload sees every turn.
+    await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  }
+  return page.url()
+}
+
+const questionNumbers = (tree: string) =>
+  [...tree.matchAll(/Question (\d+)/g)].map((m) => Number(m[1]))
+
+test("a long chat shows its last reply before the older turns, then all of them", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000)
+  const url = await seedChat(page)
+
+  const context = await browser.newContext({
+    storageState: await page.context().storageState(),
+    baseURL,
+  })
+  try {
+    const fresh = await context.newPage()
+    await fresh.addInitScript(() => {
+      const counts: number[] = []
+      Object.defineProperty(window, "replyCounts", { value: counts })
+      new MutationObserver(() => {
+        const n = document.querySelectorAll(
+          'article[aria-label="Reply"]'
+        ).length
+        if (n !== counts.at(-1)) counts.push(n)
+      }).observe(document, { childList: true, subtree: true })
+    })
+    await fresh.goto(url)
+    await expect(replies(fresh)).toHaveCount(TURNS)
+    await expect(fresh.getByText("Question 1", { exact: true })).toBeVisible()
+    const counts: number[] = await fresh.evaluate(() =>
+      Reflect.get(window, "replyCounts")
+    )
+    const firstWithReplies = counts.find((n) => n > 0)
+    expect(firstWithReplies).toBeLessThan(TURNS)
+    expect(counts.at(-1)).toBe(TURNS)
+    // Every turn is in the page once, in order.
+    await expect(fresh.getByRole("log").getByText(/^Question \d$/)).toHaveText(
+      Array.from({ length: TURNS }, (_, i) => `Question ${i + 1}`)
+    )
+    // The accessibility tree has every turn, once and in order.
+    const tree = await fresh.getByRole("log").ariaSnapshot()
+    expect(questionNumbers(tree)).toEqual(
+      Array.from({ length: TURNS }, (_, i) => i + 1)
+    )
+    // It still opens at the last question.
+    await expect(
+      fresh.getByText(`Question ${TURNS}`, { exact: true })
+    ).toBeInViewport()
+  } finally {
+    await context.close()
+  }
+})
+
+test("a question sent while the older turns fill in lands last, in order", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(120_000)
+  const url = await seedChat(page)
+
+  const context = await browser.newContext({
+    storageState: await page.context().storageState(),
+    baseURL,
+  })
+  try {
+    const fresh = await context.newPage()
+    // A slow CPU stretches the fill so the send usually lands while it runs; the fill can't be held, so this guards the order either way.
+    const cdp = await context.newCDPSession(fresh)
+    await cdp.send("Emulation.setCPUThrottlingRate", { rate: 12 })
+    await fresh.goto(url)
+    await expect(replies(fresh).first()).toBeVisible()
+    await send(fresh, "Question 7")
+    await expect(replies(fresh)).toHaveCount(TURNS + 1)
+    await expect(fresh.getByRole("button", { name: "Send" })).toBeVisible()
+    const tree = await fresh.getByRole("log").ariaSnapshot()
+    expect(questionNumbers(tree)).toEqual([1, 2, 3, 4, 5, 6, 7])
+  } finally {
+    await context.close()
+  }
+})

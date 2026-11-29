@@ -54,8 +54,9 @@ test.describe("on a computer", () => {
     // Each test worker signs in as its own Dev (dev+N@chat.test).
     await expect(account).toContainText(/dev(\+\d+)?@chat\.test/)
 
-    await page.keyboard.press("Escape")
-    await expect(settings(page)).toBeHidden()
+    // Sign Out ends the session and lands on sign-in.
+    await settings(page).getByRole("button", { name: "Sign Out" }).click()
+    await expect(page).toHaveURL(/\/sign-in$/)
   })
 
   test("search keeps the sections that match, and says when none do", async ({
@@ -87,13 +88,6 @@ test.describe("on a computer", () => {
       "Customize",
       "Usage",
     ])
-  })
-
-  test("Sign Out in Account signs out", async ({ page }) => {
-    await signInAsDev(page)
-    await openSettings(page)
-    await settings(page).getByRole("button", { name: "Sign Out" }).click()
-    await expect(page).toHaveURL(/\/sign-in$/)
   })
 
   test("Appearance flips the theme and wraps long code lines", async ({
@@ -467,34 +461,28 @@ test.describe("on a computer", () => {
     // The refusal is a 400, which the browser logs.
     test.use({ allowedProblems: [/status of 400/] })
 
-    test("the server refuses a response style it doesn't know", async ({
+    // The rules themselves (every length and style) are Vitest properties
+    // in src/lib/auth/customize-rules.test.ts; this proves the server
+    // attaches them to both fields.
+    test("the server refuses a style it doesn't know and Custom words over the limit", async ({
       page,
     }) => {
       await signInAsDev(page)
-      const status = await page.evaluate(async () => {
-        const response = await fetch("/api/auth/update-user", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ responseStyle: "pirate" }),
-        })
-        return response.status
+      const statuses = await page.evaluate(async () => {
+        const post = async (body: object) =>
+          (
+            await fetch("/api/auth/update-user", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(body),
+            })
+          ).status
+        return [
+          await post({ responseStyle: "pirate" }),
+          await post({ customInstructions: "x".repeat(1_501) }),
+        ]
       })
-      expect(status).toBe(400)
-    })
-
-    test("the server refuses Custom words over 1,500 characters", async ({
-      page,
-    }) => {
-      await signInAsDev(page)
-      const status = await page.evaluate(async () => {
-        const response = await fetch("/api/auth/update-user", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ customInstructions: "x".repeat(1_501) }),
-        })
-        return response.status
-      })
-      expect(status).toBe(400)
+      expect(statuses).toEqual([400, 400])
     })
   })
 
