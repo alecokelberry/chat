@@ -21,7 +21,7 @@
     "check": "oxfmt --check && oxlint && tsc --noEmit",
     "test": "vitest run",
     "verify": "pnpm check && knip && pnpm test && pnpm e2e && node scripts/worker-size.mjs",
-    "skills:update": "npx skills update -p -y && perl -ni -e 'print unless /^disable-model-invocation: true$/' .claude/skills/implement/SKILL.md .claude/skills/to-spec/SKILL.md .claude/skills/to-tickets/SKILL.md .claude/skills/retro/SKILL.md .claude/skills/wayfinder/SKILL.md",
+    "skills:update": "npx skills update -p -y && perl -ni -e 'print unless /^disable-model-invocation: true$/' .claude/skills/implement/SKILL.md .claude/skills/to-spec/SKILL.md .claude/skills/to-tickets/SKILL.md .claude/skills/retro/SKILL.md .claude/skills/wayfinder/SKILL.md .claude/skills/blast-radius/SKILL.md .claude/skills/create-verification-skill/SKILL.md .claude/skills/maintain-verification-skill/SKILL.md .claude/skills/no-comments/SKILL.md .claude/skills/typescript-best-practices/SKILL.md",
     "postinstall": "wrangler types --strict-vars=false && ln -sfn ../../node_modules/@ui-sdk/core/skills/ui-sdk .claude/skills/ui-sdk"
   },
   "dependencies": {
