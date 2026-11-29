@@ -4,6 +4,7 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router"
 import { getGlobalStartContext } from "@tanstack/react-start"
 
 import { ErrorPage } from "@/components/error-page"
+import { listenForStaleCode } from "@/lib/stale-code"
 import { routeTree } from "./routeTree.gen"
 
 function cspNonce(): string | undefined {
@@ -22,6 +23,7 @@ function cspNonce(): string | undefined {
 }
 
 export function getRouter() {
+  listenForStaleCode()
   const router = createTanStackRouter({
     routeTree,
     scrollRestoration: true,
