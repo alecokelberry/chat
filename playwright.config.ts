@@ -30,6 +30,7 @@ export default defineConfig({
       BETTER_AUTH_SECRET: "e2e-only-secret-at-least-32-characters",
       SETUP_CODE: E2E_SETUP_CODE,
       DEV_SIGN_IN: "1",
+      OWNER_USER_ID: "e2e-owner",
       PASSKEY_RP_ID: "localhost",
       MOCK_MODEL: smoke ? "0" : "1",
       ...(smoke

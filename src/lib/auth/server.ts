@@ -1,5 +1,5 @@
 // Better Auth on D1, passkeys only: no passwords, no open sign-up. A passkey is added signed in, or on
-// /setup with SETUP_CODE. With DEV_SIGN_IN set, /api/auth/dev-sign-in signs a local browser in as Dev.
+// /setup with SETUP_CODE, to the account OWNER_USER_ID names. With DEV_SIGN_IN set, /api/auth/dev-sign-in signs a local browser in as Dev.
 import { env } from "cloudflare:workers"
 import { betterAuth, type BetterAuthPlugin } from "better-auth"
 import {
@@ -13,6 +13,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { passkey } from "@better-auth/passkey"
 import { z } from "zod"
 
+import { ownerAccount } from "@/lib/auth/owner"
 import {
   customWordsSchema,
   responseStyleSchema,
@@ -158,21 +159,16 @@ function createAuth() {
               })
             }
             const adapter = ctx.context.internalAdapter
-            const [owner] = await adapter.listUsers(
-              1,
-              0,
-              { field: "createdAt", direction: "asc" },
-              [
-                { field: "email", operator: "ne", value: DEV.email },
-                { field: "name", operator: "ne", value: DEV.name },
-              ]
+            const user = await ownerAccount(
+              env.OWNER_USER_ID,
+              {
+                findUserById: async (id) =>
+                  (await adapter.findUserById(id)) ?? null,
+                createUser: (account) =>
+                  adapter.createUser(account, { method: "passkey-setup" }),
+              },
+              OWNER
             )
-            const user =
-              owner ??
-              (await adapter.createUser(
-                { ...OWNER, emailVerified: false },
-                { method: "passkey-setup" }
-              ))
             return { id: user.id, name: user.email, displayName: user.name }
           },
         },

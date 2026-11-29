@@ -9,6 +9,7 @@ Make a `.dev.vars` like this, then `pnpm wrangler d1 migrations apply chat --loc
 ```
 BETTER_AUTH_SECRET=<any 32+ characters>
 SETUP_CODE=<anything; /setup#<it> adds a passkey>
+OWNER_USER_ID=<anything; /setup makes this account if it is missing>
 DEV_SIGN_IN=1
 PASSKEY_RP_ID=localhost
 MOCK_MODEL=1
