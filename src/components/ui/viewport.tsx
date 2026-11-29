@@ -1,6 +1,6 @@
 // Viewport: follows what's on screen with ui-sdk's bindViewport. <html> gets --visual-viewport-height (it shrinks above the iPhone keyboard) and data-keyboard.
 // It also sets data-keyboard-fit with --keyboard-fit-top/-height for the app shell (lib/keyboard-fit.ts decides). ui-sdk ships bindViewport only from its root entry. Rendered once, by the root document.
-// On a phone it also keeps iOS from panning the page when a field in the shell takes focus (keepPageStill).
+// On a phone it also keeps iOS from panning the page: when a field in the shell takes focus (keepPageStill), on a drag (holdDrags), or after one (undoPan).
 import { bindViewport } from "@ui-sdk/core"
 import { useEffect } from "react"
 
@@ -24,8 +24,7 @@ function keepPageStill(event: FocusEvent) {
 }
 
 /** Drags the focused field can't scroll would pan the page (the shell's touch-action stops at a field: it scrolls itself). */
-function holdDrags() {
-  const field = document.activeElement
+function holdDrags(field: EventTarget | null) {
   if (!(field instanceof HTMLTextAreaElement) || !inShell(field)) return
   const scrolls = field.scrollHeight > field.clientHeight
   field.style.setProperty("touch-action", scrolls ? "auto" : "pinch-zoom")
@@ -68,7 +67,6 @@ export function Viewport() {
         keyboard = viewport.keyboard
         fit()
         if (!opened || !inShell(document.activeElement)) return
-        holdDrags()
         // The page stays still, so a question being edited is brought above the keyboard here, with its Save.
         document.activeElement
           ?.closest("[data-slot=message]")
@@ -77,8 +75,18 @@ export function Viewport() {
     })
     // ui-sdk fires only when its own numbers change; the pan shows up in these first (Safari's scrollY leads offsetTop by ~0.4 s).
     document.addEventListener("focusin", keepPageStill)
-    document.addEventListener("focusin", holdDrags)
-    document.addEventListener("input", holdDrags)
+    // A resize covers what fires no input event: a send clearing the draft, or the keyboard changing its tallest.
+    const sized = new ResizeObserver(([entry]) =>
+      holdDrags(entry?.target ?? null)
+    )
+    const typed = (event: Event) => holdDrags(event.target)
+    const watch = (event: FocusEvent) => {
+      sized.disconnect()
+      if (event.target instanceof HTMLTextAreaElement)
+        sized.observe(event.target)
+    }
+    document.addEventListener("focusin", watch)
+    document.addEventListener("input", typed)
     document.addEventListener("scrollend", undoPan)
     visual?.addEventListener("resize", fit)
     visual?.addEventListener("scroll", fit)
@@ -86,8 +94,9 @@ export function Viewport() {
     return () => {
       stop()
       document.removeEventListener("focusin", keepPageStill)
-      document.removeEventListener("focusin", holdDrags)
-      document.removeEventListener("input", holdDrags)
+      sized.disconnect()
+      document.removeEventListener("focusin", watch)
+      document.removeEventListener("input", typed)
       document.removeEventListener("scrollend", undoPan)
       visual?.removeEventListener("resize", fit)
       visual?.removeEventListener("scroll", fit)

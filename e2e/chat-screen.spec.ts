@@ -236,12 +236,22 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await signInAsDev(page)
+    await send(page, "Hello")
+    await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+      "Done."
+    )
     const field = page.getByRole("textbox", { name: "Message" })
     await field.tap()
     await expect(field).toHaveCSS("touch-action", "pinch-zoom")
     await field.fill("line\n".repeat(40))
     await expect(field).toHaveCSS("touch-action", "auto")
     await field.fill("line")
+    await expect(field).toHaveCSS("touch-action", "pinch-zoom")
+    // Cleared by a send, which fires no input event.
+    await field.fill("line\n".repeat(40))
+    await expect(field).toHaveCSS("touch-action", "auto")
+    await field.evaluate((el) => el.closest("form")?.requestSubmit())
+    await expect(field).toHaveValue("")
     await expect(field).toHaveCSS("touch-action", "pinch-zoom")
   })
 
