@@ -8,6 +8,7 @@ Closes #
 
 - **Before:**
   **After:**
+- **Verified:** <!-- the levels used (AGENTS.md › verify at the right level), and each skipped one with why -->
 - **Ran:** <!-- the build skills that ran (break-ui, mobile-native, animate, …) -->
 
 ## Merge danger
