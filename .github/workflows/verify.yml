@@ -44,6 +44,8 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
+        with:
+          types: true
       # A high or critical advisory in what ships stops the run.
       - run: pnpm audit --prod --audit-level high
       - run: pnpm check

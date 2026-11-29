@@ -7,6 +7,9 @@ inputs:
   browser:
     description: Also download Playwright's headless Chromium in the background
     default: "false"
+  types:
+    description: Also make the gitignored generated types (only the type check needs them)
+    default: "false"
 runs:
   using: composite
   steps:
@@ -31,8 +34,8 @@ runs:
     - if: steps.modules.outputs.cache-hit != 'true'
       shell: bash
       run: pnpm install --frozen-lockfile
-    # On a hit the install didn't run, so its postinstall (wrangler types and
-    # the ui-sdk skill link, both gitignored) is run on its own.
-    - if: steps.modules.outputs.cache-hit == 'true'
+    # On a hit the install didn't run, so postinstall's types (gitignored, and
+    # needed only by the type check) are made on their own.
+    - if: steps.modules.outputs.cache-hit == 'true' && inputs.types == 'true'
       shell: bash
       run: pnpm run postinstall
