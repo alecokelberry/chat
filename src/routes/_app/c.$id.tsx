@@ -54,10 +54,8 @@ export const Route = createFileRoute("/_app/c/$id")({
     return { title: chat?.title ?? null, listed: chat !== undefined }
   },
   head: ({ params, loaderData }) => ({
-    // A saved chat's messages start downloading with the page's HTML, not
-    // after its code has run: the cache's fetch (messages-cache.ts) takes
-    // this one over. Only a chat in the list, so a stray link wakes no agent,
-    // and not once the cache has begun the fetch itself (a navigation).
+    // Messages download beside the page's code (decisions.md); not for an
+    // unlisted id, and not once a navigation's cache fetch is under way.
     links:
       loaderData?.listed === true && !isLoaded(params.id)
         ? [

@@ -74,3 +74,17 @@ test("a saved chat's messages and reply chunk start before hydration ends, the m
     await context.close()
   }
 })
+
+test("a chat that isn't listed gets no preload and shows Not found", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const fetched: string[] = []
+  page.on("request", (request) => {
+    if (MESSAGES.test(request.url())) fetched.push(request.url())
+  })
+  const response = await page.goto("/c/6f1c2b9e-3d4a-4e5f-8a7b-0c9d1e2f3a4b")
+  expect(await response?.text()).not.toContain("get-messages")
+  await expect(page.getByRole("heading", { name: "Not found" })).toBeVisible()
+  expect(fetched).toEqual([])
+})
