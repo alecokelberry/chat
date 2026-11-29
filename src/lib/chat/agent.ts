@@ -80,7 +80,7 @@ import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
 import { attachmentOf } from "@/lib/chat/documents"
 import { isPrivateChat, ownerOf } from "@/lib/chat/id"
 import { PRIVATE_CHECK_EVERY, privateChatLeft } from "@/lib/chat/private-wipe"
-import { indexMessages } from "@/lib/chat/message-index"
+import { syncChatIndex } from "@/lib/chat/message-index"
 import { keepPartialReply } from "@/lib/chat/recovery"
 import { stoppedMetadata, type ReplyMetadata } from "@/lib/chat/reply-metadata"
 import {
@@ -220,13 +220,7 @@ export class ChatAgent extends AIChatAgent<Env> {
    *  indexed, an empty chat too. An RPC method, for the Worker
    *  (src/lib/chat/list.ts), on one of the user's unindexed chats. */
   async indexAll() {
-    await indexMessages(
-      this.env.DB,
-      this.owner,
-      this.messages,
-      this.messages,
-      true
-    )
+    await syncChatIndex(this.env.DB, this.owner, this.messages, true)
   }
 
   /** Whether Search's index held all the chat's words when this turn's
@@ -342,20 +336,8 @@ export class ChatAgent extends AIChatAgent<Env> {
    *  no longer holds. Best effort: a chat that fails to index still
    *  answered; that turn's words are only missing from Search. */
   private async indexTurn() {
-    const question = this.messages.findLastIndex(
-      (message) => message.role === "user"
-    )
-    const changed = this.indexed
-      ? this.messages.slice(Math.max(question, 0))
-      : this.messages
     try {
-      await indexMessages(
-        this.env.DB,
-        this.owner,
-        this.messages,
-        changed,
-        !this.indexed
-      )
+      await syncChatIndex(this.env.DB, this.owner, this.messages, !this.indexed)
     } catch (error) {
       console.error("Couldn't index the chat's words for Search", error)
     }

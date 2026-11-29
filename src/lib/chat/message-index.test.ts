@@ -1,45 +1,231 @@
-import { readdirSync, readFileSync } from "node:fs"
-import { DatabaseSync } from "node:sqlite"
-
 import { fc, it } from "@fast-check/vitest"
-import { beforeAll, expect, test } from "vitest"
+import type { UIMessage } from "ai"
+import { beforeEach, expect, test } from "vitest"
 
-import { jsonChunks, matchQuery, wordsOf } from "@/lib/chat/message-index"
+import { searchMessages, syncChatIndex } from "@/lib/chat/message-index"
+import { testD1 } from "@/lib/chat/test-d1"
 
-// Search's query against a real FTS5 index: D1 is SQLite, so the app's own
-// migrations run in Node's built-in SQLite, giving the same table, the
-// same tokenizer (unicode61, diacritics removed) and the same MATCH
-// syntax as live, in memory.
-let db: DatabaseSync
+// The chat index through its interface: sync a chat's messages, then search
+// through the real query (its join, the per-owner filter, one result per
+// chat, at most 20) on the app's own migrations in Node's built-in SQLite
+// (src/lib/chat/test-d1.ts), so the tokenizer (unicode61, diacritics
+// removed) and the MATCH syntax are the live ones.
+let sqlite: ReturnType<typeof testD1>["sqlite"]
+let d1: D1Database
 
-beforeAll(() => {
-  db = new DatabaseSync(":memory:", { enableForeignKeyConstraints: false })
-  for (const file of readdirSync("migrations")
-    .filter((name) => name.endsWith(".sql"))
-    .toSorted()) {
-    db.exec(readFileSync(`migrations/${file}`, "utf8"))
-  }
+beforeEach(() => {
+  ;({ sqlite, d1 } = testD1())
+  sqlite.exec("pragma foreign_keys = on")
+  for (const user of ["u", "v"])
+    sqlite.exec(
+      `insert into user (id, name, email, emailVerified, createdAt, updatedAt) values ('${user}', 'U', '${user}@x', 0, 0, 0)`
+    )
+  for (const [userId, id] of [
+    ["u", "c"],
+    ["u", "other"],
+    ["v", "c"],
+  ])
+    sqlite.exec(
+      `insert into chat (userId, id, createdAt, updatedAt) values ('${userId}', '${id}', 1000, 1000)`
+    )
 })
 
-/** The ids of the messages holding what was typed, as Search asks. */
-function search(typed: string) {
-  const query = matchQuery(typed)
-  if (query === null) return null
-  return db
-    .prepare(
-      "select messageId from message_fts join message_text on seq = message_fts.rowid where message_fts match ?"
-    )
-    .all(query)
-    .map((row) => row.messageId)
-}
+const owner = (id = "c", userId = "u") => ({ userId, id })
 
-function holding(text: string) {
-  const id = crypto.randomUUID()
-  db.prepare(
-    "insert into message_text (userId, chatId, messageId, text) values ('u', 'c', ?, ?)"
-  ).run(id, text)
-  return id
-}
+const sync = (
+  messages: UIMessage[],
+  whole = false,
+  who: { userId: string; id: string } = owner()
+) => syncChatIndex(d1, who, messages, whole)
+
+/** The ids of the chats Search returns for what was typed. */
+const found = async (typed: string, userId = "u") =>
+  (await searchMessages(d1, userId, typed)).map((match) => match.id)
+
+const question = (id: string, ...parts: UIMessage["parts"]): UIMessage => ({
+  id,
+  role: "user",
+  parts,
+})
+
+const words = (text: string): UIMessage["parts"][number] => ({
+  type: "text",
+  text,
+})
+
+const reply = (id: string, text: string): UIMessage => ({
+  id,
+  role: "assistant",
+  parts: [words(text)],
+})
+
+const image = (filename: string): UIMessage["parts"][number] => ({
+  type: "file",
+  mediaType: "image/jpeg",
+  filename,
+  url: "data:image/jpeg;base64,AA==",
+})
+
+const doc = (name: string, text: string): UIMessage["parts"][number] => ({
+  type: "data-document",
+  data: { name, mediaType: "application/pdf", text, cut: false },
+})
+
+const indexed = (id = "c", userId = "u") =>
+  sqlite
+    .prepare("select indexed from chat where userId = ? and id = ?")
+    .get(userId, id)?.indexed
+
+test("a sent question and its reply are found, not the other user's", async () => {
+  await sync([question("q", words("trail map")), reply("r", "Take the ridge")])
+  expect(await found("trail")).toEqual(["c"])
+  expect(await found("ridge")).toEqual(["c"])
+  expect(await found("trail", "v")).toEqual([])
+})
+
+test("one owner never sees another's matches, though the chat id is the same", async () => {
+  await sync([question("q", words("zebra"))])
+  await sync([question("q2", words("zebra"))], false, owner("c", "v"))
+  expect(await found("zebra", "u")).toEqual(["c"])
+  expect(await found("zebra", "v")).toEqual(["c"])
+  expect(
+    sqlite.prepare("select count(*) as n from message_text").get()?.n
+  ).toBe(2)
+})
+
+test("a sync after Edit drops the old question's words and the replaced reply", async () => {
+  await sync([question("q", words("alpine lake")), reply("r1", "Lake Louise")])
+  await sync([question("q", words("desert dunes")), reply("r2", "Sahara")])
+  expect(await found("alpine")).toEqual([])
+  expect(await found("louise")).toEqual([])
+  expect(await found("desert")).toEqual(["c"])
+  expect(await found("sahara")).toEqual(["c"])
+})
+
+test("a sync after Retry keeps the question and swaps the reply", async () => {
+  await sync([question("q", words("capital")), reply("r1", "Lyon")])
+  await sync([question("q", words("capital")), reply("r2", "Paris")])
+  expect(await found("lyon")).toEqual([])
+  expect(await found("paris")).toEqual(["c"])
+  expect(await found("capital")).toEqual(["c"])
+})
+
+test("a turn writes only the last question onward; whole writes every message and marks the chat indexed", async () => {
+  const chat = [
+    question("q1", words("older words")),
+    reply("r1", "older answer"),
+    question("q2", words("newer words")),
+    reply("r2", "newer answer"),
+  ]
+  await sync(chat)
+  expect(await found("older")).toEqual([])
+  expect(await found("newer")).toEqual(["c"])
+  expect(indexed()).toBe(0)
+  await sync(chat, true)
+  expect(await found("older")).toEqual(["c"])
+  expect(indexed()).toBe(1)
+})
+
+test("an empty chat can be indexed whole", async () => {
+  await sync([], true)
+  expect(indexed()).toBe(1)
+  expect(await found("anything")).toEqual([])
+})
+
+test("a chat deleted mid-reply writes nothing", async () => {
+  sqlite.exec("delete from chat where userId = 'u' and id = 'c'")
+  await expect(
+    sync([question("q", words("ghost"), image("ghost.jpg")), reply("r", "boo")])
+  ).rejects.toThrow(/FOREIGN KEY/)
+  expect(await found("ghost")).toEqual([])
+  expect(sqlite.prepare("select count(*) as n from attachment").get()?.n).toBe(
+    0
+  )
+})
+
+test("deleting a chat deletes its words and files", async () => {
+  await sync([question("q", words("keepsake"), image("a.jpg"))])
+  sqlite.exec("delete from chat where userId = 'u' and id = 'c'")
+  expect(await found("keepsake")).toEqual([])
+  expect(sqlite.prepare("select count(*) as n from attachment").get()?.n).toBe(
+    0
+  )
+})
+
+test("a question's attachments are found by their names, not their text", async () => {
+  await sync([
+    question(
+      "q",
+      image("zion-sunrise.jpg"),
+      doc("Quarterly-report-v12.pdf", "Revenue rose in the northwind region"),
+      words("What changed?")
+    ),
+  ])
+  for (const typed of ["sunrise", "quarterly report", "v12", "What changed"])
+    expect(await found(typed)).toEqual(["c"])
+  expect(await found("northwind")).toEqual([])
+})
+
+test("a file name is found by the words inside a CamelCase or IMG4021 name", async () => {
+  await sync([
+    question("q", image("IMG4021.jpg"), doc("PackingList.md", "Water")),
+  ])
+  for (const typed of ["list", "packinglist", "4021", "img4021"])
+    expect(await found(typed)).toEqual(["c"])
+  expect(await found("water")).toEqual([])
+})
+
+test("an edit that drops a file stops Search finding its name, and its Library row", async () => {
+  await sync([question("q", image("beach.jpg"), words("hi")), reply("r", "ok")])
+  expect(await found("beach")).toEqual(["c"])
+  await sync([question("q", words("hi")), reply("r2", "ok")])
+  expect(await found("beach")).toEqual([])
+  expect(sqlite.prepare("select count(*) as n from attachment").get()?.n).toBe(
+    0
+  )
+})
+
+test("finds café when cafe is typed", async () => {
+  await sync([question("q", words("a café near the station"))])
+  expect(await found("cafe")).toEqual(["c"])
+})
+
+test("one result per chat, best line first with the words marked, at most 20", async () => {
+  await sync([
+    question("q1", words("wombat facts")),
+    reply("r1", "wombats dig burrows"),
+  ])
+  const [match, ...rest] = await searchMessages(d1, "u", "wombat")
+  expect(rest).toEqual([])
+  expect(match?.id).toBe("c")
+  expect(match?.snippet).toMatch(/\p{Cc}wombat/u)
+
+  for (let n = 0; n < 25; n++) {
+    sqlite.exec(
+      `insert into chat (userId, id, createdAt, updatedAt) values ('u', 'many${n}', 1000, 1000)`
+    )
+    await sync([question("q", words("platypus"))], false, owner(`many${n}`))
+  }
+  expect(await found("platypus")).toHaveLength(20)
+})
+
+test("a long chat is written in several statements and every message is found", async () => {
+  // 30 messages of 90,000 characters: 2.7 MB of JSON, over a bound
+  // value's limit, so the sync must split it.
+  const chat = Array.from({ length: 30 }, (_, at) =>
+    question(`q${at}`, words(`marker${at}x ${"lorem ".repeat(15_000)}`))
+  )
+  await sync(chat, true)
+  expect(await found("marker0x")).toEqual(["c"])
+  expect(await found("marker29x")).toEqual(["c"])
+})
+
+test("typing under two letters finds nothing", async () => {
+  await sync([question("q", words("a b c"))])
+  expect(await found("")).toEqual([])
+  expect(await found("a")).toEqual([])
+  expect(await found('"*')).toEqual([])
+})
 
 /** What people type, FTS5's own syntax included: quotes, stars, brackets,
  *  minus, colons, carets and its operator words. */
@@ -70,19 +256,8 @@ const typed = fc.string({
 
 const word = fc.stringMatching(/^[a-z]{2,12}$/)
 
-it.prop([typed])("whatever is typed, the query is valid FTS5", (text) => {
-  expect(() => search(text)).not.toThrow()
-})
-
-test.each([
-  ["", null],
-  ["a", null],
-  ['"*', null],
-  ["ab", '"ab"*'],
-  ['cats "and" dogs', '"cats" "and" "dogs"*'],
-  ["NEAR(a b)", '"NEAR" "a" "b"*'],
-])("%j is the query %j", (text, query) => {
-  expect(matchQuery(text)).toBe(query)
+it.prop([typed])("whatever is typed, Search runs", async (text) => {
+  await expect(searchMessages(d1, "u", text)).resolves.toBeInstanceOf(Array)
 })
 
 it.prop([
@@ -92,98 +267,19 @@ it.prop([
   fc.constantFrom("", '"', "(", "-", "*", ":", "^"),
 ])(
   "finds a message by its words, the last one half typed, in any case and amid FTS5 syntax",
-  (first, second, typedLength, noise) => {
-    const id = holding(`${first} then ${second}`)
+  async (first, second, typedLength, noise) => {
+    const chatId = `p${crypto.randomUUID()}`
+    sqlite.exec(
+      `insert into chat (userId, id, createdAt, updatedAt) values ('u', '${chatId}', 1000, 1000)`
+    )
+    await sync(
+      [question("q", words(`${first} then ${second}`))],
+      false,
+      owner(chatId)
+    )
     const half = second.slice(0, typedLength)
     expect(
-      search(`${noise}${first.toUpperCase()}${noise} ${noise}${half}`)
-    ).toContain(id)
+      await found(`${noise}${first.toUpperCase()}${noise} ${noise}${half}`)
+    ).toContain(chatId)
   }
 )
-
-test("finds café when cafe is typed", () => {
-  const id = holding("a café near the station")
-  expect(search("cafe")).toContain(id)
-})
-
-test("a question's attachments are found by their names, not their text", () => {
-  const question = holding(
-    wordsOf({
-      id: "q",
-      role: "user",
-      parts: [
-        {
-          type: "file",
-          mediaType: "image/jpeg",
-          filename: "zion-sunrise.jpg",
-          url: "data:image/jpeg;base64,AA==",
-        },
-        {
-          type: "data-document",
-          data: {
-            name: "Quarterly-report-v12.pdf",
-            mediaType: "application/pdf",
-            text: "Revenue rose in the northwind region",
-            cut: false,
-          },
-        },
-        { type: "text", text: "What changed?" },
-      ],
-    })
-  )
-  expect(search("sunrise")).toContain(question)
-  expect(search("quarterly report")).toContain(question)
-  expect(search("v12")).toContain(question)
-  expect(search("What changed")).toContain(question)
-  expect(search("northwind")).not.toContain(question)
-})
-
-test("a file name is found by the words inside a CamelCase or IMG4021 name", () => {
-  const question = holding(
-    wordsOf({
-      id: "q",
-      role: "user",
-      parts: [
-        {
-          type: "file",
-          mediaType: "image/jpeg",
-          filename: "IMG4021.jpg",
-          url: "data:image/jpeg;base64,AA==",
-        },
-        {
-          type: "data-document",
-          data: {
-            name: "PackingList.md",
-            mediaType: "text/plain",
-            text: "Water",
-            cut: false,
-          },
-        },
-      ],
-    })
-  )
-  expect(search("list")).toContain(question)
-  expect(search("packinglist")).toContain(question)
-  expect(search("4021")).toContain(question)
-  expect(search("img4021")).toContain(question)
-  expect(search("water")).not.toContain(question)
-})
-
-// A long chat is written in several statements: each piece is JSON under
-// the limit, and together the pieces hold every row, in order.
-it.prop([
-  fc.array(fc.record({ id: fc.uuid(), text: fc.string({ maxLength: 200 }) })),
-  fc.integer({ min: 300, max: 2000 }),
-])("splits rows into pieces under the limit, losing none", (rows, max) => {
-  const chunks = jsonChunks(rows, max)
-  const parsed: unknown[][] = chunks.map((chunk) => JSON.parse(chunk))
-  expect(parsed.flat()).toEqual(rows)
-  chunks.forEach((chunk, at) => {
-    // A row bigger than the limit goes alone; any other piece fits.
-    expect(parsed[at]?.length === 1 || chunk.length <= max).toBe(true)
-  })
-})
-
-test("a chat of no rows needs no statement", () => {
-  expect(jsonChunks([])).toEqual([])
-})
