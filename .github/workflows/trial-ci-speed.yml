@@ -1,0 +1,59 @@
+# TRIAL ONLY (never merged): times a faster e2e setup on a real runner.
+name: trial-ci-speed
+on:
+  push:
+    branches: [claude/project-thread-348n0m]
+permissions:
+  contents: read
+jobs:
+  fast:
+    strategy:
+      max-parallel: 1
+      matrix:
+        pass: [cold, warm]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - run: echo "T0 $(date +%s.%N)" ; nproc
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Browser: only the headless shell, no apt (the image already has the libs).
+      - name: Browser in the background
+        run: |
+          V=$(grep -m1 -oE "'@playwright/test@[0-9.]+'" pnpm-lock.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
+          echo "playwright $V"
+          ( s=$(date +%s.%N); npx -y playwright@$V install --only-shell chromium > /tmp/browser.log 2>&1; echo "$?" > /tmp/browser.done; echo "browser took $(echo "$(date +%s.%N) - $s" | bc)" >> /tmp/browser.log ) &
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: pnpm binary
+        run: |
+          s=$(date +%s.%N); npm i -g pnpm@12.16.1 --silent; pnpm -v; echo "pnpm took $(echo "$(date +%s.%N) - $s" | bc)"
+      - id: nm
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: trial-nm-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', '.nvmrc') }}
+      - if: steps.nm.outputs.cache-hit != 'true'
+        run: pnpm install --frozen-lockfile
+      - name: Build and database side by side
+        run: |
+          s=$(date +%s.%N)
+          ( pnpm exec vite build --mode test > /tmp/build.log 2>&1; echo "build done $(echo "$(date +%s.%N) - $s" | bc)" ) &
+          ( rm -rf .wrangler/state && pnpm exec wrangler d1 migrations apply chat --local > /tmp/db.log 2>&1 && pnpm exec wrangler d1 execute chat --local --file e2e/seed.sql >> /tmp/db.log 2>&1; echo "db done $(echo "$(date +%s.%N) - $s" | bc)" ) &
+          wait
+          while [ ! -f /tmp/browser.done ]; do sleep 0.2; done
+          cat /tmp/browser.log | tail -3
+          echo "parallel phase took $(echo "$(date +%s.%N) - $s" | bc)"
+          echo "READY $(date +%s.%N)"
+      - name: Shard 1 of 3, 2 workers, no apt fonts
+        env:
+          E2E_DB_READY: "1"
+          CI: "1"
+        run: pnpm exec playwright test --shard=1/3 --reporter=list
+      - name: Screenshots and a11y without the apt fonts
+        if: ${{ !cancelled() }}
+        run: pnpm exec playwright test e2e/screenshots.spec.ts --reporter=list
+        env:
+          CI: "1"

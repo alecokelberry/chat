@@ -42,7 +42,9 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   ...(smoke ? { grep: /@nvidia/ } : { grepInvert: /@nvidia/ }),
   webServer: {
-    command: `rm -rf .wrangler/state dist/server/.dev.vars && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql && vite preview --host localhost --port ${PORT} --strictPort`,
+    command: process.env.E2E_DB_READY === "1"
+      ? `rm -f dist/server/.dev.vars && vite preview --host localhost --port ${PORT} --strictPort`
+      : `rm -rf .wrangler/state dist/server/.dev.vars && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql && vite preview --host localhost --port ${PORT} --strictPort`,
     url: `${BASE_URL}/sign-in`,
     reuseExistingServer: false,
     env: {
