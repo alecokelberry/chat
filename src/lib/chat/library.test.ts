@@ -176,7 +176,7 @@ test("a whole index keeps the rows of earlier questions that still match", async
     question("q2", [image("b.jpg")]),
     reply("r2", 6000),
   ]
-  await index(chat, false)
+  await index(chat, true)
   const [first] = rows()
   await index(chat, true)
   expect(rows().filter((row) => row.messageId === "q1")).toEqual([first])
