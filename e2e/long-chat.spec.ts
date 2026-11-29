@@ -88,7 +88,7 @@ test("a question sent while the older turns fill in lands last, in order", async
   })
   try {
     const fresh = await context.newPage()
-    // A slow CPU stretches the fill, so the send lands while it runs.
+    // A slow CPU stretches the fill so the send usually lands while it runs; the fill can't be held, so this guards the order either way.
     const cdp = await context.newCDPSession(fresh)
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 12 })
     await fresh.goto(url)
