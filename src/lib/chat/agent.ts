@@ -44,19 +44,22 @@
 // changes when the file does, src/lib/chat/library.ts).
 //
 // A reply cut off by a deploy (the agent evicted mid-stream) keeps the
-// words that arrived and shows Retry, like a stopped one: the SDK's default
-// would call the model again to continue the partial reply, which needs
-// assistant prefill, and NVIDIA's API has none (recovery.ts).
+// words that arrived (the SDK saves them: persist defaults to true) and
+// shows Retry, like a stopped one. The SDK's default would also call the
+// model again to continue the partial reply, which needs assistant
+// prefill, and NVIDIA's API has none, so a fresh answer would be glued
+// onto the half one.
 //
 // A private chat (its id says so, src/lib/chat/id.ts) keeps nothing past
 // its page: it never touches the chat list, Lightning's title, Search's
 // index or the Library's, though its replies still count in Usage. Once a
 // browser connects, a durable alarm checks every minute
-// (src/lib/chat/private-wipe.ts): with no socket open and none closed in
-// the last half minute (a time kept in storage, so it outlives an
-// eviction), the agent wipes itself (destroy). The half minute lets a
-// dropped socket reconnect without losing the chat; the alarm, rather than the close alone, means a close the agent
-// never hears (an evicted object) still ends it within a couple of minutes.
+// (PRIVATE_CHECK_EVERY): with no socket open and none closed in the last
+// half minute (PRIVATE_GRACE; the close time is kept in storage, so it
+// outlives an eviction), the agent wipes itself (destroy). The half minute
+// lets a dropped socket reconnect without losing the chat; the alarm,
+// rather than the close alone, means a close the agent never hears (an
+// evicted object) still ends it within a couple of minutes.
 //
 // Each reply's metadata records who answered and how long it took, from
 // the send to the last word, or to Stop or a failure, and how long the
@@ -79,9 +82,7 @@ import { recordUsage } from "@/lib/chat/usage"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
 import { attachmentOf } from "@/lib/chat/documents"
 import { isPrivateChat, ownerOf } from "@/lib/chat/id"
-import { PRIVATE_CHECK_EVERY, privateChatLeft } from "@/lib/chat/private-wipe"
 import { syncChatIndex } from "@/lib/chat/message-index"
-import { keepPartialReply } from "@/lib/chat/recovery"
 import { stoppedMetadata, type ReplyMetadata } from "@/lib/chat/reply-metadata"
 import {
   getCustomize,
@@ -101,6 +102,13 @@ const textOf = (message: UIMessage | undefined) =>
  *  answer to reach the Worker first. The scheduler rounds the due time
  *  down to a whole second, so 2 waits 1 to 2 seconds. */
 const WIPE_AFTER = 2
+
+/** Seconds between a private chat's checks for an open page. */
+const PRIVATE_CHECK_EVERY = 60
+
+/** Milliseconds a private chat waits after a socket closes for a
+ *  reconnect before it may wipe itself. */
+const PRIVATE_GRACE = 30_000
 
 /** A Library request for a question's file: its message id and part. */
 const FILE_PATH = /\/files\/([^/]+)\/(\d{1,3})$/
@@ -169,7 +177,9 @@ export class ChatAgent extends AIChatAgent<Env> {
       (connection) => connection.readyState === WebSocket.OPEN
     )
     const lastClose = this.ctx.storage.kv.get<number>(ChatAgent.LAST_CLOSE)
-    if (!privateChatLeft(open, lastClose, Date.now())) return
+    // A chat whose close was never heard (an evicted object) has no close
+    // time, so the first check with no socket ends it.
+    if (open || Date.now() - (lastClose ?? 0) < PRIVATE_GRACE) return
     await this.destroy()
   }
 
@@ -265,9 +275,10 @@ export class ChatAgent extends AIChatAgent<Env> {
     await this.destroy()
   }
 
-  /** A reply cut off by a deploy keeps what arrived (recovery.ts). */
+  /** A reply cut off by a deploy keeps its words and stops (see the top
+   *  of this file). */
   override async onChatRecovery(): Promise<ChatRecoveryOptions> {
-    return keepPartialReply
+    return { continue: false }
   }
 
   override async onChatMessage(
