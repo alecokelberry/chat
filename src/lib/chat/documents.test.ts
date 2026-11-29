@@ -102,3 +102,24 @@ it.prop([fc.array(parts, { maxLength: 8 })])(
     expect(files).toHaveLength(kept.filter((a) => a.kind === "image").length)
   }
 )
+
+test("a document's extra fields can't make it an image", () => {
+  const part: Part = {
+    type: "data-document",
+    data: {
+      name: "a",
+      mediaType: "text/html",
+      text: "<b>",
+      cut: false,
+      kind: "image",
+      data: "AAAA",
+    },
+  }
+  expect(attachmentOf(part)).toEqual({
+    kind: "document",
+    name: "a",
+    mediaType: "text/html",
+    text: "<b>",
+    cut: false,
+  })
+})

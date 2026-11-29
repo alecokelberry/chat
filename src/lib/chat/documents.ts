@@ -91,7 +91,10 @@ export function attachmentOf(
       part,
     }
   }
-  return isDocument(part) ? { kind: "document", ...part.data } : null
+  if (!isDocument(part)) return null
+  // Built from the checked fields: a hand-made part's data may carry others.
+  const { name, mediaType, text, cut } = part.data
+  return { kind: "document", name, mediaType, text, cut }
 }
 
 /** A message's attachments, in the order they were attached. */
