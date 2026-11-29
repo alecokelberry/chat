@@ -1,5 +1,6 @@
 // The signed-in app: the sidebar beside the page; anyone else goes to /sign-in. The chat list loads with the
-// account in one call (getApp) and again on each navigation or when the open chat's agent says it changed.
+// account in one call (getApp) on first load and when the router is invalidated (a change, or the open chat's
+// agent saying it changed), not on each navigation.
 import { useEffect, useMemo } from "react"
 import {
   createFileRoute,
@@ -31,16 +32,20 @@ export const Route = createFileRoute("/_app")({
     data: parseDataState(search.data),
   }),
   search: { middlewares: [retainSearchParams(["data"])] },
-  beforeLoad: async () => {
+  // Never stale on its own, so only an invalidate loads it again.
+  staleTime: Infinity,
+  loader: async () => {
     const app = await getApp()
     if (app === null) throw redirect({ to: "/sign-in" })
-    return { ...app, sidebarCollapsed: isSidebarCollapsed() }
+    return app
   },
+  beforeLoad: () => ({ sidebarCollapsed: isSidebarCollapsed() }),
   component: AppLayout,
 })
 
 function AppLayout() {
-  const { user, chats: loaded, sidebarCollapsed } = Route.useRouteContext()
+  const { user, chats: loaded } = Route.useLoaderData()
+  const { sidebarCollapsed } = Route.useRouteContext()
   const { data } = Route.useSearch()
   const navigate = useNavigate()
   const router = useRouter()

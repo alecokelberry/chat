@@ -1,5 +1,5 @@
 // The chat list the signed-in pages share, with optimistic rename, pin and delete (Delete has Undo: docs/decisions.md).
-// A change stays shown until a load has it, so a write in flight never flicks the row back.
+// A change stays shown until a load lands after its write finished and has it (src/lib/chat/list-changes.ts), so a write in flight never flicks the row back.
 import {
   createContext,
   use,
@@ -14,6 +14,15 @@ import { useRouter } from "@tanstack/react-router"
 
 import { toast } from "@/components/ui/toast"
 import { deleteChat, pinChat, renameChat } from "@/lib/chat/list"
+import {
+  addChange,
+  afterLoad,
+  applyChanges,
+  dropChange,
+  finishChange,
+  type Patch,
+  type Pending,
+} from "@/lib/chat/list-changes"
 import { forget } from "@/lib/chat/messages-cache"
 import type { ChatSummary } from "@/lib/chat/store"
 
@@ -43,32 +52,7 @@ export function useListChanged() {
   return listChanged
 }
 
-type Change = Pick<ChatSummary, "id"> & Partial<ChatSummary>
-
 const SHOWN_FOR = 10_000
-
-function has(chat: ChatSummary, change: Change): boolean {
-  const fields: Record<string, unknown> = chat
-  return Object.entries(change).every(([key, value]) => fields[key] === value)
-}
-
-function applyChanges(chats: ChatSummary[], changes: Change[]): ChatSummary[] {
-  if (changes.length === 0) return chats
-  return chats
-    .map((chat) =>
-      changes.reduce<ChatSummary>(
-        (shown, change) =>
-          change.id === shown.id ? { ...shown, ...change } : shown,
-        chat
-      )
-    )
-    .toSorted(
-      (a, b) =>
-        Number(b.pinned) - Number(a.pinned) ||
-        b.updatedAt - a.updatedAt ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-    )
-}
 
 function focusNewPage() {
   if (
@@ -93,9 +77,10 @@ export function ChatListProvider({
         : loaded.filter((chat) => !deleting.has(chat.id)),
     [loaded, deleting]
   )
-  const [changes, setChanges] = useState<Change[]>([])
+  const [changes, setChanges] = useState<Pending[]>([])
   const router = useRouter()
   const writing = useRef(0)
+  const counter = useRef(0)
   const listChanged = useCallback(
     () => (writing.current > 0 ? Promise.resolve() : router.invalidate()),
     [router]
@@ -104,11 +89,8 @@ export function ChatListProvider({
   const [seen, setSeen] = useState(loaded)
   if (seen !== loaded) {
     setSeen(loaded)
-    const waiting = changes.filter((change) => {
-      const chat = loaded.find(({ id }) => id === change.id)
-      return chat !== undefined && !has(chat, change)
-    })
-    if (waiting.length !== changes.length) setChanges(waiting)
+    const waiting = afterLoad(changes, loaded)
+    if (waiting !== changes) setChanges(waiting)
   }
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
   useEffect(() => {
@@ -116,23 +98,17 @@ export function ChatListProvider({
     return () => pending.forEach(clearTimeout)
   }, [])
   const change = useCallback(
-    async (next: Change, write: () => Promise<unknown>, failed: string) => {
-      const drop = () =>
-        setChanges((shown) => shown.filter((other) => other !== next))
-      const fields = Object.keys(next).filter((key) => key !== "id")
-      setChanges((shown) => [
-        ...shown.filter(
-          (other) =>
-            other.id !== next.id || !fields.some((field) => field in other)
-        ),
-        next,
-      ])
+    async (next: Patch, write: () => Promise<unknown>, failed: string) => {
+      const seq = (counter.current += 1)
+      const drop = () => setChanges((shown) => dropChange(shown, seq))
+      setChanges((shown) => addChange(shown, next, seq))
       const timer = setTimeout(drop, SHOWN_FOR)
       timers.current.add(timer)
       writing.current += 1
       try {
         try {
           await write()
+          setChanges((shown) => finishChange(shown, seq))
         } catch {
           drop()
           toast.error(failed)

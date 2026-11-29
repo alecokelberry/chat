@@ -33,8 +33,9 @@ declare module "@tanstack/react-router" {
 
 export const Route = createFileRoute("/_app/c/$id")({
   ssr: "data-only",
-  loader: ({ params, context }) => {
-    const chat = context.chats.find((listed) => listed.id === params.id)
+  loader: async ({ params, parentMatchPromise }) => {
+    const { loaderData } = await parentMatchPromise
+    const chat = loaderData?.chats.find((listed) => listed.id === params.id)
     if (chat !== undefined) preload(chat.id)
     return { title: chat?.title ?? null, listed: chat !== undefined }
   },

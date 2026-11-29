@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 
 import {
+  closeDeleteToast,
   expect,
   greeting,
   hydrated,
@@ -165,12 +166,35 @@ test("a reply still streaming when its chat opens keeps streaming", async ({
   await expect(replies(page)).toContainText("Done.")
 })
 
+test("switching chats asks the server for no chat list", async ({ page }) => {
+  await signInAsDev(page)
+  const first = await startChat(page, unique("List once one"))
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
+  const second = await startChat(page, unique("List once two"))
+  const loads: string[] = []
+  page.on("request", (request) => {
+    // The layout's list call (getApp) is a GET server function; this page
+    // makes no other.
+    if (request.method() === "GET" && request.url().includes("/_serverFn/"))
+      loads.push(request.url())
+  })
+  await row(page, first).click()
+  await expect(page).toHaveURL(first)
+  await row(page, second).click()
+  await expect(page).toHaveURL(second)
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
+  await settled(page)
+  expect(loads).toEqual([])
+})
+
 test("a deleted chat is gone, not shown from memory", async ({ page }) => {
   await signInAsDev(page)
   const path = await startChat(page, unique("Delete from memory"))
   await page.getByRole("button", { name: "Chat actions" }).click()
   await page.getByRole("menuitem", { name: "Delete" }).click()
-  await page.evaluate(() => window.toast.dismiss())
+  await closeDeleteToast(page)
   await expect(row(page, path)).toHaveCount(0)
   await page.goto(path)
   await expect(page.getByRole("heading", { name: /not found/i })).toBeVisible()

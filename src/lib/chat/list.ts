@@ -1,4 +1,4 @@
-// The sidebar's chats as server functions: the signed-in layout loads them with the account (getApp);
+// The sidebar's chats as server functions: the signed-in layout loads them with the account (getApp), on first load and when the router is invalidated;
 // rename, pin, delete, search, usage and the Library go through here, each checked with zod and
 // limited to the signed-in user's own chats.
 import { env } from "cloudflare:workers"
