@@ -43,9 +43,17 @@ test("math rendering loads only for a reply with math", async ({ page }) => {
 test("a reply renders markdown, code and math, without raw syntax while it streams", async ({
   page,
 }) => {
-  const regexTranslators: string[] = []
-  page.on("request", (request) => {
-    if (/oniguruma/i.test(request.url())) regexTranslators.push(request.url())
+  // Counts the regexes built with the `v` flag, which Shiki's regex
+  // translator (and nothing else here, mostly) makes at run time.
+  await page.addInitScript(() => {
+    let built = 0
+    window.RegExp = new Proxy(RegExp, {
+      construct(target, args, newTarget) {
+        if (String(args[1] ?? "").includes("v")) built++
+        return Reflect.construct(target, args, newTarget)
+      },
+    })
+    Object.defineProperty(window, "regexesBuilt", { get: () => built })
   })
   await signInAsDev(page)
   await send(page, "Show me some markdown")
@@ -96,8 +104,11 @@ test("a reply renders markdown, code and math, without raw syntax while it strea
     "color",
     await reply.evaluate((el) => getComputedStyle(el).color)
   )
-  // Precompiled grammars: no regex translator is fetched to highlight.
-  expect(regexTranslators).toEqual([])
+  // Precompiled grammars arrive translated: highlighting this block built
+  // about 16 such regexes against 248 with the translator at run time.
+  expect(
+    await page.evaluate(() => Reflect.get(window, "regexesBuilt"))
+  ).toBeLessThan(64)
 
   await expect(reply.locator(".katex").first()).toBeVisible()
   await expect(reply.locator(".katex-display")).toHaveCount(1)

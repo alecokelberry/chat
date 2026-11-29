@@ -1,10 +1,7 @@
-// The code plugin for streamdown (components/chat/reply.tsx): highlights
-// with Shiki's precompiled grammars (@shikijs/langs-precompiled) on its raw
-// JavaScript engine, so the browser never translates a grammar's Oniguruma
-// regexes at run time. One highlighter loads each language on first use; a
-// streaming block re-tokenizes only its newest lines (the older lines'
-// tokens and grammar state are kept), and a finished block's tokens are
-// cached.
+// The code plugin for streamdown (reply.tsx): Shiki's raw JavaScript engine
+// on precompiled grammars, so no regex is translated in the browser. One
+// highlighter loads each language on first use; a streaming block
+// re-tokenizes only its newest lines, and finished blocks are cached.
 import { bundledLanguagesInfo } from "shiki"
 import {
   createHighlighterCore,
@@ -37,6 +34,9 @@ const resolve = (name: string) => {
 }
 const supported = (id: string) => grammarFile(id) in grammars
 
+// One highlighter, built with the plugin's themes the first time it's needed.
+// A failed load (a chunk fetch on a bad connection) is forgotten, so the next
+// block tries again.
 let highlighter: Promise<HighlighterCore> | undefined
 const loaded = new Map<string, Promise<void>>()
 
@@ -46,6 +46,7 @@ function getHighlighter(themes: Themes) {
     langs: [],
     engine: createJavaScriptRawEngine(),
   })
+  highlighter.catch(() => (highlighter = undefined))
   return highlighter
 }
 
@@ -56,6 +57,7 @@ async function ready(id: string, themes: Themes) {
   const load = grammars[grammarFile(id)]
   if (pending === undefined && load !== undefined) {
     pending = load().then((m) => shiki.loadLanguage(m.default))
+    pending.catch(() => loaded.delete(id))
     loaded.set(id, pending)
   }
   await pending
@@ -159,7 +161,8 @@ export function createCodePlugin(options: {
     name: "shiki",
     type: "code-highlighter",
     supportsLanguage: (language) => supported(resolve(language)),
-    getSupportedLanguages: () => bundledLanguagesInfo.map(({ id }) => id),
+    getSupportedLanguages: () =>
+      bundledLanguagesInfo.map(({ id }) => id).filter(supported),
     getThemes: () => themes,
     highlight({ code, language, isIncomplete = false }, callback) {
       const resolved = resolve(language)
