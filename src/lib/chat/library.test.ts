@@ -169,6 +169,19 @@ it.prop([
   }
 )
 
+test("a whole index keeps the rows of earlier questions that still match", async () => {
+  const chat = [
+    question("q1", [image("a.jpg")]),
+    reply("r1", 5000),
+    question("q2", [image("b.jpg")]),
+    reply("r2", 6000),
+  ]
+  await index(chat, false)
+  const [first] = rows()
+  await index(chat, true)
+  expect(rows().filter((row) => row.messageId === "q1")).toEqual([first])
+})
+
 test("a message the chat no longer holds loses its rows", async () => {
   await index([
     question("q1", [image("a.jpg")]),

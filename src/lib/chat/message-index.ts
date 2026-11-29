@@ -121,14 +121,17 @@ type Statement = { sql: string; params: unknown[] }
 
 /** The statements that bring the chat's Library rows up to `messages`, the
  *  whole chat, run in syncChatIndex's batch: drop the rows of messages it no
- *  longer holds and of every `changed` message, then add `changed`'s
- *  attachments. An unchanged message keeps its rows (and their seq). A
+ *  longer holds and of every `turn` message (the last question onward),
+ *  and of `changed` messages' parts that are gone or now hold another file
+ *  (another name, kind or size), then add `changed`'s attachments. Any
+ *  other attachment keeps its row (and its seq). A
  *  row is a few names and numbers, so one statement holds them all, well
  *  under D1's 2 MB for a bound value. */
 function attachmentStatements(
   { userId, id }: ChatOwner,
   messages: readonly UIMessage[],
-  changed: readonly UIMessage[]
+  changed: readonly UIMessage[],
+  turn: readonly UIMessage[]
 ): Statement[] {
   const changedIds = new Set(changed.map((message) => message.id))
   // From the whole chat, since a question's time is on the reply after it.
@@ -145,14 +148,29 @@ function attachmentStatements(
         JSON.stringify(messages.map((message) => message.id)),
       ],
     },
-    // Every changed question's rows go and come back, so an edit always
-    // gives its files new addresses: one that swaps a file for another of
-    // the same name, kind and size would otherwise keep the old file's
-    // address, and the browser its year-long cached copy.
+    // The turn's question and what follows lose all their rows and get
+    // them back, so an edit always gives its files new addresses: one
+    // that swaps a file for another of the same name, kind and size would
+    // otherwise keep the old file's address, and the browser its year-long
+    // cached copy.
     {
       sql: `delete from attachment where userId = ?1 and chatId = ?2
         and messageId in (select value from json_each(?3))`,
-      params: [userId, id, JSON.stringify([...changedIds])],
+      params: [userId, id, JSON.stringify(turn.map((message) => message.id))],
+    },
+    // A whole index (an older chat, or one a failed turn left unindexed)
+    // keeps the rows of the rest that still match, so their cached files
+    // stay good.
+    {
+      sql: `delete from attachment where userId = ?1 and chatId = ?2
+        and messageId in (select value from json_each(?3))
+        and not exists (select 1 from json_each(?4)
+          where value ->> 'messageId' = attachment.messageId
+          and value ->> 'part' = attachment.part
+          and value ->> 'name' = attachment.name
+          and value ->> 'kind' = attachment.kind
+          and value ->> 'size' = attachment.size)`,
+      params: [userId, id, JSON.stringify([...changedIds]), rows],
     },
     // `where true` tells SQLite the upsert's ON CONFLICT isn't the
     // SELECT's. The chat's start stands in for a time the chat doesn't
@@ -185,7 +203,8 @@ export async function syncChatIndex(
   whole: boolean
 ) {
   const question = messages.findLastIndex((message) => message.role === "user")
-  const changed = whole ? messages : messages.slice(Math.max(question, 0))
+  const turn = messages.slice(Math.max(question, 0))
+  const changed = whole ? messages : turn
   const ids = JSON.stringify(messages.map((message) => message.id))
   const rows = jsonChunks(
     changed
@@ -216,7 +235,7 @@ export async function syncChatIndex(
           )
           .bind(userId, id, json)
       ),
-      ...attachmentStatements({ userId, id }, messages, changed).map(
+      ...attachmentStatements({ userId, id }, messages, changed, turn).map(
         ({ sql, params }) => d1.prepare(sql).bind(...params)
       ),
       ...(whole
