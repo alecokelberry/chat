@@ -14,7 +14,8 @@
 // an edited question's old text and the replies an edit or Retry replaced
 // stop matching. A question's attachments count by their file names. A
 // chat whose words were never all indexed (one from before the index, or
-// the tour, put back whole) is indexed whole instead:
+// the tour, put back whole, or one whose index write failed, which marks it
+// unindexed) is indexed whole instead:
 // on its next reply, or sooner, when Search opens and asks the agents of a
 // few such chats to (indexOlderChats, src/lib/chat/list.ts). Rows belong to their chat's row in the chat list, so
 // deleting a chat (or its user) deletes its text too.
@@ -121,15 +122,17 @@ type Statement = { sql: string; params: unknown[] }
 
 /** The statements that bring the chat's Library rows up to `messages`, the
  *  whole chat, run in syncChatIndex's batch: drop the rows of messages it no
- *  longer holds, and of `changed` messages' parts that are gone or now
- *  hold another file (another name, kind or size), then add `changed`'s
- *  attachments. An unchanged attachment keeps its row (and its seq). A
+ *  longer holds and of every `turn` message (the last question onward),
+ *  and of `changed` messages' parts that are gone or now hold another file
+ *  (another name, kind or size), then add `changed`'s attachments. Any
+ *  other attachment keeps its row (and its seq). A
  *  row is a few names and numbers, so one statement holds them all, well
  *  under D1's 2 MB for a bound value. */
 function attachmentStatements(
   { userId, id }: ChatOwner,
   messages: readonly UIMessage[],
-  changed: readonly UIMessage[]
+  changed: readonly UIMessage[],
+  turn: readonly UIMessage[]
 ): Statement[] {
   const changedIds = new Set(changed.map((message) => message.id))
   // From the whole chat, since a question's time is on the reply after it.
@@ -146,6 +149,19 @@ function attachmentStatements(
         JSON.stringify(messages.map((message) => message.id)),
       ],
     },
+    // The turn's question and what follows lose all their rows and get
+    // them back, so an edit always gives its files new addresses: one
+    // that swaps a file for another of the same name, kind and size would
+    // otherwise keep the old file's address, and the browser its year-long
+    // cached copy.
+    {
+      sql: `delete from attachment where userId = ?1 and chatId = ?2
+        and messageId in (select value from json_each(?3))`,
+      params: [userId, id, JSON.stringify(turn.map((message) => message.id))],
+    },
+    // A whole index (an older chat, or one a failed turn left unindexed)
+    // keeps the rows of the rest that still match, so their cached files
+    // stay good.
     {
       sql: `delete from attachment where userId = ?1 and chatId = ?2
         and messageId in (select value from json_each(?3))
@@ -188,7 +204,8 @@ export async function syncChatIndex(
   whole: boolean
 ) {
   const question = messages.findLastIndex((message) => message.role === "user")
-  const changed = whole ? messages : messages.slice(Math.max(question, 0))
+  const turn = messages.slice(Math.max(question, 0))
+  const changed = whole ? messages : turn
   const ids = JSON.stringify(messages.map((message) => message.id))
   const rows = jsonChunks(
     changed
@@ -197,40 +214,55 @@ export async function syncChatIndex(
   )
   // Raw D1 statements: Drizzle's builder can't say "not in json_each",
   // nor an upsert from a SELECT. One batch, so all or none apply.
-  await d1.batch([
-    d1
-      .prepare(
-        `delete from message_text where userId = ?1 and chatId = ?2
-        and messageId not in (select value from json_each(?3))`
-      )
-      .bind(userId, id, ids),
-    // An unchanged message is left alone, so its index entry isn't
-    // rewritten. `where true` tells SQLite the upsert's ON CONFLICT isn't
-    // the SELECT's.
-    ...rows.map((json) =>
+  try {
+    await d1.batch([
       d1
         .prepare(
-          `insert into message_text (userId, chatId, messageId, text)
+          `delete from message_text where userId = ?1 and chatId = ?2
+        and messageId not in (select value from json_each(?3))`
+        )
+        .bind(userId, id, ids),
+      // An unchanged message is left alone, so its index entry isn't
+      // rewritten. `where true` tells SQLite the upsert's ON CONFLICT isn't
+      // the SELECT's.
+      ...rows.map((json) =>
+        d1
+          .prepare(
+            `insert into message_text (userId, chatId, messageId, text)
         select ?1, ?2, value ->> 'id', value ->> 'text'
         from json_each(?3) where true
         on conflict (userId, chatId, messageId) do update
         set text = excluded.text where text is not excluded.text`
-        )
-        .bind(userId, id, json)
-    ),
-    ...attachmentStatements({ userId, id }, messages, changed).map(
-      ({ sql, params }) => d1.prepare(sql).bind(...params)
-    ),
-    ...(whole
-      ? [
-          d1
-            .prepare(
-              "update chat set indexed = 1 where userId = ?1 and id = ?2"
-            )
-            .bind(userId, id),
-        ]
-      : []),
-  ])
+          )
+          .bind(userId, id, json)
+      ),
+      ...attachmentStatements({ userId, id }, messages, changed, turn).map(
+        ({ sql, params }) => d1.prepare(sql).bind(...params)
+      ),
+      ...(whole
+        ? [
+            d1
+              .prepare(
+                "update chat set indexed = 1 where userId = ?1 and id = ?2"
+              )
+              .bind(userId, id),
+          ]
+        : []),
+    ])
+  } catch (error) {
+    // The index no longer holds this turn, so the chat is unindexed: its
+    // next Search or Library open indexes it whole. If this write fails
+    // too, the turn stays missing.
+    try {
+      await d1
+        .prepare("update chat set indexed = 0 where userId = ?1 and id = ?2")
+        .bind(userId, id)
+        .run()
+    } catch (markError) {
+      console.error("Couldn't mark the chat unindexed", markError)
+    }
+    throw error
+  }
 }
 
 /** The FTS5 query for what was typed: its words, each quoted, so nothing

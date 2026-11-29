@@ -96,12 +96,28 @@ test("a question with no reply time takes the chat's start", async () => {
   expect(rows()).toMatchObject([{ at: 1000 }])
 })
 
-test("indexing again keeps an unchanged file's row", async () => {
-  const chat = [question("q1", [image("a.jpg")]), reply("r1", 5000)]
+test("a turn's indexing keeps an earlier question's rows", async () => {
+  const chat = [
+    question("q1", [image("a.jpg")]),
+    reply("r1", 5000),
+    question("q2", [image("b.jpg")]),
+    reply("r2", 6000),
+  ]
   await index(chat)
-  const before = rows()
-  await index(chat)
-  expect(rows()).toEqual(before)
+  const [first] = rows()
+  await index(chat, false)
+  expect(rows().filter((row) => row.messageId === "q1")).toEqual([first])
+})
+
+test("a file swapped for one of the same name, kind and size gets a new address", async () => {
+  await index([question("q1", [image("a.jpg", "AAAA")]), reply("r1", 5000)])
+  const [first] = rows()
+  await index(
+    [question("q1", [image("a.jpg", "BBBB")]), reply("r2", 6000)],
+    false
+  )
+  expect(rows()).toHaveLength(1)
+  expect(rows()[0]?.seq).not.toBe(first?.seq)
 })
 
 test("an edit that swaps a file replaces its row; a removed one goes", async () => {
@@ -116,6 +132,61 @@ test("an edit that swaps a file replaces its row; a removed one goes", async () 
   expect(after).toHaveLength(1)
   expect(after[0]).toMatchObject({ name: "a.jpg", size: 6 })
   expect(after[0]?.seq).not.toBe(first?.seq)
+})
+
+// A small pool, so an edit often swaps a file for one of the same name,
+// kind and size (a typo fixed), the case a bigger spread would rarely hit.
+const poolPart = fc.constantFrom(
+  image("a.jpg", "AAAA"),
+  image("a.jpg", "BBBB"),
+  image("b.jpg", "AAAA"),
+  doc("a.pdf"),
+  doc("a.pdf", "text/markdown")
+)
+
+it.prop([
+  fc.array(poolPart, { maxLength: 3 }),
+  fc.array(
+    fc.record({
+      parts: fc.array(poolPart, { maxLength: 3 }),
+      whole: fc.boolean(),
+    }),
+    { minLength: 1, maxLength: 5 }
+  ),
+])(
+  "through any run of edits, an edited question's files get new addresses and an earlier question's keep theirs",
+  async (first, edits) => {
+    const kept = question("q1", [image("keep.jpg")])
+    await index([kept, reply("r1", 1), question("q2", first), reply("r2", 2)])
+    const seqs = (messageId: string) =>
+      rows()
+        .filter((row) => row.messageId === messageId)
+        .map((row) => row.seq)
+    const keptSeqs = seqs("q1")
+    for (const [at, { parts, whole }] of edits.entries()) {
+      const before = seqs("q2")
+      // An edit drops what followed the question and re-sends it.
+      await index(
+        [kept, reply("r1", 1), question("q2", parts), reply(`e${at}`, 3 + at)],
+        whole
+      )
+      expect(seqs("q1")).toEqual(keptSeqs)
+      for (const seq of before) expect(seqs("q2")).not.toContain(seq)
+    }
+  }
+)
+
+test("a whole index keeps the rows of earlier questions that still match", async () => {
+  const chat = [
+    question("q1", [image("a.jpg")]),
+    reply("r1", 5000),
+    question("q2", [image("b.jpg")]),
+    reply("r2", 6000),
+  ]
+  await index(chat, true)
+  const [first] = rows()
+  await index(chat, true)
+  expect(rows().filter((row) => row.messageId === "q1")).toEqual([first])
 })
 
 test("a message the chat no longer holds loses its rows", async () => {

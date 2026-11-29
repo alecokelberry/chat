@@ -345,7 +345,8 @@ export class ChatAgent extends AIChatAgent<Env> {
   /** Writes this turn's question and reply to Search's index, or the
    *  whole chat if the index didn't hold it all, and drops what the chat
    *  no longer holds. Best effort: a chat that fails to index still
-   *  answered; that turn's words are only missing from Search. */
+   *  answered, and syncChatIndex marks it unindexed, so Search or the
+   *  Library indexes it whole on their next open. */
   private async indexTurn() {
     try {
       await syncChatIndex(this.env.DB, this.owner, this.messages, !this.indexed)
