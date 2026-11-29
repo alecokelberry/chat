@@ -18,7 +18,7 @@ import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { passkey } from "@better-auth/passkey"
 import { z } from "zod"
 
-import { CUSTOM_MAX, RESPONSE_STYLES } from "@/lib/ai/style"
+import { customWordsSchema, responseStyleSchema } from "@/lib/ai/style"
 
 /** The live address, and what every Preview's address ends with
  *  (<branch>-chat.alecokelberry.workers.dev). */
@@ -166,12 +166,12 @@ function createAuth() {
         responseStyle: {
           type: "string",
           defaultValue: "default",
-          validator: { input: z.enum(RESPONSE_STYLES) },
+          validator: { input: responseStyleSchema },
         },
         customInstructions: {
           type: "string",
           defaultValue: "",
-          validator: { input: z.string().max(CUSTOM_MAX) },
+          validator: { input: customWordsSchema },
         },
       },
     },
