@@ -35,7 +35,7 @@ const blocked = [
   ],
   [/\bgit\s+push\b[^|;&]*\s:\S/, "deleting a remote branch is Alec's to run"],
   [
-    /\bgit\s+push\b[^|;&]*[\s:/+](main|master)(\s|$)/,
+    /\bgit\s+push\b[^|;&]*(\s|:|\+|refs\/heads\/)(main|master)(\s|$)/,
     "main only changes through a merged PR",
   ],
 ]
