@@ -13,8 +13,8 @@ export default defineConfig({
   testDir: "./e2e",
   forbidOnly: ci,
   fullyParallel: true,
-  // A hosted runner has 4 CPUs; Playwright's default would use only 2. e2e/seed.sql seeds a Dev account per worker.
-  workers: ci ? 4 : undefined,
+  // A hosted runner has 4 CPUs; Playwright's default uses 2. 4 workers starved the server and the 12x-throttled test (long-chat), so 3. e2e/seed.sql seeds a Dev account per worker.
+  workers: ci ? 3 : undefined,
   retries: ci ? 1 : 0,
   failOnFlakyTests: ci,
   reporter: ci ? [["github"], ["list"], ["blob"]] : "list",
