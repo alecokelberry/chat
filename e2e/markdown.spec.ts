@@ -43,6 +43,10 @@ test("math rendering loads only for a reply with math", async ({ page }) => {
 test("a reply renders markdown, code and math, without raw syntax while it streams", async ({
   page,
 }) => {
+  const regexTranslators: string[] = []
+  page.on("request", (request) => {
+    if (/oniguruma/i.test(request.url())) regexTranslators.push(request.url())
+  })
   await signInAsDev(page)
   await send(page, "Show me some markdown")
   const reply = page.getByRole("article", { name: "Reply" })
@@ -92,6 +96,8 @@ test("a reply renders markdown, code and math, without raw syntax while it strea
     "color",
     await reply.evaluate((el) => getComputedStyle(el).color)
   )
+  // Precompiled grammars: no regex translator is fetched to highlight.
+  expect(regexTranslators).toEqual([])
 
   await expect(reply.locator(".katex").first()).toBeVisible()
   await expect(reply.locator(".katex-display")).toHaveCount(1)

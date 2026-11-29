@@ -1,11 +1,12 @@
 // A reply's markdown, code and math, rendered in the browser only: thread.tsx loads it lazily, so the Worker carries none of it.
+// Code highlights with Shiki's precompiled grammars (src/lib/chat/code-plugin.ts).
 // Streamdown's own classes (prefix "sd") are switched off: styles/prose.css and the ui-sdk overrides (code-block.tsx, table-actions.tsx) style it.
 import { use, useEffect, useMemo, useState } from "react"
-import { createCodePlugin } from "@streamdown/code"
 import { Streamdown } from "streamdown"
 
 import { Code } from "@/components/chat/code-block"
 import { Table } from "@/components/chat/table-actions"
+import { createCodePlugin } from "@/lib/chat/code-plugin"
 import { prepareMarkdown } from "@/lib/chat/markdown"
 import { useSmoothText } from "@/lib/chat/smooth-text"
 import { whenIdle } from "@/lib/idle"
