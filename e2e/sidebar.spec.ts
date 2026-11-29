@@ -447,7 +447,7 @@ test("the header's … menu pins and renames in the pill", async ({ page }) => {
   await page.keyboard.press("Escape")
 })
 
-test("renaming the open chat loads the list once, as one call", async ({
+test("renaming the open chat loads the list once, apart from a late echo", async ({
   page,
 }) => {
   // What the page does, in order: the rename's write (POST), a load of the
@@ -479,14 +479,17 @@ test("renaming the open chat loads the list once, as one call", async ({
   await page.keyboard.press("Enter")
   await expect(openRow(page).getByRole("link")).toHaveText(name)
   // The write tells the chat's tab, whose message may land after the load.
-  await expect
-    .poll(() => events.slice(events.indexOf("write")))
-    .toContain("echo")
+  const sinceWrite = () => {
+    const at = events.indexOf("write")
+    return at < 0 ? [] : events.slice(at)
+  }
+  await expect.poll(sinceWrite).toContain("echo")
+  await expect.poll(sinceWrite).toContain("loaded")
   await settled(page)
   // The first load answers the write. Another can only answer an echo that
   // arrived after it (one that came earlier is the write's own, held back
   // until the load is done), so two loads from one rename are the bug.
-  const after = events.slice(events.indexOf("write"))
+  const after = sinceWrite()
   const lateEchoes = after
     .slice(after.indexOf("loaded"))
     .filter((e) => e === "echo")
