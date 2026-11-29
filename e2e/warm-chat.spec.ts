@@ -40,6 +40,24 @@ test("a new chat's socket is open before Enter, and its first question uses it",
   expect(ids).toEqual([ids[0]])
 })
 
+test("a question sent before the chat's socket is up keeps its reply", async ({
+  page,
+}) => {
+  test.setTimeout(60_000)
+  // A slow phone: the question goes before the layout's socket has loaded, so the chat screen opens its own. The
+  // layout's, arriving later, must not take its place mid-reply.
+  await page.route(/chat-socket/, async (route) => {
+    await page.evaluate(() => new Promise(requestAnimationFrame))
+    await route.continue()
+  })
+  const cdp = await page.context().newCDPSession(page)
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate: 12 })
+  await signInAsDev(page)
+  await send(page, unique("Cold (paced)"))
+  await expect(replies(page)).toContainText("Done.", { timeout: 30_000 })
+  await expect(page.getByRole("alert")).toHaveCount(0)
+})
+
 test("a new chat left without sending adds nothing to the list", async ({
   page,
 }) => {
