@@ -27,12 +27,23 @@ const KB = 1024
 // 388 Nov 29 (measured 379) for its warm connection (#342): the Agents
 // SDK's socket code, about 27 KB, now loads right after the page instead of
 // at idle (the chat screen needs it next anyway), in a chunk of its own so
-// the first paint doesn't wait on it.
+// the first paint doesn't wait on it. Both came down Nov 29 when sign-out
+// loaded the Better Auth client (with its passkey code) only when it runs:
+// a new chat 379 to 365 KB, a saved chat 666 to 651.
 const budgets = {
   "sign-in": 262,
-  "a new chat": 388,
-  "a saved chat": 687,
+  "a new chat": 383,
+  "a saved chat": 684,
 }
+
+/** Strings only the sign-in code's scripts hold, one per package the client
+ *  is made of: Better Auth's core, its passkey plugin and
+ *  `@simplewebauthn/browser`. */
+const AUTH_CLIENT = [
+  "/get-session",
+  "/passkey/generate-authenticate-options",
+  "navigator.credentials.get",
+]
 
 const viewport = { width: 390, height: 844 }
 
@@ -58,11 +69,16 @@ async function firstLoadBytes(
     })
     const page = await context.newPage()
     const sizes: Promise<number>[] = []
+    const authClient: Promise<boolean>[] = []
     page.on("response", (response: Response) => {
       if (response.request().resourceType() !== "script") return
       if (response.status() >= 300 && response.status() < 400) return
-      sizes.push(
-        response.body().then((body) => gzipSync(body, { level: 6 }).length)
+      const body = response.body()
+      sizes.push(body.then((bytes) => gzipSync(bytes, { level: 6 }).length))
+      authClient.push(
+        body.then((bytes) =>
+          AUTH_CLIENT.some((marker) => bytes.includes(marker))
+        )
       )
     })
     await page.goto(url)
@@ -71,7 +87,7 @@ async function firstLoadBytes(
     const total = (await Promise.all(sizes)).reduce((a, b) => a + b, 0)
     if (process.env.BUNDLE_REPORT !== undefined)
       console.log(`${url}: ${total / KB} KB gzipped`)
-    return total
+    return { total, authClient: (await Promise.all(authClient)).includes(true) }
   } finally {
     await context.close()
   }
@@ -82,12 +98,14 @@ test("sign-in stays within its first-load budget", async ({
   browser,
   baseURL,
 }) => {
-  expect(await firstLoadBytes(browser, baseURL, page, "/sign-in")).toBeLessThan(
-    budgets["sign-in"] * KB
-  )
+  const load = await firstLoadBytes(browser, baseURL, page, "/sign-in")
+  expect(load.total).toBeLessThan(budgets["sign-in"] * KB)
+  // The page that signs in loads the Better Auth client: the check below
+  // for the other pages can fail.
+  expect(load.authClient).toBe(true)
 })
 
-test("a new chat and a saved chat stay within their first-load budgets", async ({
+test("a new chat and a saved chat stay within their first-load budgets, with no sign-in code", async ({
   page,
   browser,
   baseURL,
@@ -98,12 +116,13 @@ test("a new chat and a saved chat stay within their first-load budgets", async (
     "Done."
   )
   const saved = page.url()
-  expect(await firstLoadBytes(browser, baseURL, page, "/")).toBeLessThan(
-    budgets["a new chat"] * KB
-  )
-  expect(await firstLoadBytes(browser, baseURL, page, saved)).toBeLessThan(
-    budgets["a saved chat"] * KB
-  )
+  const fresh = await firstLoadBytes(browser, baseURL, page, "/")
+  expect(fresh.total).toBeLessThan(budgets["a new chat"] * KB)
+  const old = await firstLoadBytes(browser, baseURL, page, saved)
+  expect(old.total).toBeLessThan(budgets["a saved chat"] * KB)
+  // Sign-out loads the Better Auth client when it runs, not with the page.
+  expect(fresh.authClient).toBe(false)
+  expect(old.authClient).toBe(false)
 })
 
 test("the chat screen's code loads while a new chat sits idle", async ({
