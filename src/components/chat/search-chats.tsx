@@ -104,6 +104,7 @@ import { findInMessages, indexOlderChats, QUERY_MAX } from "@/lib/chat/list"
 import { useOpenTour } from "@/lib/chat/use-open-tour"
 import { sortChats } from "@/lib/chat/groups"
 import { marksOf } from "@/lib/chat/match-marks"
+import { chatIntent } from "@/lib/chat/messages-cache"
 import { nextSection } from "@/lib/chat/next-section"
 import { relativeTime } from "@/lib/chat/relative-time"
 import type { ChatSummary } from "@/lib/chat/store"
@@ -752,6 +753,7 @@ function Result({
         render={
           <Link to="/c/$id" params={{ id: item.value }} preload={false} />
         }
+        {...chatIntent(item.value)}
       >
         {(row) => (
           <>
@@ -793,6 +795,7 @@ function WordsResult({
         label={item.label}
         index={index}
         render={<Link to="/c/$id" params={{ id }} preload={false} />}
+        {...chatIntent(id)}
       >
         {(state) => (
           <>
