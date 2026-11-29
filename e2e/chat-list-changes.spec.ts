@@ -51,10 +51,16 @@ test("a pin and an unpin don't flick back when an older load lands", async ({
     await (writes === 1 ? pinWrite : unpinWrite).promise
     return route.continue()
   })
-  await sidebar(page)
-    .getByRole("link", { name: "New Chat", exact: true })
-    .click()
+  // Another tab renames the chat; the chat's agent tells this tab to load
+  // the list again, and that is the load held above.
+  const other = await page.context().newPage()
+  await other.goto(path)
+  await other.getByRole("button", { name: "Chat actions" }).click()
+  await other.getByRole("menuitem", { name: "Rename" }).click()
+  await other.keyboard.type("Renamed in another tab")
+  await other.keyboard.press("Enter")
   await expect.poll(() => loads).toBe(1)
+  await other.close()
   await page.evaluate((href) => {
     const seen: string[] = []
     Object.assign(window, { seen })
