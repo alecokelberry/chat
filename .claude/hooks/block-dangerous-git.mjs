@@ -14,33 +14,46 @@ try {
 }
 if (typeof command !== "string") process.exit(0)
 
+// `git`, any options (-C dir, -c k=v), then the subcommand.
+const git = (sub) => new RegExp(`\\bgit\\b[^|;&]*?\\s${sub}\\b([^|;&]*)`)
+const push = command.match(git("push"))?.[1]
+const clean = command.match(git("clean"))?.[1]
+
 const blocked = [
-  [/\bgit\s+clean\s+-\w*f/, "git clean -f deletes untracked files"],
-  [/\bgit\s+branch\s+-D\b/, "git branch -D deletes a branch unmerged"],
   [
-    /\bgit\s+(checkout|restore)\s+(--\s+)?\.(\s|$)/,
+    clean &&
+      !/\s(-\w*n\w*|--dry-run)(\s|$)/.test(clean + " ") &&
+      /\s(-\w*f\w*|--force)(\s|$)/.test(clean),
+    "git clean -f deletes untracked files",
+  ],
+  [
+    /\bgit\b[^|;&]*?\sbranch\s+-D\b/.test(command),
+    "git branch -D deletes a branch unmerged",
+  ],
+  [
+    /\bgit\b[^|;&]*?\s(checkout|restore)\s+(--\s+)?\.(\s|$)/.test(command),
     "this discards every uncommitted change",
   ],
   [
-    /\bgit\s+push\b[^|;&]*\s--force(?!-)/,
+    push &&
+      /\s(--force(?!-with-lease|-if-includes)|-\w*f\w*)(\s|$)/.test(push + " "),
     "a bare --force overwrites the remote; use --force-with-lease on your own branch",
   ],
   [
-    /\bgit\s+push\b[^|;&]*\s-\w*f\b/,
-    "-f overwrites the remote; use --force-with-lease on your own branch",
+    push && /\s\+\S/.test(push),
+    "a +refspec forces the push; use --force-with-lease on your own branch",
   ],
   [
-    /\bgit\s+push\b[^|;&]*\s(--delete|-d)\b/,
+    push && /\s(--delete|-d)\b|\s:\S/.test(push),
     "deleting a remote branch is Alec's to run",
   ],
-  [/\bgit\s+push\b[^|;&]*\s:\S/, "deleting a remote branch is Alec's to run"],
   [
-    /\bgit\s+push\b[^|;&]*(\s|:|\+|refs\/heads\/)(main|master)(\s|$)/,
+    push && /(\s|:|\+|refs\/heads\/)(main|master)(\s|$)/.test(push + " "),
     "main only changes through a merged PR",
   ],
 ]
-for (const [pattern, why] of blocked) {
-  if (pattern.test(command)) {
+for (const [hit, why] of blocked) {
+  if (hit) {
     process.stderr.write(
       `BLOCKED: ${command}\n${why}. Ask Alec to run it if it is really needed.\n`
     )
