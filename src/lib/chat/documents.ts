@@ -69,7 +69,7 @@ export type ImageAttachment = {
   part: FileUIPart
 }
 
-export type DocumentAttachment = { kind: "document" } & DocumentData
+type DocumentAttachment = { kind: "document" } & DocumentData
 
 export type Attachment = ImageAttachment | DocumentAttachment
 
