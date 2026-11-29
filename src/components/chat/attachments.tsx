@@ -44,10 +44,11 @@ import {
   MAX_FILE_BYTES,
   MAX_FILES,
 } from "@/lib/chat/attachments"
-import type {
-  Attachment,
-  DocumentData,
-  ImageAttachment,
+import {
+  documentKind,
+  type Attachment,
+  type DocumentData,
+  type ImageAttachment,
 } from "@/lib/chat/documents"
 
 type FileRejection = Parameters<
@@ -342,4 +343,4 @@ export function CantSeeImages({
 
 /** A document's kind, under its name. */
 const kindOf = (document: Pick<DocumentData, "mediaType">) =>
-  document.mediaType === "application/pdf" ? "PDF" : "Text"
+  documentKind(document) === "pdf" ? "PDF" : "Text"

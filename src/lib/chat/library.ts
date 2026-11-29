@@ -21,7 +21,7 @@ import {
 } from "drizzle-orm/sqlite-core"
 import type { UIMessage } from "ai"
 
-import { attachmentOf } from "@/lib/chat/documents"
+import { attachmentOf, documentKind } from "@/lib/chat/documents"
 import {
   ATTACHMENT_KINDS,
   LIBRARY_PAGE,
@@ -81,7 +81,7 @@ export type AttachmentRow = {
 /** The longest file name a row keeps: a name comes from the browser. */
 const NAME_MAX = 255
 
-/** The bytes a base64 data URL holds, near enough for a size. */
+/** The bytes base64 data holds, near enough for a size. */
 const dataBytes = (data: string) => Math.floor((data.length * 3) / 4)
 
 /** A question part's row, or null for a part that isn't an attachment. */
@@ -98,7 +98,7 @@ function rowOf(
     }
   return {
     name: attachment.name.slice(0, NAME_MAX),
-    kind: attachment.mediaType === "application/pdf" ? "pdf" : "text",
+    kind: documentKind(attachment),
     size: attachment.text.length,
   }
 }

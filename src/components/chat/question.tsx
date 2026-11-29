@@ -66,19 +66,7 @@ export function Question({
     return (
       <EditQuestion
         text={text}
-        initial={attachments.map((attachment): AttachmentPart =>
-          attachment.kind === "image"
-            ? attachment.part
-            : {
-                type: "data-document",
-                data: {
-                  name: attachment.name,
-                  mediaType: attachment.mediaType,
-                  text: attachment.text,
-                  cut: attachment.cut,
-                },
-              }
-        )}
+        initial={attachments.map((attachment) => attachment.part)}
         busy={busy}
         model={model}
         onModelChange={onModelChange}

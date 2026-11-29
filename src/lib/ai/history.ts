@@ -75,7 +75,7 @@ function imagesFor(message: UIMessage, seesImages: boolean): UIMessage {
       if (part.type !== "file") return [part]
       const attachment = attachmentOf(part)
       if (attachment?.kind !== "image") return []
-      if (seesImages) return [part]
+      if (seesImages) return [attachment.part]
       return [{ type: "text", text: `[image: ${attachment.name}]` }]
     }),
   }

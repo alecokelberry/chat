@@ -60,7 +60,7 @@ export function documentPrompt({ name, text, cut }: DocumentData) {
 }
 
 /** An image a question carries. `data` is its base64 bytes, `part` the
- *  part itself, for the model. */
+ *  part itself, for the model, with `mediaType` as the URL says. */
 export type ImageAttachment = {
   kind: "image"
   name: string
@@ -69,7 +69,15 @@ export type ImageAttachment = {
   part: FileUIPart
 }
 
-type DocumentAttachment = { kind: "document" } & DocumentData
+type DocumentAttachment = {
+  kind: "document"
+  /** The part itself, as the question carries it. */
+  part: DocumentPart
+} & DocumentData
+
+/** A document's kind: a PDF, or else text. */
+export const documentKind = ({ mediaType }: Pick<DocumentData, "mediaType">) =>
+  mediaType === "application/pdf" ? "pdf" : "text"
 
 export type Attachment = ImageAttachment | DocumentAttachment
 
@@ -83,18 +91,26 @@ export function attachmentOf(
   if (part.type === "file") {
     const match = IMAGE_URL.exec(part.url)
     if (match === null) return null
+    const mediaType = match[1] ?? ""
     return {
       kind: "image",
       name: part.filename ?? "Image",
-      mediaType: match[1] ?? "",
+      mediaType,
       data: part.url.slice(match[0].length),
-      part,
+      part: { ...part, mediaType },
     }
   }
   if (!isDocument(part)) return null
   // Built from the checked fields: a hand-made part's data may carry others.
   const { name, mediaType, text, cut } = part.data
-  return { kind: "document", name, mediaType, text, cut }
+  return {
+    kind: "document",
+    name,
+    mediaType,
+    text,
+    cut,
+    part: { type: "data-document", data: { name, mediaType, text, cut } },
+  }
 }
 
 /** A message's attachments, in the order they were attached. */
