@@ -15,11 +15,11 @@ import {
   ChevronRightIcon,
   DownloadIcon,
   EllipsisIcon,
-  MessageSquareIcon,
   XIcon,
 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { ChatIcon } from "@/components/ui/chat-icons"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
 import { Spinner } from "@/components/ui/spinner"
@@ -97,7 +97,7 @@ function Bar({
           />
         }
       >
-        <MessageSquareIcon aria-hidden />
+        <ChatIcon aria-hidden />
       </BarAction>
       <BarAction
         label="Close"
@@ -319,7 +319,7 @@ export function FileActions({
           Download
         </MenuItem>
         <MenuItem render={<Link to="/c/$id" params={{ id: item.chatId }} />}>
-          <MessageSquareIcon aria-hidden />
+          <ChatIcon aria-hidden />
           Open chat
         </MenuItem>
       </MenuContent>
