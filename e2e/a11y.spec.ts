@@ -12,23 +12,12 @@ import {
   test,
 } from "./session"
 
-// An accessibility scan (axe-core) of the main screens, at 390 in light and
-// 1440 in dark: sign-in, a new chat, a chat with a markdown reply, the
-// model picker, the chat list's drawer (at 390), a row's menu, the
-// account menu open, attachments (tiles, a question's images and the
-// viewer), Search open with a query (its preview beside, at 1440) and a
-// result's menu, and Settings open at Account and Usage. It fails on serious or
-// critical WCAG 2.2 AA problems, and says which rule and which elements.
-// Contrast depends on the scheme and structure on the width, so these two
-// pairs (the ones the screenshots use) cover both. The accepted risk: a
-// fault that only shows in dark at 390 or in light at 1440.
-// A new screen joins the list in `screens` when it lands (DESIGN.md ›
-// Access).
+// An axe-core scan of the main screens at 390 light and 1440 dark; fails on serious or critical WCAG 2.2 AA.
+// A new screen joins `screens` when it lands (DESIGN.md › Access).
 
 const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]
 
 async function scan(page: Page) {
-  // A menu still fading in fails contrast; scan it once it's shown.
   await settled(page)
   const { violations } = await new AxeBuilder({ page }).withTags(tags).analyze()
   const failures = violations
@@ -78,7 +67,6 @@ for (const { colorScheme, name, viewport } of pairs) {
       await page.keyboard.press("Escape")
       await expect(page.getByRole("listbox")).toBeHidden()
 
-      // A phone hides the column: its drawer holds the list.
       let list = page.getByRole("navigation", { name: "Chats" })
       if (viewport.width < 600) {
         await page.getByRole("button", { name: "Open sidebar" }).click()
@@ -108,11 +96,9 @@ for (const { colorScheme, name, viewport } of pairs) {
       await pick(page, ["e2e/fixtures/small.jpg", "e2e/fixtures/notes.pdf"])
       const attached = page.getByRole("list", { name: "Attached files" })
       await expect(attached.locator("img")).toHaveCount(1)
-      // A document's chip, here and later in the question.
       await expect(attached.locator("[data-slot=file-chip]")).toHaveCount(1)
       await scan(page)
 
-      // The line under the composer when the model can't see images.
       await pickModel(page, "Ultra")
       await expect(
         page.getByRole("status").filter({ hasText: "Ultra can't see images" })
@@ -139,11 +125,9 @@ for (const { colorScheme, name, viewport } of pairs) {
       await field.fill("seeded")
       await expect(page.getByRole("option").first()).toBeVisible()
       await scan(page)
-      // A result's … open.
       const row = page.locator('[data-slot="command-row"]').first()
       await row.hover()
       await row.locator("button").click()
-      // Settled, not mid-fade, so contrast is measured at full ink.
       await expect(page.getByRole("menu")).toHaveCSS("opacity", "1")
       await scan(page)
     })
@@ -163,7 +147,6 @@ for (const { colorScheme, name, viewport } of pairs) {
         settings.getByRole("button", { name: "Sign Out" })
       ).toBeVisible()
       await scan(page)
-      // Usage's bar and legend, once loaded.
       if (name === "390")
         await settings.getByRole("button", { name: "Back to settings" }).click()
       await settings.getByRole("tab", { name: "Usage" }).click()

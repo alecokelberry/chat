@@ -1,32 +1,6 @@
-// The signed-in shell: the sidebar beside the page. From md up it's a
-// column; on a phone it's a drawer from the start edge, opened from a
-// header above the page, and it closes when you pick a row. It holds New
-// Chat, Library (src/routes/_app/library.tsx), the chat list, pinned chats first, then grouped by the browser's
-// own day (src/lib/chat/groups.ts), newest first (a chat without a title
-// yet shows "New chat"), and the account row at the bottom
-// (account-menu.tsx). Each row has its own … menu (chat-actions.tsx), so
-// each is a menu an agent can find by the row's name, and Rename edits
-// that row's title in place (Escape there cancels it, leaving the drawer
-// open).
-//
-// The list scrolls up behind New Chat (it starts --spacing-list-overlap under the button and
-// fades over its top 56px, scroll-fade-y), so rows dim softly under the button's
-// shadow instead of ending at a hard edge.
-//
-// On a computer the column collapses to a rail from its toggle or ⌘B
-// (Ctrl+B elsewhere), remembered in a cookie (src/lib/sidebar.ts). The
-// list stays mounted but hidden in the rail, so expanding never builds
-// 1,000 rows.
-//
-// The list needs the browser's time zone, so it renders only in the
-// browser, in the one place the screen's width calls for (not both, which
-// would double 1,000 rows). The server renders the column with New Chat.
-// Each row is memoized, so a reloaded list re-renders only the rows that
-// changed. A tap on the phone header's button before the page's scripts
-// have run (a slow network, a cold start) isn't lost: a script in the
-// server's HTML (ScriptOnce) notes it, and the button replays it once React
-// has hydrated. The drawer opens with a screenful of rows and adds the rest
-// once it has settled: mounting 1,000 at once froze the slide halfway.
+// The signed-in shell: sidebar column on a computer (rail via toggle or ⌘B), drawer on a phone.
+// The chat list renders only in the browser (it needs the time zone); rows are memoized.
+// ScriptOnce notes a phone-header tap before hydration and the button replays it.
 import {
   memo,
   useCallback,
@@ -99,8 +73,7 @@ const NO_CHATS: ChatSummary[] = []
 
 const TRIGGER_ID = "sidebar-trigger"
 
-/** Runs from the server's HTML, before React: notes a press on the phone
- *  header's sidebar button until React takes over (takeEarlyTap). */
+/** Runs from the server's HTML, before React: notes an early press on the sidebar button. */
 const EARLY_TAP = `(() => {
   const note = (event) => {
     if (event.target.closest?.('#${TRIGGER_ID}')) early.tapped = true
@@ -110,8 +83,6 @@ const EARLY_TAP = `(() => {
   document.addEventListener("click", note, true)
 })()`
 
-/** Whether the sidebar button was pressed before React hydrated; stops
- *  listening, since React's own handler takes it from here. */
 function takeEarlyTap(): boolean {
   if (!("sidebarEarlyTap" in window)) return false
   const early = window.sidebarEarlyTap
@@ -121,20 +92,12 @@ function takeEarlyTap(): boolean {
   return "tapped" in early && early.tapped === true
 }
 
-/** The row whose Pin or Unpin was just chosen. Pinning moves the row to
- *  another group, so it is built again and the … that had focus is gone:
- *  the new row's … takes focus (ChatRow). */
 let movedRow: { id: string; until: number } | null = null
 
-/** How far in from the row's end its … sits (SidebarRowAction's end-1.5),
- *  so its menu's end can line up with the row's. */
 const ROW_ACTION_INSET = -6
 
-/** How many chats the Chats section shows below the pins before its Show
- *  more, which shows the rest. */
 const SHOW_FIRST = 30
 
-/** More rows than the tallest phone shows: what the drawer opens with. */
 const FIRST_SCREEN = 40
 
 export function ChatSidebar({
@@ -144,15 +107,12 @@ export function ChatSidebar({
   children,
 }: {
   account: Account
-  /** The response style as saved, for Settings. */
   customize: Customize
-  /** Whether the computer's column starts as a rail. */
   collapsed: boolean
   children: ReactNode
 }) {
   const phone = usePhone()
   const navigate = useNavigate()
-  // Navigating has no animation to skip: the page just swaps.
   useNewChatShortcut(() => void navigate({ to: "/" }))
   useThemeShortcut()
   const { chats } = useChatList()
@@ -161,7 +121,6 @@ export function ChatSidebar({
   const close = useCallback(() => setOpen(false), [])
   const [search] = useState(createSearchController)
   const [settings] = useState(createSettingsController)
-  // Replays a press from before hydration through the button itself.
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     if (takeEarlyTap()) trigger.current?.click()
@@ -173,8 +132,6 @@ export function ChatSidebar({
     setCollapsed(!collapsed)
     saveSidebarCollapsed(!collapsed)
   }
-  // The shortcut's snap lasts two frames, past the width change, so a
-  // later change animates unless it asks not to.
   useEffect(() => {
     if (!instant) return
     let frame = requestAnimationFrame(() => {
@@ -192,8 +149,6 @@ export function ChatSidebar({
         >
           <SearchButton controller={search} />
         </SidebarToggle>
-        {/* The rail has no room beside its toggle, so Search sits under it,
-            above New Chat, level with the toggle. */}
         <div className="mb-1 hidden ps-3 group-data-collapsed/sidebar:flex">
           <SearchButton controller={search} tooltipSide="right" />
         </div>
@@ -210,14 +165,10 @@ export function ChatSidebar({
           />
         </SidebarFooter>
       </Sidebar>
-      {/* Relative: a chat's title pill sits over this column's top, in the
-          phone's header row (src/routes/_app/c.$id.tsx). */}
       <div className="relative flex min-w-0 flex-1 flex-col">
         <SidebarDrawer
           open={open && phone === true}
           onOpenChange={(next, details) => {
-            // Escape in a row being renamed (SidebarRowEdit, holding
-            // chat-actions.tsx's field) cancels the rename, not the drawer.
             if (
               details.reason === "escape-key" &&
               details.event?.target instanceof Element &&
@@ -286,8 +237,6 @@ function NewChatLink({
   tooltip = true,
 }: {
   onClick?: () => void
-  /** Whether to show the tooltip: the shortcut, named. The phone's drawer
-   *  has none (a finger has no hover). */
   tooltip?: boolean
 }) {
   return (
@@ -308,7 +257,6 @@ function NewChatLink({
   )
 }
 
-/** The Library's row under New Chat; named by a tooltip in the rail. */
 function LibraryLink({
   onClick,
   tooltip,
@@ -335,7 +283,6 @@ function LibraryLink({
   )
 }
 
-/** "New Chat ⌘J" over `render`, the sidebar's two ways to start a chat. */
 function NewChatTooltip({
   tooltip,
   side,
@@ -365,10 +312,7 @@ function ChatList({
   onPick,
 }: {
   chats: ChatSummary[]
-  /** Only the first this many (pins, then the newest), while the drawer
-   *  slides. */
   limit?: number
-  /** Whether the header's + shows its tooltip (a finger has no hover). */
   tooltip?: boolean
   onPick?: () => void
 }) {
@@ -376,16 +320,12 @@ function ChatList({
   const [all, setAll] = useState(false)
   const { open, setOpen, sort, setSort } = useChatsSection()
   const sorted = useMemo(() => sortChats(chats, sort), [chats, sort])
-  // sortChats puts the pins first.
   const pinCount = sorted.filter((chat) => chat.pinned).length
   const more = !all && sorted.length - pinCount > SHOW_FIRST
   const listed = useMemo(() => {
     const shown = more ? sorted.slice(0, pinCount + SHOW_FIRST) : sorted
     return limit === undefined ? shown : shown.slice(0, limit)
   }, [sorted, more, pinCount, limit])
-  // The list renders at low priority, so a long one never holds up a
-  // streaming reply or a tap: React drops the work when something urgent
-  // comes in, and starts it again after.
   const shown = useDeferredValue(listed, NO_CHATS)
   const groups = useMemo(
     () => groupChats(shown, Date.now(), sort),
@@ -398,8 +338,6 @@ function ChatList({
     ],
     [groups]
   )
-  // Show more goes once pressed, so focus moves to the first chat it
-  // shows (once the deferred list has it), not back to the page's start.
   const list = useRef<HTMLDivElement>(null)
   const focusNext = useRef<string | null>(null)
   useEffect(() => {
@@ -508,8 +446,6 @@ function ChatList({
   )
 }
 
-// Takes the chat's fields rather than the chat, so a reloaded list
-// re-renders only the rows that changed.
 const ChatRow = memo(function ChatRow({
   id,
   title,
@@ -542,8 +478,7 @@ const ChatRow = memo(function ChatRow({
     )
   return (
     <SidebarItem>
-      {/* No router preload: it would ask the server for the session once
-          per row the pointer crosses. chatIntent loads the messages alone. */}
+      {/* No router preload: it would fetch the session per row the pointer crosses. */}
       <SidebarRow
         render={<Link to="/c/$id" params={{ id }} preload={false} />}
         onClick={onPick}
@@ -555,8 +490,6 @@ const ChatRow = memo(function ChatRow({
         <SidebarRowAction ref={action} aria-label={`Actions for ${name}`}>
           <EllipsisIcon aria-hidden />
         </SidebarRowAction>
-        {/* As wide as the row, its end on the row's: inside the column's
-            margins, where 256px from the … would cross its edge. */}
         <ChatMenuContent
           chat={chat}
           className="data-[presentation=popover]:w-sidebar-row"

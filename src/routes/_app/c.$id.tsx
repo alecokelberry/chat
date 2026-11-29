@@ -1,19 +1,6 @@
-// A chat at /c/<id>: its thread and the composer (src/components/chat/chat.tsx,
-// which also holds the WebSocket to the chat's agent), beside the sidebar
-// (src/routes/_app/route.tsx, which also checks the session). A new chat
-// arrives from / with its first message in history state, which the chat
-// sends once and this page then clears, so a reload doesn't send it again.
-// A chat that isn't in that list, and wasn't started in this tab, shows
-// Not found: a deleted chat's link, or an id nothing has.
-// The tab is titled after the chat, from the list the layout loaded, so it
-// follows a rename or the model naming it once the list loads again. The
-// loader starts the chat's messages loading (src/lib/chat/messages-cache.ts),
-// which the router also runs when a link to it is hovered or touched. Once
-// the chat has a title (from the sidebar's list), it sits in a pill at the
-// top: over the thread, which fades out under it, on a computer, and in the
-// header row beside the sidebar button on a phone. At the header's end, the
-// chat's … holds the same actions as its sidebar row (chat-actions.tsx);
-// Rename there edits the title in the pill.
+// A chat at /c/<id>: thread and composer (src/components/chat/chat.tsx) beside the sidebar.
+// A new chat's first message arrives in history state, is sent once, then cleared.
+// An id not in the chat list and not started in this tab shows Not found.
 import { Suspense, useCallback, useRef, useState } from "react"
 import {
   createFileRoute,
@@ -47,15 +34,11 @@ declare module "@tanstack/react-router" {
 export const Route = createFileRoute("/_app/c/$id")({
   ssr: "data-only",
   loader: ({ params, context }) => {
-    // In the browser only (preload checks), and on intent too: hovering or
-    // touching a link to this chat starts its messages loading.
     const chat = context.chats.find((listed) => listed.id === params.id)
     if (chat !== undefined) preload(chat.id)
     return { title: chat?.title ?? null, listed: chat !== undefined }
   },
   head: ({ params, loaderData }) => ({
-    // Messages download beside the page's code (decisions.md); not for an
-    // unlisted id, and not once a navigation's cache fetch is under way.
     links:
       loaderData?.listed === true && !isLoaded(params.id)
         ? [
@@ -81,15 +64,11 @@ export const Route = createFileRoute("/_app/c/$id")({
 function ChatScreen() {
   const { id } = Route.useParams()
   const chat = useChatList().chats.find((listed) => listed.id === id)
-  // A chat this tab just started isn't in the list until its first
-  // message lands, so remember it was new.
   const startedHere = useRef<string>(null)
   const starting = useLocation({
     select: (l) => l.state.firstMessage !== undefined,
   })
   if (starting) startedHere.current = id
-  // Not an id a chat can have, or a chat that isn't in the list (deleted,
-  // or never there): the not-found page, inside the shell.
   if (!CHAT_ID.test(id)) return <NotFoundPage />
   if (chat === undefined && startedHere.current !== id)
     return (
@@ -109,7 +88,6 @@ function ChatScreen() {
   )
 }
 
-/** The pill once the chat has a title, and the chat's … at the end. */
 function ChatHeader({ chat }: { chat: ChatRef }) {
   const [renaming, setRenaming] = useState(false)
   const actions = useRef<HTMLButtonElement>(null)
@@ -142,8 +120,6 @@ function ChatHeader({ chat }: { chat: ChatRef }) {
   )
 }
 
-/** The chat, with the first message a new chat brought from / in history
- *  state, cleared once it's sent so a reload doesn't send it again. */
 function RoutedChat({ id }: { id: string }) {
   const firstMessage = useLocation({ select: (l) => l.state.firstMessage })
   const navigate = useNavigate()
