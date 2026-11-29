@@ -85,6 +85,22 @@ test("hovering a chat's row loads its messages before any click", async ({
   expect(fetched(path)).toBe(1)
 })
 
+test("going back to a chat asks for its messages once", async ({ page }) => {
+  await signInAsDev(page)
+  const path = await startChat(page, unique("Asked once"))
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
+  await startChat(page, unique("In between"))
+  await settled(page)
+  const fetched = countFetches(page)
+  await row(page, path).click()
+  await expect(page).toHaveURL(path)
+  await expect(replies(page)).toContainText("Done.")
+  await expect.poll(() => fetched(path)).toBeGreaterThan(0)
+  await settled(page)
+  expect(fetched(path)).toBe(1)
+})
+
 test.describe("with the network held", () => {
   // Each held request logs a failed load.
   test.use({ allowedProblems: [/ERR_FAILED/] })

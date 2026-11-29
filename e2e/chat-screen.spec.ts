@@ -250,6 +250,8 @@ test.describe("on a phone", () => {
     // Cleared by a send, which fires no input event.
     await field.fill("line\n".repeat(40))
     await expect(field).toHaveCSS("touch-action", "auto")
+    // The field's growth is drawn before the send shrinks it, or there's no size change to see.
+    await settled(page)
     await field.evaluate((el) => el.closest("form")?.requestSubmit())
     await expect(field).toHaveValue("")
     await expect(field).toHaveCSS("touch-action", "pinch-zoom")

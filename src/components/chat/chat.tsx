@@ -103,6 +103,7 @@ export const Chat = memo(function Chat({
   useFreshMessages({
     id,
     enabled: !isNew && isPrivate !== true,
+    open,
     messages,
     setMessages,
   })
