@@ -17,9 +17,11 @@ type HighlightResult = TokensResult
 
 type Themes = [BundledTheme, BundledTheme]
 
+// Stryker disable all: Vite reads this glob as text, so a changed string fails the parse.
 const grammars = import.meta.glob<{ default: never }>(
   "/node_modules/@shikijs/langs-precompiled/dist/*.mjs"
 )
+// Stryker restore all
 const grammarFile = (id: string) =>
   `/node_modules/@shikijs/langs-precompiled/dist/${id}.mjs`
 
