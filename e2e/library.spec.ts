@@ -2,9 +2,8 @@ import { readFileSync } from "node:fs"
 
 import type { Page } from "@playwright/test"
 
-import { TOUR_TITLE } from "@/lib/chat/tour"
-
 import {
+  deleteChatAt,
   expect,
   pick,
   questions,
@@ -20,10 +19,8 @@ import {
 // newest first under day groups, each showing the image itself or the
 // document's kind. An image opens full screen, paging through the rest; a
 // document opens in a reader; either, and each file's ⋯, downloads it or
-// opens the chat it came from. A chat from before
-// the Library (the feature tour, put back unindexed) shows up once the
-// page has opened. A deleted chat's files leave at once, and Undo brings
-// them back; an edit that takes a file out takes it out of the Library.
+// opens the chat it came from. A deleted chat's files leave at once, and
+// Undo brings them back; an edit that takes a file out takes it out of the Library.
 // Tabs and a name search narrow it, kept in the address; the order flips
 // it and Grid/List switches it, kept on the device.
 
@@ -303,32 +300,20 @@ test("Search's actions open the Library", async ({ page }) => {
   await expect(page).toHaveURL(/\/library$/)
 })
 
-test("a chat from before the Library fills in, and leaves when deleted", async ({
+test("a deleted chat's files leave the Library at once, and Undo brings them back", async ({
   page,
 }) => {
   await signInAsDev(page)
-  await sidebar(page).getByRole("button", { name: "Dev", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Feature tour" }).click()
-  await expect(replies(page).first()).toBeVisible()
-
+  const { notes } = await sendFiles(page, unique("d").slice(2))
+  const path = new URL(page.url()).pathname
   await openLibrary(page)
-  await expect(row(page, "zion-packing-list.md")).toContainText("Text")
+  await expect(row(page, notes)).toContainText("PDF")
 
-  // Deleting the tour takes its file out at once; Undo brings it back.
-  const tour = sidebar(page)
-    .getByRole("listitem")
-    .filter({
-      has: page.getByRole("link", { name: TOUR_TITLE }),
-    })
-  const remove = async () => {
-    await tour.hover()
-    await tour.getByRole("button", { name: /^Actions for / }).click()
-    await page.getByRole("menuitem", { name: "Delete" }).click()
-  }
+  const remove = () => deleteChatAt(page, path)
   await remove()
-  await expect(row(page, "zion-packing-list.md")).toHaveCount(0)
+  await expect(row(page, notes)).toHaveCount(0)
   await page.getByRole("button", { name: "Undo" }).click()
-  await expect(row(page, "zion-packing-list.md")).toBeVisible()
+  await expect(row(page, notes)).toBeVisible()
 
   // Deleted for good, it stays gone after a reload.
   await remove()
@@ -336,7 +321,7 @@ test("a chat from before the Library fills in, and leaves when deleted", async (
   await expect
     .poll(async () => {
       await page.reload()
-      return row(page, "zion-packing-list.md").count()
+      return row(page, notes).count()
     })
     .toBe(0)
 })

@@ -341,9 +341,12 @@ export const savedMessages = (page: Page, id: string) =>
     return messages.length
   }, id)
 
-export const wipePending = (page: Page, id: string) =>
-  page.evaluate(async (id) => {
-    const response = await fetch(`/api/chats/${id}/wipe-pending`)
-    const pending: boolean = await response.json()
-    return pending
-  }, id)
+/** Starts deleting the chat at `path` from its row: hover, its …, Delete. The toast it leaves is the caller's. */
+export async function deleteChatAt(page: Page, path: string) {
+  const row = sidebar(page)
+    .getByRole("listitem")
+    .filter({ has: page.locator(`a[href="${path}"]`) })
+  await row.hover()
+  await row.getByRole("button", { name: /^Actions for / }).click()
+  await page.getByRole("menu").getByRole("menuitem", { name: "Delete" }).click()
+}

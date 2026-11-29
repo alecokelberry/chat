@@ -79,21 +79,6 @@ export async function touchChat(
   return row?.indexed ?? false
 }
 
-export async function putPinnedChat(
-  d1: D1Database,
-  { userId, id }: ChatOwner,
-  title: string
-) {
-  const now = Date.now()
-  await db(d1)
-    .insert(chat)
-    .values({ userId, id, title, pinned: true, createdAt: now, updatedAt: now })
-    .onConflictDoUpdate({
-      target: [chat.userId, chat.id],
-      set: { title, pinned: true, indexed: false, updatedAt: now },
-    })
-}
-
 export async function isUntitled(
   d1: D1Database,
   owner: ChatOwner

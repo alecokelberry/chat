@@ -24,8 +24,8 @@
 // that answer, and the Worker then reports a delete that worked as failed.
 // The SDK's own deferred destroy waits a second for the same reason; the
 // scheduler rounds a delay down to a whole second, so it takes 2 to be sure.
-// A chat can come back in that window under the same id (Feature tour
-// pressed again, or a send reaching the agent). Each of those cancels a
+// A chat can come back in that window under the same id (a send reaching
+// the agent, from a tab still open on it). That cancels a
 // pending wipe before it awaits anything outside the agent, and a wipe
 // already under way gives up if one arrives while it checks D1, or if the
 // chat's row is back: a chat that came back keeps its messages.
@@ -77,7 +77,6 @@ import { Buffer } from "node:buffer"
 
 import { nameChat, releaseHeldReply, replyError, streamReply } from "@/lib/ai"
 import { lastModel } from "@/lib/ai/models"
-import { devBuild } from "@/lib/dev/dev-build"
 import { recordUsage } from "@/lib/chat/usage"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
 import { attachmentOf } from "@/lib/chat/documents"
@@ -202,7 +201,7 @@ export class ChatAgent extends AIChatAgent<Env> {
     await this.schedule(WIPE_AFTER, "wipe")
   }
 
-  /** Whether the chat came back (a send, or the tour) since its delete. */
+  /** Whether the chat came back (a send) since its delete. */
   private revived = false
 
   /** Called as the chat comes back: drops a pending wipe, and stops one
@@ -212,20 +211,6 @@ export class ChatAgent extends AIChatAgent<Env> {
     this.revived = true
     for (const pending of await this.listSchedules())
       if (pending.callback === "wipe") await this.cancelSchedule(pending.id)
-  }
-
-  /** Replaces everything the chat holds with `messages`, stopping any
-   *  reply still streaming, and shows them in its open tabs: the feature
-   *  tour (src/lib/chat/tour.ts), loaded or refreshed. Clearing first, as
-   *  the SDK's docs say to for history changed outside the chat, means a
-   *  refresh drops whatever was asked since. An RPC method, for the Worker
-   *  (src/lib/chat/list.ts), once it has written the chat's row. */
-  async replaceMessages(messages: UIMessage[]) {
-    await this.keepChat()
-    this.resetTurnState()
-    await this.sessions.session().clearMessages()
-    await this.persistMessages(messages)
-    this.broadcast(CHATS_CHANGED)
   }
 
   /** Puts every word the chat holds in Search's index and marks the chat
@@ -240,14 +225,9 @@ export class ChatAgent extends AIChatAgent<Env> {
   private indexed = true
 
   /** A question's file for the Library (fileResponse); any other
-   *  request goes on to the SDK. In dev and e2e builds only,
-   *  /api/chats/<id>/wipe-pending answers whether a delete's wipe is still
-   *  to come, so a test can tell it has come due without guessing at the
-   *  time. */
+   *  request goes on to the SDK. */
   override async onRequest(request: Request) {
-    const path = new URL(request.url).pathname
-    if (devBuild && path.endsWith("/wipe-pending")) return this.wipePending()
-    const file = FILE_PATH.exec(path)
+    const file = FILE_PATH.exec(new URL(request.url).pathname)
     if (file === null) return super.onRequest(request)
     return this.partResponse(file)
   }
@@ -262,17 +242,10 @@ export class ChatAgent extends AIChatAgent<Env> {
     )
   }
 
-  /** Whether a delete's wipe is still to come (dev and e2e builds). */
-  private async wipePending() {
-    const schedules = await this.listSchedules()
-    return Response.json(schedules.some((s) => s.callback === "wipe"))
-  }
-
   /** What deleteChat's schedule runs: nothing if the chat came back. */
   async wipe() {
     if (await hasChat(this.env.DB, this.owner)) return
-    // D1 let other calls in while it answered: a send or the tour may have
-    // arrived meanwhile.
+    // D1 let other calls in while it answered: a send may have arrived meanwhile.
     if (this.revived) return
     await this.destroy()
   }

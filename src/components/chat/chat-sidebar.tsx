@@ -207,11 +207,7 @@ export function ChatSidebar({
                 onPick={close}
               />
               <SidebarFooter>
-                <AccountMenu
-                  account={account}
-                  settings={settings}
-                  onOpenChat={close}
-                />
+                <AccountMenu account={account} settings={settings} />
               </SidebarFooter>
             </SidebarDrawerContent>
           )}
