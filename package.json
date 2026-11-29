@@ -16,6 +16,7 @@
     "format": "oxfmt",
     "db:generate": "drizzle-kit generate",
     "db:export": "node scripts/db-export.mjs",
+    "db:e2e": "rm -rf .wrangler/state && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql",
     "e2e": "vite build --mode test && playwright test",
     "smoke": "vite build --mode test && NVIDIA_SMOKE=1 playwright test",
     "check": "oxfmt --check && oxlint && tsc --noEmit",

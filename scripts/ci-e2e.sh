@@ -7,11 +7,7 @@ set -euo pipefail
 
 pnpm exec vite build --mode test &
 build=$!
-(
-  rm -rf .wrangler/state
-  pnpm exec wrangler d1 migrations apply chat --local
-  pnpm exec wrangler d1 execute chat --local --file e2e/seed.sql
-) &
+pnpm db:e2e &
 database=$!
 wait "$build"
 wait "$database"

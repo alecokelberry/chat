@@ -26,7 +26,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   ...(smoke ? { grep: /@nvidia/ } : { grepInvert: /@nvidia/ }),
   webServer: {
-    command: `${dbReady ? "rm -rf dist/server/.dev.vars" : "rm -rf .wrangler/state dist/server/.dev.vars && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql"} && vite preview --host localhost --port ${PORT} --strictPort`,
+    command: `rm -rf dist/server/.dev.vars && ${dbReady ? "" : "pnpm db:e2e && "}vite preview --host localhost --port ${PORT} --strictPort`,
     url: `${BASE_URL}/sign-in`,
     reuseExistingServer: false,
     env: {
