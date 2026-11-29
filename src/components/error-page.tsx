@@ -1,5 +1,6 @@
 // The pages for a thrown error and an unknown address, centered in the room the page has.
 // TanStack Router renders them in place of the page that failed; the error's details go to the log, never the page.
+import { useEffect } from "react"
 import type * as React from "react"
 import {
   Link,
@@ -9,6 +10,7 @@ import {
 } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
+import { isStaleChunkError, reloadOnce } from "@/lib/stale-code"
 import { cn } from "@/lib/utils"
 
 function Notice({
@@ -55,6 +57,10 @@ function NewChatButton() {
 function ErrorPage({ error }: ErrorComponentProps) {
   const router = useRouter()
   console.error("Page error:", error)
+  // A lazy chunk from before a deploy: reload once for the new build (the second time, the page below shows).
+  useEffect(() => {
+    if (isStaleChunkError(error)) reloadOnce()
+  }, [error])
   return (
     <Notice
       title="Something went wrong."
