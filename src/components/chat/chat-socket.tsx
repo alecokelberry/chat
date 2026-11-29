@@ -4,6 +4,7 @@ import { use, useEffect, useRef, useState } from "react"
 import { useAgent } from "agents/react"
 
 import { WarmAgent } from "@/components/chat/warm-agent"
+import { CHATS_CHANGED } from "@/lib/chat/events"
 
 /** A chat's agent socket (the options of useAgent that differ by caller). */
 function useChatSocket(
@@ -20,20 +21,30 @@ function useChatSocket(
     ...options,
   })
 }
-export type Warm = { id: string; agent: ReturnType<typeof useChatSocket> }
+export type Socket = ReturnType<typeof useChatSocket>
+export type Warm = { id: string; agent: Socket }
 
-/** Opens the chat's agent socket, and hands it up while it lives. */
+/** Opens the chat's agent socket, hands it up while it lives, and passes on
+ *  CHATS_CHANGED (the layout's to hear, warm-agent.tsx). */
 export function Connection({
   id,
   onAgent,
+  onListChanged,
 }: {
   id: string
-  onAgent: (warm: Warm | null) => void
+  onAgent: (id: string, agent: Socket | null) => void
+  onListChanged: () => Promise<void>
 }) {
-  const agent = useChatSocket(id)
+  const latest = useRef(onListChanged)
+  latest.current = onListChanged
+  const agent = useChatSocket(id, {
+    onMessage: (event) => {
+      if (event.data === CHATS_CHANGED) void latest.current()
+    },
+  })
   useEffect(() => {
-    onAgent({ id, agent })
-    return () => onAgent(null)
+    onAgent(id, agent)
+    return () => onAgent(id, null)
   }, [id, agent, onAgent])
   return null
 }
@@ -58,7 +69,10 @@ export function useChatConnection(
   })
   useEffect(() => {
     if (shared === null) return
-    const message = (event: MessageEvent) => latest.current(event)
+    // The layout hears its sockets' CHATS_CHANGED (Connection).
+    const message = (event: MessageEvent) => {
+      if (event.data !== CHATS_CHANGED) latest.current(event)
+    }
     const opened = () => setOpen(true)
     shared.addEventListener("message", message)
     if (shared.readyState === WebSocket.OPEN) opened()

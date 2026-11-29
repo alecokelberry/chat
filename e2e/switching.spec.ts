@@ -14,6 +14,7 @@ import {
   test,
   unique,
 } from "./session"
+import { CHATS_CHANGED } from "../src/lib/chat/events"
 
 // Switching chats (src/lib/chat/messages-cache.ts): a chat's messages start
 // loading when the pointer lands on a link to it, recently opened chats stay
@@ -164,6 +165,37 @@ test("a reply still streaming when its chat opens keeps streaming", async ({
   await expect(greeting(page)).toBeVisible()
   await row(page, path).click()
   await expect(replies(page)).toContainText("Done.")
+})
+
+// A new chat's row comes from its agent saying the list changed, over the
+// chat's socket (src/components/chat/warm-agent.tsx). Leaving the chat
+// before that word arrives must not lose it: here every word is held until
+// the tab is on a new chat's page.
+test("a new chat left before its row arrives still gets its row", async ({
+  page,
+}) => {
+  const held: (() => void)[] = []
+  let holding = true
+  await page.routeWebSocket(/\/api\/chats\//, (ws) => {
+    const server = ws.connectToServer()
+    server.onMessage((message) => {
+      if (holding && message === CHATS_CHANGED)
+        held.push(() => ws.send(message))
+      else ws.send(message)
+    })
+  })
+  // Routed first: the new chat's page opens its socket as it loads.
+  await signInAsDev(page)
+  await send(page, unique("Leave me early (paced)"))
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
+  const path = new URL(page.url()).pathname
+  await expect.poll(() => held.length).toBeGreaterThan(0)
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
+  holding = false
+  held.forEach((release) => release())
+  await expect(row(page, path)).toBeVisible()
+  await expect(row(page, path)).not.toHaveText(/New chat/, { timeout: 20_000 })
 })
 
 test("switching chats asks the server for no chat list", async ({ page }) => {

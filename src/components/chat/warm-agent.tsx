@@ -4,8 +4,11 @@
 // next chat's id (useWarmChat) and the layout connects to that chat's agent;
 // when the page moves on to /c/<id>, the chat screen takes the same socket
 // over (useWarmAgent), so one socket serves the move. Connecting writes
-// nothing: only the first question makes the chat's row. The socket closes
-// once the app is on any other page. Private chats don't use it. Its code
+// nothing: only the first question makes the chat's row. The layout hears
+// the socket's CHATS_CHANGED, and holds a started chat's socket after its
+// page is left until its row is in with a title (Settling): its agent says
+// so only over that socket. An unstarted one closes once the app is on any
+// other page. Private chats don't use it. Its code
 // (the Agents SDK's React hook) loads in the browser after the page, as a
 // chunk of its own (chat-socket.tsx), so a new chat's first load stays light.
 import {
@@ -13,13 +16,16 @@ import {
   lazy,
   Suspense,
   use,
+  useCallback,
   useEffect,
+  useMemo,
   useState,
   type ReactNode,
 } from "react"
 import { useLocation } from "@tanstack/react-router"
 
-import type { Warm } from "@/components/chat/chat-socket"
+import { useChatList, useListChanged } from "@/components/chat/chat-list"
+import type { Socket, Warm } from "@/components/chat/chat-socket"
 
 export const WarmAgent = createContext<Warm | null>(null)
 const SetWarmId = createContext<(id: string) => void>(() => {})
@@ -30,24 +36,87 @@ const Connection = lazy(() =>
   }))
 )
 
+// Long enough for a slow first reply and its title; a title that never
+// comes (naming failed) shows on the next list load.
+const SETTLE_FOR = 5 * 60_000
+
 export function WarmAgentProvider({ children }: { children: ReactNode }) {
   const [id, setId] = useState<string>()
-  const [warm, setWarm] = useState<Warm | null>(null)
+  const [sockets, setSockets] = useState<ReadonlyMap<string, Socket>>(new Map())
+  const [started, setStarted] = useState<ReadonlySet<string>>(new Set())
   const pathname = useLocation({ select: (l) => l.pathname })
-  const wanted =
+  const listChanged = useListChanged()
+  if (id !== undefined && pathname === `/c/${id}` && !started.has(id))
+    setStarted(new Set(started).add(id))
+  const warming =
     id !== undefined && (pathname === "/" || pathname === `/c/${id}`)
+      ? id
+      : undefined
+  const onAgent = useCallback((chat: string, agent: Socket | null) => {
+    setSockets((all) => {
+      const next = new Map(all)
+      if (agent === null) next.delete(chat)
+      else next.set(chat, agent)
+      return next
+    })
+  }, [])
+  const settle = useCallback((chat: string) => {
+    setStarted((all) => {
+      const next = new Set(all)
+      next.delete(chat)
+      return next
+    })
+  }, [])
+  const held = new Set(started)
+  if (warming !== undefined) held.add(warming)
+  const agent = warming === undefined ? undefined : sockets.get(warming)
+  const warm = useMemo(
+    () =>
+      warming === undefined || agent === undefined
+        ? null
+        : { id: warming, agent },
+    [warming, agent]
+  )
   return (
     <SetWarmId value={setId}>
-      <WarmAgent value={wanted ? warm : null}>
-        {wanted && (
-          <Suspense>
-            <Connection key={id} id={id} onAgent={setWarm} />
-          </Suspense>
-        )}
+      <WarmAgent value={warm}>
+        <Suspense>
+          {[...held].map((chat) => (
+            <Connection
+              key={chat}
+              id={chat}
+              onAgent={onAgent}
+              onListChanged={listChanged}
+            />
+          ))}
+        </Suspense>
+        {[...started].map((chat) => (
+          <Settling key={chat} id={chat} onSettled={settle} />
+        ))}
         {children}
       </WarmAgent>
     </SetWarmId>
   )
+}
+
+/** Lets go of a chat started here once its row is in with a title, or
+ *  after SETTLE_FOR. */
+function Settling({
+  id,
+  onSettled,
+}: {
+  id: string
+  onSettled: (id: string) => void
+}) {
+  const settled = useChatList().chats.some(
+    (chat) => chat.id === id && chat.title !== null
+  )
+  useEffect(() => {
+    if (settled) return onSettled(id)
+    const timer = setTimeout(() => onSettled(id), SETTLE_FOR)
+    return () => clearTimeout(timer)
+  }, [id, settled, onSettled])
+  return null
 }
 
 /** For a new chat's page: the chat it will start is `id`; connect to it. */
