@@ -89,6 +89,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { groupChats, isChatSort, sortChats } from "@/lib/chat/groups"
+import { chatIntent } from "@/lib/chat/messages-cache"
 import type { Customize } from "@/lib/ai/style"
 import { usePhone } from "@/lib/media"
 import { saveSidebarCollapsed } from "@/lib/sidebar"
@@ -541,11 +542,12 @@ const ChatRow = memo(function ChatRow({
     )
   return (
     <SidebarItem>
-      {/* No preload on hover: it would ask the server for the session once
-          per row the pointer crosses. */}
+      {/* No router preload: it would ask the server for the session once
+          per row the pointer crosses. chatIntent loads the messages alone. */}
       <SidebarRow
         render={<Link to="/c/$id" params={{ id }} preload={false} />}
         onClick={onPick}
+        {...chatIntent(id)}
       >
         <span dir="auto">{name}</span>
       </SidebarRow>

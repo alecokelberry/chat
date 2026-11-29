@@ -36,6 +36,7 @@ import { useAgentChat } from "@cloudflare/ai-chat/react"
 import { useListChanged } from "@/components/chat/chat-list"
 import { Composer } from "@/components/chat/composer"
 import { Thread } from "@/components/chat/thread"
+import { useFreshMessages } from "@/components/chat/use-fresh-messages"
 import { toast } from "@/components/ui/toast"
 import { lastModel, type ModelKey } from "@/lib/ai/models"
 import {
@@ -44,6 +45,7 @@ import {
   type AttachmentPart,
 } from "@/lib/chat/attachments"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
+import { forget, loadMessages, remember } from "@/lib/chat/messages-cache"
 import { previewEnabled, previewMessages } from "@/lib/dev/worst-case"
 
 /** A chat's page: the thread fills it, under a header that floats over it.
@@ -70,6 +72,13 @@ export function ChatHeaderBar({ children }: { children: ReactNode }) {
       {children}
     </header>
   )
+}
+
+/** Where useAgentChat gets a chat's first messages: none for a new chat,
+ *  its own fetch for a private one, memory (or a fetch) for a saved one. */
+function initialMessages(id: string, isNew: boolean, isPrivate: boolean) {
+  if (isNew) return null
+  return isPrivate ? undefined : () => loadMessages(id)
 }
 
 /** A question's metadata: its model and the browser's time zone. */
@@ -112,12 +121,16 @@ export const Chat = memo(function Chat({
     onOpen: () => setOpen(true),
     onMessage: (event) => {
       if (event.data === CHATS_CHANGED) void listChanged()
-      if (event.data === CHAT_DELETED) void router.navigate({ to: "/" })
+      if (event.data === CHAT_DELETED) {
+        forget(id)
+        void router.navigate({ to: "/" })
+      }
     },
   })
   const {
     messages,
     sendMessage,
+    setMessages,
     regenerate,
     stop,
     status,
@@ -125,13 +138,27 @@ export const Chat = memo(function Chat({
     isStreaming,
   } = useAgentChat({
     agent,
-    getInitialMessages: isNew ? null : undefined,
+    // A saved chat reads its messages from memory when it has them, so it
+    // shows at once while the socket connects (messages-cache.ts).
+    getInitialMessages: initialMessages(id, isNew, isPrivate === true),
     // A new chat has no reply to pick back up. Trying anyway races its
     // first send and ends it early, so the screen would look idle until
     // the first word.
     resume: !isNew,
+    // The screen never writes messages through setMessages but to show what
+    // the agent holds, so none go back to it.
+    syncMessagesToServer: false,
+  })
+  useFreshMessages({
+    id,
+    enabled: !isNew && isPrivate !== true,
+    messages,
+    setMessages,
   })
   const sent = useRef(false)
+  useEffect(() => {
+    if (isPrivate !== true) remember(id, messages)
+  }, [id, isPrivate, messages])
   // Stop shows the cut-off reply as it arrived, not paced (thread.tsx).
   const [stopped, setStopped] = useState(false)
   const [model, setModel] = useState(

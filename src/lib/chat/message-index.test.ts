@@ -283,3 +283,25 @@ it.prop([
     ).toContain(chatId)
   }
 )
+
+test("when the index write fails, the chat reads as unindexed", async () => {
+  sqlite.exec("update chat set indexed = 1 where userId = 'u' and id = 'c'")
+  const failing = Object.assign(Object.create(d1), {
+    batch: async () => {
+      throw new Error("D1 is down")
+    },
+  })
+  await expect(
+    syncChatIndex(
+      failing,
+      owner(),
+      [{ id: "q", role: "user", parts: [{ type: "text", text: "hi" }] }],
+      false
+    )
+  ).rejects.toThrow("D1 is down")
+  expect(
+    sqlite
+      .prepare("select indexed from chat where userId = 'u' and id = 'c'")
+      .get()
+  ).toEqual({ indexed: 0 })
+})
