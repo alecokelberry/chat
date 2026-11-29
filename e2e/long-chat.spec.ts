@@ -41,7 +41,6 @@ test("a long chat shows its last reply before the older turns, then all of them"
     const counts: number[] = await fresh.evaluate(() =>
       Reflect.get(window, "replyCounts")
     )
-    // Only some replies at first, never more than the last few messages' worth, then every one.
     const firstWithReplies = counts.find((n) => n > 0)
     expect(firstWithReplies).toBeLessThan(TURNS)
     expect(counts.at(-1)).toBe(TURNS)
