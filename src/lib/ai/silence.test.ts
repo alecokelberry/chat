@@ -110,11 +110,13 @@ describe("failWhenSilent", () => {
   /** A pause that doesn't end the reply: up to a millisecond short. */
   const shortPause = fc.oneof(
     fc.integer({ min: 0, max: LIMIT - 1 }),
+    fc.integer({ min: LIMIT - 1000, max: LIMIT - 1 }),
     fc.constantFrom(0, 1, LIMIT - 1)
   )
   /** A pause that does: the limit exactly, one past it, up to minutes. */
   const longPause = fc.oneof(
     fc.integer({ min: LIMIT, max: 10 * 60_000 }),
+    fc.integer({ min: LIMIT, max: LIMIT + 1000 }),
     fc.constantFrom(LIMIT, LIMIT + 1)
   )
 

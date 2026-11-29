@@ -232,7 +232,10 @@ describe("writtenIn", () => {
 })
 
 describe("knownAddresses", () => {
-  const address = fc.tuple(scheme, publicName, path)
+  /** An address in parts, so a test can name its host. */
+  const parts = fc.record({ scheme, host: publicName, path })
+  const written = (p: { scheme: string; host: string; path: string }) =>
+    `${p.scheme}://${p.host}${p.path}`
   /** Where a link's host stands against the page's own host. */
   const sameSite = fc.constantFrom(
     (host: string) => host,
@@ -246,47 +249,66 @@ describe("knownAddresses", () => {
     () => "unrelated.example.net"
   )
 
-  it.prop([address, sameSite, path, around])(
+  /** A page's text with a link in it, added with the page's site; the
+   *  controls make sure a `false` comes from the site check, not from the
+   *  link being missed or the page's site being lost. */
+  function pageGiving(
+    page: { scheme: string; host: string; path: string },
+    host: string,
+    linkPath: string,
+    wrap: (url: string) => string
+  ) {
+    const link = `${page.scheme}://${host}${linkPath}`
+    expect(writtenIn(link, wrap(link))).toBe(true)
+    expect(siteOf(written(page))).toBe(page.host)
+    const known = knownAddresses([])
+    known.add(wrap(link), siteOf(written(page)) ?? undefined)
+    return { link, known }
+  }
+
+  it.prop([parts, sameSite, path, around])(
     "opens a link a page gives on that page's own site",
-    ([s, host, p], onSite, linkPath, wrap) => {
-      const page = `${s}://${host}${p}`
-      const link = `${s}://${onSite(host)}${linkPath}`
-      const known = knownAddresses([])
-      known.add(wrap(link), siteOf(page) ?? undefined)
+    (page, onSite, linkPath, wrap) => {
+      const { link, known } = pageGiving(
+        page,
+        onSite(page.host),
+        linkPath,
+        wrap
+      )
       expect(known.has(link)).toBe(true)
     }
   )
 
-  it.prop([address, otherSite, path, around])(
+  it.prop([parts, otherSite, path, around])(
     "never opens a link a page gives on any other site",
-    ([s, host, p], elsewhere, linkPath, wrap) => {
-      const page = `${s}://${host}${p}`
-      const link = `${s}://${elsewhere(host)}${linkPath}`
-      expect(siteOf(link)).not.toBe(siteOf(page))
-      const known = knownAddresses([])
-      known.add(wrap(link), siteOf(page) ?? undefined)
+    (page, elsewhere, linkPath, wrap) => {
+      const { link, known } = pageGiving(
+        page,
+        elsewhere(page.host),
+        linkPath,
+        wrap
+      )
+      expect(siteOf(link)).not.toBe(page.host)
       expect(known.has(link)).toBe(false)
     }
   )
 
-  it.prop([address, around])(
-    "opens a search result's own address on any site",
-    ([s, host, p], wrap) => {
+  it.prop([parts, parts, around, around])(
+    "opens a search result's own address on any site, beside a page's text",
+    (result, page, wrapResult, wrapPage) => {
       const known = knownAddresses([])
-      const link = `${s}://${host}${p}`
-      known.add(wrap(link))
-      expect(known.has(link)).toBe(true)
+      known.add(wrapPage(written(page)), page.host)
+      known.add(wrapResult(written(result)))
+      expect(known.has(written(result))).toBe(true)
     }
   )
 
-  it.prop([address, address, around])(
+  it.prop([parts, parts, around, around])(
     "opens an address the owner wrote on any site, beside a page's text",
-    ([s, host, p], [pageScheme, pageHost, pagePath], wrap) => {
-      const written = `${s}://${host}${p}`
-      const known = knownAddresses([wrap(written)])
-      const page = `${pageScheme}://${pageHost}${pagePath}`
-      known.add(wrap(page), siteOf(page) ?? undefined)
-      expect(known.has(written)).toBe(true)
+    (own, page, wrapOwn, wrapPage) => {
+      const known = knownAddresses([wrapOwn(written(own))])
+      known.add(wrapPage(written(page)), page.host)
+      expect(known.has(written(own))).toBe(true)
     }
   )
 })

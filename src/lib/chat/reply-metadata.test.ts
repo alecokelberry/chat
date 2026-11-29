@@ -31,8 +31,12 @@ it.prop([duration.filter((ms) => ms >= 1000)])(
   (ms) => {
     const match = /^(\d+(?:\.\d)?)s$/.exec(shown(ms) ?? "")
     expect(match).not.toBeNull()
+    // Tenths of a second below 10 s (9.95 s rounds up to "10s"), whole
+    // seconds from there.
+    expect(match?.[1]?.includes(".")).toBe(ms < 9950)
+    // Within the rounding it prints: half a tenth, or half a second more
+    // the tenth it was first rounded to.
     const printed = Number(match?.[1]) * 1000
-    // Tenths of a second below 10 s, whole seconds from there.
     expect(Math.abs(printed - ms)).toBeLessThanOrEqual(ms < 9950 ? 50 : 550)
   }
 )
