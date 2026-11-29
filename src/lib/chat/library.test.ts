@@ -145,27 +145,34 @@ const poolPart = fc.constantFrom(
 )
 
 it.prop([
-  fc.array(poolPart, { minLength: 1, maxLength: 3 }),
-  fc.array(poolPart, { minLength: 1, maxLength: 3 }),
+  fc.array(poolPart, { maxLength: 3 }),
+  fc.array(
+    fc.record({
+      parts: fc.array(poolPart, { maxLength: 3 }),
+      whole: fc.boolean(),
+    }),
+    { minLength: 1, maxLength: 5 }
+  ),
 ])(
-  "a file's address changes whenever its question is edited, and only then",
-  async (before, after) => {
-    sqlite.exec("delete from attachment")
+  "through any run of edits, an edited question's files get new addresses and an earlier question's keep theirs",
+  async (first, edits) => {
     const kept = question("q1", [image("keep.jpg")])
-    await index([kept, reply("r1", 1), question("q2", before), reply("r2", 2)])
+    await index([kept, reply("r1", 1), question("q2", first), reply("r2", 2)])
     const seqs = (messageId: string) =>
       rows()
         .filter((row) => row.messageId === messageId)
         .map((row) => row.seq)
-    const keptBefore = seqs("q1")
-    const editedBefore = seqs("q2")
-    // An edit drops what followed it and re-sends the question.
-    await index(
-      [kept, reply("r1", 1), question("q2", after), reply("r3", 3)],
-      false
-    )
-    expect(seqs("q1")).toEqual(keptBefore)
-    for (const seq of editedBefore) expect(seqs("q2")).not.toContain(seq)
+    const keptSeqs = seqs("q1")
+    for (const [at, { parts, whole }] of edits.entries()) {
+      const before = seqs("q2")
+      // An edit drops what followed the question and re-sends it.
+      await index(
+        [kept, reply("r1", 1), question("q2", parts), reply(`e${at}`, 3 + at)],
+        whole
+      )
+      expect(seqs("q1")).toEqual(keptSeqs)
+      for (const seq of before) expect(seqs("q2")).not.toContain(seq)
+    }
   }
 )
 
