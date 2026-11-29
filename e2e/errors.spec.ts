@@ -78,10 +78,10 @@ test.describe("a page that throws", () => {
     await page.route("**/_serverFn/**", (route) =>
       route.fulfill({ status: 500, body: "boom" })
     )
+    // The Library's loader calls the server; a chat's link no longer does.
     await page
       .getByRole("navigation", { name: "Chats" })
-      .locator('a[href^="/c/"]')
-      .first()
+      .getByRole("link", { name: "Library" })
       .click()
     await expect(
       page.getByRole("heading", { name: "Something went wrong." })
@@ -92,6 +92,6 @@ test.describe("a page that throws", () => {
     await expect(
       page.getByRole("heading", { name: "Something went wrong." })
     ).toHaveCount(0)
-    await expect(page.getByRole("textbox", { name: "Message" })).toBeVisible()
+    await expect(page.getByRole("heading", { name: "Library" })).toBeVisible()
   })
 })
