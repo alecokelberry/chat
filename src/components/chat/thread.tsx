@@ -1,6 +1,13 @@
 // The thread: a chat's messages, oldest first, in a log that opens at your last message (message-scroller.tsx).
 // The markdown renderer loads in the browser only; import.meta.env.SSR drops it from the Worker's build.
-import { lazy, memo, Suspense } from "react"
+import {
+  lazy,
+  memo,
+  startTransition,
+  Suspense,
+  useEffect,
+  useState,
+} from "react"
 import type { ReasoningUIPart, UIMessage } from "ai"
 import {
   BrainIcon,
@@ -57,6 +64,10 @@ function isWaiting(message: UIMessage) {
 const isBlank = (message: UIMessage) =>
   isWordless(message) && searchesOf(message).length === 0
 
+// A long chat draws its last few messages first and the older ones right after, in a transition that taps and typing interrupt: the screen is ready sooner, and every turn is still in the page (never virtualized).
+// MessageScroller holds the view at the last question while the older turns arrive above it.
+const FIRST_DRAW = 4
+
 export function Thread({
   messages,
   busy,
@@ -76,8 +87,11 @@ export function Thread({
   onModelChange: (model: ModelKey) => void
   onEdit: (id: string, text: string, attachments: AttachmentPart[]) => void
 }) {
+  const [filled, setFilled] = useState(false)
+  useEffect(() => startTransition(() => setFilled(true)), [])
   const last = messages.at(-1)
   const waiting = busy && (last?.role !== "assistant" || isWaiting(last))
+  const drawn = filled ? messages : messages.slice(-FIRST_DRAW)
   return (
     <MessageScroller
       role="log"
@@ -85,7 +99,7 @@ export function Thread({
       aria-busy={busy}
       className="flex-1"
     >
-      {messages.map((message) =>
+      {drawn.map((message) =>
         message.role === "user" ? (
           <MessageScrollerItem key={message.id} anchor>
             <QuestionMessage
