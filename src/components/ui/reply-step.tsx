@@ -1,12 +1,5 @@
-// Reply step: one thing the model did on its way to a reply (thinking; web
-// search next), as a quiet line above it that opens on press to show the
-// detail. ui-sdk's Collapsible, closed at first. While the step runs, the
-// spinner stands in for its icon, its label shimmers and the seconds so far
-// follow it; done, it shows its final label ("Thought for 12s"). A status
-// tells screen readers when a step that ran here ends (the waiting marker
-// already said it started; nothing for a saved one). The closed panel stays
-// in the page hidden until found, so the browser's Find reaches it, and it
-// opens and closes by its measured height.
+// Reply step: one thing the model did on its way to a reply (thinking, web search) as a quiet line that opens on press, on ui-sdk's Collapsible.
+// The closed panel stays in the page hidden until found, so the browser's Find reaches it.
 import { useEffect, useState, type ReactNode } from "react"
 import {
   Collapsible,
@@ -25,7 +18,6 @@ function ReplyStep({
   children,
 }: {
   icon: ReactNode
-  /** What it's doing ("Thinking…") while it runs, then what it did. */
   label: string
   running: boolean
   children: ReactNode
@@ -65,7 +57,6 @@ function ReplyStep({
   )
 }
 
-/** The whole seconds since the step started running, from 1s on. */
 function Seconds() {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {

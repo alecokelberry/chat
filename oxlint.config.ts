@@ -1,8 +1,6 @@
 import { defineConfig, type DummyRuleMap } from "oxlint"
 
-// Design system (DESIGN.md): the @shadcn/lint rules as errors everywhere.
-// App code adds layout classes only; components/ui relaxes no-restyle
-// and keep a documented allowlist of structural arbitrary values.
+// Lint: @shadcn/lint design-system rules (DESIGN.md), React and a11y, complexity limits; components/ui relaxes no-restyle.
 const shadcnRules: DummyRuleMap = {
   "shadcn/no-raw-colors": "error",
   "shadcn/no-arbitrary-values": "error",
@@ -11,7 +9,6 @@ const shadcnRules: DummyRuleMap = {
   "shadcn/require-static-classes": "error",
 }
 
-// React and a11y rules.
 const reactRules: DummyRuleMap = {
   "react/rules-of-hooks": "error",
   "react/exhaustive-deps": "error",
@@ -39,8 +36,6 @@ const typedRules: DummyRuleMap = {
   "typescript/prefer-nullish-coalescing": "error",
 }
 
-// From Pulse's lint: small functions, shallow nesting, no cycles, kebab-case
-// files, no escape hatches from the types.
 const shapeRules: DummyRuleMap = {
   eqeqeq: "error",
   "no-else-return": ["error", { allowElseIf: false }],
@@ -107,8 +102,7 @@ export default defineConfig({
     "react/refs": "off",
     "react/immutability": "off",
     "react/purity": "off",
-    // role="status" and friends on a span are right; <output> and the rest
-    // aren't drop-in replacements.
+    // role="status" and friends on a span are right; <output> and the rest aren't drop-in replacements.
     "jsx-a11y/prefer-tag-over-role": "off",
     "no-unused-vars": "error",
     "no-debugger": "error",
@@ -119,7 +113,6 @@ export default defineConfig({
     ...typedRules,
     ...reactRules,
     ...shapeRules,
-    // App code composes components/ui; it never reaches for ui-sdk itself.
     "no-restricted-imports": [
       "error",
       {
@@ -148,14 +141,8 @@ export default defineConfig({
   },
   overrides: [
     {
-      // e2e tests take `test` and `expect` from e2e/session.ts, which
-      // fails a test on page errors and shares sign-in; a spec that
-      // imports Playwright's own would skip both.
       files: ["e2e/**"],
       rules: {
-        // A sleep is a guess: it passes on a fast machine and flakes on a
-        // slow one (AGENTS.md, Tests). Wait on what the page shows, or on
-        // settled() from e2e/session.ts.
         "no-restricted-properties": [
           "error",
           {
@@ -187,10 +174,7 @@ export default defineConfig({
       },
     },
     {
-      // Unit tests (vitest.config.ts): Vitest's own mistakes. Plain tests
-      // come from vitest and properties are `it.prop` from
-      // @fast-check/vitest, which lint counts as a test block. Lint can't
-      // see `it.only.prop`, but Vitest fails a focused test in CI.
+      // Lint can't see `it.only.prop`, but Vitest fails a focused test in CI.
       files: ["src/**/*.test.ts"],
       plugins: ["vitest"],
       rules: {
@@ -232,12 +216,10 @@ export default defineConfig({
       },
     },
     {
-      // components/ui owns component styling and wraps ui-sdk.
       files: ["src/components/ui/**"],
       rules: {
         "ui/no-raw-button": "off",
         "ui/button-icon-data-icon": "off",
-        // Each component from its own entry; never ui-sdk's internals.
         "no-restricted-imports": [
           "error",
           {
@@ -249,8 +231,7 @@ export default defineConfig({
               },
               {
                 name: "@ui-sdk/core",
-                // bindViewport has no entry of its own (ui-sdk core docs ›
-                // Follow the Viewport import it from the root).
+                // bindViewport has no entry of its own (ui-sdk core docs › Follow the Viewport).
                 allowImportNames: ["bindViewport"],
                 message: "Import from its own entry, like @ui-sdk/core/agent.",
               },

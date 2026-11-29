@@ -1,9 +1,4 @@
-// The icon buttons in a message's toolbar (a reply's, reply-actions.tsx; a
-// question's, question.tsx). Each is named by its tooltip (type="label"),
-// so a screen reader hears the name once. CopyAction puts text on the
-// clipboard: its icon swaps to a check and its name to "Copied" for a
-// moment, and where the browser refuses (a denied permission), nothing
-// changes.
+// The icon buttons of a message's toolbar, each named by its tooltip. CopyAction swaps its icon for a check for a moment.
 import {
   useEffect,
   useState,
@@ -37,9 +32,7 @@ export function MessageAction({
   label: string
   onClick: () => void
   disabled?: boolean
-  /** What it does, for an agent to ask a person first. */
   confirm?: string
-  /** The button's size: a reply's 20px, or a card's (code 24px, table 28px). */
   size?: ActionSize
   children: ReactNode
 }) {
@@ -51,8 +44,7 @@ export function MessageAction({
             ref={ref}
             onClick={onClick}
             disabled={disabled}
-            // Still focusable, so its tooltip reaches keyboards too
-            // (ui-sdk's Tooltip docs, Disabled buttons).
+            // Stays focusable so its tooltip reaches keyboards (ui-sdk Tooltip docs, Disabled buttons).
             focusableWhenDisabled
             data-agent-confirm={confirm}
             render={<Button variant="ghost" size={size} />}
@@ -73,11 +65,8 @@ export function CopyAction({
   glyph,
 }: {
   size?: ActionSize
-  /** The glyph's size class, where the size's own isn't right (a code card's 16px). */
   glyph?: string
-  /** What to copy; a function reads it at the press (a table's rows). */
   text: string | (() => string)
-  /** Says what it copies, as it differs where it sits ("Copy code"). */
   label: string
 }) {
   const [copied, setCopied] = useState(false)

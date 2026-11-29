@@ -1,8 +1,4 @@
-// Tabs: ui-sdk's tabs (arrow keys, roles, the selected tab from a value)
-// with Grok's Library look: a row of 32px pills in muted ink, 4px apart,
-// the selected one on the secondary fill in full ink. A tab can be the
-// router's link (`render`), so the address holds the choice; then one
-// TabsPanel, valued as the selected tab, holds what it shows.
+// Tabs: ui-sdk's tabs with Grok's Library look. A tab can be the router's link (`render`) so the address holds the choice; one TabsPanel holds what it shows.
 import type * as React from "react"
 import {
   Tabs,
@@ -42,8 +38,6 @@ function TabsTab({
   )
 }
 
-/** What the selected tab shows: Tab from the list lands on it, drawing
- *  the focus ring the app's controls draw. */
 function TabsPanel({
   className,
   ...props

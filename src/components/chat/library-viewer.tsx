@@ -1,13 +1,5 @@
-// The Library's viewer and reader, over the whole screen on a phone too.
-// The viewer shows one of the Library's images at a time, as it lists
-// them (its tab, search and order): ‹ and › at its sides, the arrow keys
-// and a swipe go to the previous or next, round from the last to the
-// first, and its top bar reads "name · 5 / 96" with Download, Open chat
-// and Close. The reader shows a document's text, as the chat kept it,
-// under the same bar. Each file in the Library also has a ⋯ menu (a sheet
-// on a phone) with Download and Open chat. The file comes from its chat's
-// agent (fileUrl); Download saves it under its name, a PDF as the text
-// the chat kept of it (downloadName).
+// The Library's image viewer and document reader, full screen: arrows, keys and a swipe step through images.
+// A top bar holds Download, Open chat and Close.
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { Link } from "@tanstack/react-router"
 import {
@@ -35,10 +27,8 @@ import {
   type LibraryItem,
 } from "@/lib/chat/library-items"
 
-/** How far a finger goes sideways before a swipe turns the page. */
 const SWIPE = 48
 
-/** An icon button in the bar, named by its tooltip. */
 function BarAction({
   label,
   render,
@@ -58,7 +48,6 @@ function BarAction({
   )
 }
 
-/** The top bar: the title, then Download, Open chat and Close. */
 function Bar({
   item,
   children,
@@ -109,7 +98,6 @@ function Bar({
   )
 }
 
-/** One of `images` full screen, from `at`; `onAt` moves it. */
 export function LibraryViewer({
   images,
   at,
@@ -208,7 +196,6 @@ type Text =
   | { state: "done"; text: string }
   | { state: "failed" }
 
-/** A document's text, full screen. */
 export function DocumentReader({
   item,
   onClose,
@@ -230,7 +217,6 @@ export function DocumentReader({
             <Bar item={item} onClose={onClose}>
               <span className="truncate text-sm font-medium">{item.name}</span>
             </Bar>
-            {/* Keyed, so another document starts from loading. */}
             <DocumentText key={item.seq} item={item} />
           </>
         )}
@@ -281,7 +267,6 @@ function DocumentText({ item }: { item: LibraryItem }) {
   )
 }
 
-/** A file's ⋯: Download and Open chat. */
 export function FileActions({
   item,
   variant = "ghost",

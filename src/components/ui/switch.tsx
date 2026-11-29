@@ -1,9 +1,4 @@
-// Switch: ui-sdk's switch, for a setting that takes effect as it changes
-// (Settings' rows). A 36×22 pill: the pressed wash while off, ink while
-// on; its 18px thumb (the ink's own text color, or the text color while
-// off in dark, where the ink's text color would vanish) slides to the end over
-// duration-fast, and back under right-to-left. Under reduced motion it
-// jumps. A 40px invisible touch area on touch screens.
+// Switch: ui-sdk's switch, for a setting that takes effect as it changes (Settings' rows).
 import type * as React from "react"
 import {
   Switch as SwitchPrimitive,

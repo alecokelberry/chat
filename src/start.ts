@@ -1,35 +1,15 @@
-// Start's global setup: every response the server makes (pages, server
-// functions and /api) gets the security headers below. Static files come
-// from Workers' assets and don't pass through here.
-//
-// The Content Security Policy is a strict one (web.dev's "strict CSP"): a
-// script runs only if it carries this response's nonce, a fresh random one
-// each time, or was loaded by one that did ('strict-dynamic'). The
-// middleware hands the nonce to the rest of the request through Start's
-// context; the router reads it there (src/router.tsx) and TanStack Router
-// stamps it on Start's own scripts, ScriptOnce and a csp-nonce meta that
-// the browser's router reads back. Everything else may come only from the
-// app itself.
+// Start's global setup: every response gets the security headers below and a strict CSP (a script runs only
+// with this response's nonce or when loaded by one that did), the nonce handed on through Start's context.
 import { createMiddleware, createStart } from "@tanstack/react-start"
 
-/** No sniffing types, no framing (clickjacking), and no referrer sent to
- *  other sites. HSTS isn't needed: browsers force HTTPS on all of .dev. */
 const STATIC_HEADERS = {
   "X-Frame-Options": "DENY",
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy": "same-origin",
 }
 
-/** The policy for a response whose scripts carry `nonce`.
- *  - Images only from the app itself: a reply's markdown can hold an
- *    image, and a model steered by a search result could point one at
- *    another site with the chat in its address, which the browser would
- *    load unasked. data: and blob: are the composer's previews.
- *  - Styles may be inline: ui-sdk, math and code highlighting set style
- *    attributes, and a style can't run code or, with images and fonts
- *    held to the app, reach another site.
- *  - Fonts may be data: URLs: the build inlines the smallest of them.
- *  - connect-src 'self' covers the chat's WebSocket on the same host. */
+/** Images only from the app (a model steered by a search result could point one at another site); inline
+ *  styles allowed for ui-sdk, math and highlighting; connect-src 'self' covers the chat's WebSocket. */
 export function contentSecurityPolicy(nonce: string) {
   return [
     "default-src 'self'",
@@ -46,7 +26,6 @@ export function contentSecurityPolicy(nonce: string) {
   ].join("; ")
 }
 
-/** 128 random bits, base64: a new one for every response. */
 function newNonce() {
   const bytes = crypto.getRandomValues(new Uint8Array(16))
   return btoa(String.fromCharCode(...bytes))

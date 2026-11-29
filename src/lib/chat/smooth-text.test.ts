@@ -3,9 +3,6 @@ import { describe, expect } from "vitest"
 
 import { advanceReveal, revealedText } from "@/lib/chat/smooth-text"
 
-/** Reply-like text: words of 1 to 40 letters, evenly spread so long
- *  ones (past the 24-letter cut-off for showing a word in pieces) are
- *  common, between spaces and line breaks. */
 const reply = fc
   .array(
     fc.oneof(
@@ -25,8 +22,7 @@ const reply = fc
 const textAndPosition = reply.chain((text) =>
   fc.tuple(
     fc.constant(text),
-    // Whole numbers plus a fraction: fc.double alone mostly picks values
-    // near 0, which would never land inside a word.
+    // fc.double alone mostly picks values near 0, which would never land inside a word.
     fc
       .tuple(
         fc.integer({ min: -2, max: text.length + 2 }),
@@ -36,7 +32,6 @@ const textAndPosition = reply.chain((text) =>
   )
 )
 
-/** The run of non-space characters around index `at`. */
 function wordAround(text: string, at: number) {
   const before = /\S*$/.exec(text.slice(0, at))?.[0] ?? ""
   const after = /^\S*/.exec(text.slice(at))?.[0] ?? ""
@@ -75,8 +70,6 @@ describe("revealedText", () => {
 })
 
 describe("advanceReveal", () => {
-  // A backlog under 40 characters is where the 160-a-second floor, not
-  // the quarter-second catch-up, sets the pace.
   const step = fc
     .tuple(
       fc.nat({ max: 5000 }),

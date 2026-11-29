@@ -8,8 +8,7 @@ import {
   type ChatSort,
 } from "@/lib/chat/groups"
 
-// Runs in America/New_York (vitest.config.ts), so the days around a
-// daylight saving change, 23 and 25 hours long, are in range.
+// Runs in America/New_York (vitest.config.ts), so DST days of 23 and 25 hours are in range.
 const DAY = 86_400_000
 const now = fc.integer({
   min: Date.UTC(2024, 0, 1),
@@ -23,7 +22,6 @@ type Chat = {
   createdAt: number
 }
 
-/** Chats active within 30 days either side of `at`, each with an id. */
 const chatsAround = (at: number) =>
   fc
     .array(
@@ -39,8 +37,6 @@ const chatsAround = (at: number) =>
 const by = fc.constantFrom<ChatSort>("updatedAt", "createdAt")
 const world = now.chain((at) => fc.tuple(fc.constant(at), chatsAround(at), by))
 
-/** Calendar days from `then` to `at` in local time, counted on the
- *  calendar rather than in 24-hour steps. */
 function daysBetween(then: number, at: number) {
   const day = (time: number) => {
     const date = new Date(time)

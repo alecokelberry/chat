@@ -1,7 +1,4 @@
-/* The design tokens (DESIGN.md). Utilities for a component (popup motion,
-   sheets, toasts, press, …) come back with that component from the
-   archived Chat's app/globals.css. ui-sdk's own rules sit in this layer,
-   under ours. */
+/* The design tokens (DESIGN.md); ui-sdk's own rules sit in the ui-sdk layer, under ours. */
 @layer ui-sdk;
 @import "tailwindcss" source(none);
 @import "./typeset.css";
@@ -9,8 +6,6 @@
 
 @source "../**/*.{ts,tsx}";
 
-/* Dark: the ui-sdk color scheme (src/components/ui/preferences.tsx) on <html>, chosen
-   or following the system; or a .dark scope. */
 @custom-variant dark {
   &:where(
     .dark,
@@ -26,8 +21,7 @@
     }
   }
 }
-/* Hover only with a mouse or trackpad: Tailwind's own gate is (hover: hover),
-   which some Android phones claim, so a tap would leave the hover on. */
+/* Tailwind's own gate is (hover: hover), which some Android phones claim, so a tap would leave the hover on. */
 @custom-variant hover {
   @media (hover: hover) and (pointer: fine) {
     &:hover {
@@ -35,45 +29,26 @@
     }
   }
 }
-/* Pressed: the native :active, or data-pressing, which press-feedback.tsx
-   sets the moment a finger lands (iOS paints :active late or not at all on
-   a quick tap). */
+/* iOS paints :active late or not at all on a quick tap, so press-feedback.tsx sets data-pressing. */
 @custom-variant active (&:is(:active, [data-pressing]));
-/* Focus rings show for keyboard focus only: after a click (data-pointer,
-   focus-modality.tsx) just text fields keep theirs. */
 @custom-variant focus-visible (&:focus-visible:where(:root:not([data-pointer]) *, input, textarea, select, [contenteditable="true"]));
-/* Since the last Tab or arrow key: for a ring around a text field's box
-   (the composer), which a tap or click mustn't draw. */
 @custom-variant keyboard (&:where(:root:not([data-pointer]) *));
-/* A list or menu row ui-sdk highlights (data-highlighted: under the mouse,
-   or reached by arrow keys), but not after a touch: ui-sdk keeps the row a
-   finger tapped highlighted, which read as stuck on an iPhone. A finger
-   gets the press (active:) instead, as native rows do. */
+/* ui-sdk keeps the row a finger tapped highlighted, which read as stuck on an iPhone. */
 @custom-variant highlighted (&[data-highlighted]:where(:root:not([data-pointer="touch"]) *));
 
-/* The design system's tokens (DESIGN.md). Raw values live in :root and
-   its dark variant; @theme inline turns them into utilities. A new name also goes in
-   createCn (lib/utils.ts) so cn() merges it like a built-in. */
-
 @theme inline {
-  /* Type: Geist for text, Geist Mono for labels and code (@fontsource-variable, imported in __root.tsx). */
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-mono:
     "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-code: var(--font-mono);
 
-  /* The type scale (DESIGN.md › Type): text-xs 12/16, text-sm 14/20,
-     text-base 15/24, text-2xl 20/26, text-3xl 28/36. Small sizes track a
-     touch open, display sizes sit at 0. Geist is variable, so the weights
-     are the in-between ones: font-normal 425, font-medium 525, and 650 for
-     bold in prose. */
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-xs--letter-spacing: 0.01em;
-  --text-label: 0.8125rem; /* sidebar section labels, 13/20: Grok's */
+  --text-label: 0.8125rem;
   --text-label--line-height: 1.25rem;
-  --text-label--letter-spacing: 0.0085em; /* between xs and sm, like its size */
+  --text-label--letter-spacing: 0.0085em;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
   --text-sm--letter-spacing: 0.0071em;
@@ -87,7 +62,6 @@
   --font-weight-normal: 425;
   --font-weight-medium: 525;
 
-  /* Color roles. */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-popover: var(--popover);
@@ -131,57 +105,44 @@
   --color-chart-5: var(--chart-5);
   --color-chart-ink: var(--chart-ink);
 
-  /* Shape. */
   --radius-sm: 4px;
   --radius-md: 6px;
   --radius-lg: 8px;
   --radius-xl: 12px;
   --radius-2xl: 16px;
   --radius-3xl: 24px;
-  --radius-item: 12px; /* sidebar, menu and select rows */
-  --radius-overlay: 20px; /* menus and dialogs */
-  --radius-composer: 29px; /* half its 58px one-line height: Grok's pill */
+  --radius-item: 12px;
+  --radius-overlay: 20px;
+  --radius-composer: 29px;
 
-  /* Elevation and blur. */
   --shadow-elevated: var(--elevated-shadow);
   --shadow-popover: var(--popover-shadow);
   --shadow-raised-row: var(--raised-row-shadow);
   --shadow-dialog: var(--dialog-shadow);
-  --shadow-tooltip: var(--tooltip-shadow); /* hairline + two soft drops */
+  --shadow-tooltip: var(--tooltip-shadow);
 
-  /* Motion (DESIGN.md › Motion). Named durations are utilities below
-     (duration-menu, …). standard for color and in-place changes; decelerate
-     for anything arriving (and a popup leaving the way it came); spring
-     for panes that slide; out-quint for toasts. */
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-decelerate: cubic-bezier(0, 0, 0, 1);
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-quint: cubic-bezier(0.23, 1, 0.32, 1);
   --default-transition-duration: 120ms;
   --default-transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-  --duration-fast: 120ms; /* hover, press */
+  --duration-fast: 120ms;
   --duration-base: 180ms;
-  --duration-menu: 120ms; /* menus and tooltips, in and out */
-  --duration-pane: 200ms; /* dialogs and scrims */
-  --duration-spin: 300ms; /* the theme icon's spin */
-  --duration-sidebar: 200ms; /* collapse and expand */
-  --duration-toast: 500ms; /* toasts in, out and stacking */
+  --duration-menu: 120ms;
+  --duration-pane: 200ms;
+  --duration-spin: 300ms;
+  --duration-sidebar: 200ms;
+  --duration-toast: 500ms;
 
-  /* Sizes. */
-  --spacing-icon: 20px; /* icons in icon buttons, nav rows, toggles */
-  --spacing-sidebar: 254px; /* the sidebar's column and phone drawer */
-  --spacing-sidebar-rail: 56px; /* the collapsed column */
-  --spacing-sidebar-row: calc(
-    var(--spacing-sidebar) - 21px
-  ); /* a row's width: the column less its 10px margins and 1px edge */
+  --spacing-icon: 20px;
+  --spacing-sidebar: 254px;
+  --spacing-sidebar-rail: 56px;
+  --spacing-sidebar-row: calc(var(--spacing-sidebar) - 21px);
   --spacing-sidebar-header: 56px;
-  --spacing-list-overlap: 20px; /* the chat list's start under New Chat: its negative margin and its top padding */
+  --spacing-list-overlap: 20px;
   --spacing-header: var(--header-height);
   --spacing-header-content: calc(var(--header-height) + 1.5rem);
-  /* A draft grows to 400px (320px editing in place) but never past about a
-     third of what's visible, so the thread stays in view above the iPhone
-     keyboard: the visual viewport's height (ui/viewport.tsx) shrinks for
-     it, where svh doesn't. */
   --spacing-draft: min(
     25rem,
     calc(var(--visual-viewport-height, 100svh) * 0.35)
@@ -190,19 +151,18 @@
     20rem,
     calc(var(--visual-viewport-height, 100svh) * 0.35)
   );
-  --container-composer: 764px; /* Grok's composer; the thread's column too */
+  --container-composer: 764px;
   --container-signin: 384px;
-  --container-dialog: 640px; /* Search's dialog */
-  --container-dialog-wide: 960px; /* Search's dialog with its preview, from md */
-  --spacing-dialog-list: 360px; /* Search's list beside its preview */
-  --spacing-dialog-top: 12dvh; /* a dialog's top, so its height changes downward */
-  --spacing-dialog-height: 76dvh; /* the tallest a dialog gets */
-  --spacing-image-viewer: 60dvh; /* the tallest an image in the viewer gets */
+  --container-dialog: 640px;
+  --container-dialog-wide: 960px;
+  --spacing-dialog-list: 360px;
+  --spacing-dialog-top: 12dvh;
+  --spacing-dialog-height: 76dvh;
+  --spacing-image-viewer: 60dvh;
 }
 
 :root {
   --header-height: 56px;
-  /* Scroll bars: a 5% thumb that firms to 15% under the pointer. */
   --scrollbar-thumb-dimmed: oklch(0% 0 0 / 0.05);
   --scrollbar-thumb: oklch(0% 0 0 / 0.15);
 
@@ -210,7 +170,7 @@
   --foreground: #2c2c2b;
   --popover: #fefefc;
   --popover-foreground: #2c2c2b;
-  --toast: #363636; /* toasts are dark in both themes */
+  --toast: #363636;
   --primary: #2c2c2b;
   --primary-foreground: #fefefc;
   --primary-hover: #40403e;
@@ -226,43 +186,31 @@
   --border: hsl(36 20% 5% / 4%);
   --border-strong: hsl(36 20% 5% / 11%);
   --input: #e6e5e3;
-  --ring: #858584; /* 3.5:1 on the page: a focus ring must reach 3:1 */
+  --ring: #858584;
   --overlay: hsl(0 0% 2% / 20%);
-  --bubble-user: var(--accent); /* Grok's question bubble: the wash, 6% */
-  --send: var(--accent-light, #ec4899); /* src/lib/accent.ts */
-  --highlight: oklch(0.86 0.17 95); /* <mark> in prose, mixed to 40% */
-  --destructive-foreground: var(
-    --color-red-700
-  ); /* red text on a red tint, 5.3:1 */
+  --bubble-user: var(--accent);
+  --send: var(--accent-light, #ec4899);
+  --highlight: oklch(0.86 0.17 95);
+  --destructive-foreground: var(--color-red-700);
   --sidebar-border: hsl(36 20% 5% / 8%);
-  --ink-secondary: rgb(
-    44 44 43 / 75.6%
-  ); /* Grok's secondary ink (rows, follow-ups), 6.1:1 */
-  --sidebar-rail: hsl(0 0% 2% / 15%); /* quote bars */
-  --popover-shadow: /* Grok's */
+  --ink-secondary: rgb(44 44 43 / 75.6%);
+  --sidebar-rail: hsl(0 0% 2% / 15%);
+  --popover-shadow:
     0 2px 6px 0 rgb(43 28 0 / 0.03), 0 8px 12px 0 rgb(43 28 0 / 0.03);
   --elevated-shadow: 0 2px 8px 0 rgb(0 0 0 / 0.04);
-  /* New Chat: its hairline and lift, one shape in both themes. Light keeps
-     8%, since a shadow darkens a light page far more than a dark one; dark
-     is Grok's, measured on its iPhone web app (docs/decisions.md). */
   --raised-row-shadow:
     0 0 0 1px var(--border-strong), 0 12px 32px 0 rgb(43 28 0 / 0.08);
-  --dialog-shadow: /* Grok's */
+  --dialog-shadow:
     0 12px 40px 0 rgb(10 9 8 / 0.18), 0 2px 8px 0 rgb(10 9 8 / 0.08);
   --tooltip-shadow:
     inset 0 0 0 0.5px var(--sidebar-border), 0 1px 2px 0 rgb(0 0 0 / 0.07),
     0 2px 4px -2px rgb(0 0 0 / 0.05);
-  /* Chart series, in a fixed order (Settings › Usage gives each model
-     its own): the dataviz reference palette's first five, checked with
-     its validator against the dialog's surface in each theme. Text on a
-     fill is near-black in both (4.8:1 or better on every one). */
   --chart-1: #257de0;
   --chart-2: #f47230;
   --chart-3: #00b894;
   --chart-4: #f2a600;
   --chart-5: #ee7fac;
   --chart-ink: #0a0a0a;
-  /* What ui-sdk's sheets (menus on phones) dim the page to. */
   --sheet-backdrop: var(--overlay);
   color-scheme: light;
 }
@@ -291,20 +239,20 @@
     --border: hsl(0 0% 99% / 6%);
     --border-strong: hsl(0 0% 99% / 12%);
     --input: hsl(0 0% 99% / 6%);
-    --ring: #767574; /* 3.7:1 on the page */
+    --ring: #767574;
     --overlay: hsl(0 0% 2% / 50%);
     --bubble-user: var(--accent);
-    --highlight: oklch(0.62 0.13 95); /* darker, so light ink reads on it */
+    --highlight: oklch(0.62 0.13 95);
     --send: var(--accent-dark, #f15aa6);
-    --destructive-foreground: #f75c60; /* Grok's red, lifted to 4.6:1 on its tint */
+    --destructive-foreground: #f75c60;
     --sidebar-border: hsl(0 0% 99% / 6%);
-    --ink-secondary: rgb(230 229 227 / 75.6%); /* 8:1 */
+    --ink-secondary: rgb(230 229 227 / 75.6%);
     --sidebar-rail: hsl(0 0% 99% / 20%);
     --popover-shadow:
       0 2px 6px 0 rgb(0 0 0 / 0.3), 0 8px 12px 0 rgb(0 0 0 / 0.25);
     --elevated-shadow: 0 2px 8px 0 rgb(0 0 0 / 0.24);
     --raised-row-shadow:
-      0 0 0 1px hsl(0 0% 100% / 8.6%), 0 12px 32px 0 rgb(0 0 0 / 0.25); /* Grok's, measured on its iPhone web app */
+      0 0 0 1px hsl(0 0% 100% / 8.6%), 0 12px 32px 0 rgb(0 0 0 / 0.25);
     --dialog-shadow: 0 16px 48px 0 rgb(0 0 0 / 0.5);
     --chart-1: #338ced;
     --chart-2: #e76624;
@@ -318,8 +266,6 @@
   }
 }
 
-/* Roles that share another's value in both themes point at it, so they
-   can't drift apart. Set on .dark too, so a dark scope resolves its own. */
 :root,
 .dark {
   --surface: var(--popover);
@@ -328,12 +274,11 @@
   --sidebar-accent: var(--accent);
   --sidebar-accent-foreground: var(--accent-foreground);
   --sidebar-ring: var(--ring);
-  --sidebar-muted: var(--muted-foreground); /* section labels */
-  --sidebar-icon: var(--muted-foreground); /* row glyphs, header buttons */
+  --sidebar-muted: var(--muted-foreground);
+  --sidebar-icon: var(--muted-foreground);
 }
 
 @layer base {
-  /* A theme change snaps (preferences.tsx). */
   [data-theme-changing] *,
   [data-theme-changing] *::before,
   [data-theme-changing] *::after {
@@ -352,8 +297,6 @@
   :root {
     scrollbar-width: none;
   }
-  /* One cursor rule: anything clickable shows the pointer, disabled shows
-     the arrow. Components don't set cursor-* themselves. */
   :is(
     button,
     summary,
@@ -384,10 +327,7 @@
     position: relative;
     @apply bg-background font-sans text-base font-normal text-foreground;
   }
-  /* Native on a phone: no tap flash (controls have their own press
-     states), no font inflation in landscape, and no page bounce or
-     pull-to-refresh behind the app's own scrollers. The page's color sits
-     on <html> too, since Safari on iOS 26 tints its bars from it. */
+  /* Safari on iOS 26 tints its bars from <html>'s color. */
   html {
     @apply bg-background;
     -webkit-font-smoothing: antialiased;
@@ -396,20 +336,15 @@
     -webkit-text-size-adjust: 100%;
     overscroll-behavior: none;
   }
-  /* Headings balance their lines; paragraphs avoid a lone last word.
-     Browsers without text-wrap ignore it. */
   :where(h1, h2, h3, h4) {
     text-wrap: balance;
   }
   :where(p, li, blockquote, figcaption) {
     text-wrap: pretty;
   }
-  /* height: auto and other keywords can transition (Collapsible), where
-     supported. */
   :root {
     interpolate-size: allow-keywords;
   }
-  /* Taps fire at once: nothing here double-tap-zooms. */
   button,
   a,
   [role="button"] {
@@ -420,9 +355,6 @@
   }
 }
 
-/* A full-screen page's padding: the 1rem gutter, or more where the notch,
-   Dynamic Island or home indicator would cover it (the viewport has
-   viewport-fit=cover, so an installed app paints under them). */
 @utility safe-area {
   padding-top: max(--spacing(4), env(safe-area-inset-top));
   padding-right: max(--spacing(4), env(safe-area-inset-right));
@@ -430,14 +362,7 @@
   padding-left: max(--spacing(4), env(safe-area-inset-left));
 }
 
-/* The signed-in app's shell while the iPhone keyboard is up. iOS doesn't
-   shrink the page for its keyboard: it pans the part on screen down to
-   show the field, which carried the shell's header (sidebar, Search, the
-   chat's title) off the top. While the keyboard is open (data-keyboard,
-   from ui-sdk's bindViewport in ui/viewport.tsx) the shell takes the
-   visible height and moves down by the pan, so the header stays at the
-   top and the composer sits on the keyboard. No transition: it follows
-   the pan as ui-sdk measures it. */
+/* iOS pans the page instead of shrinking it for its keyboard; follow ui-sdk's visual viewport so the header stays put. */
 @utility keyboard-fit {
   :root[data-keyboard] & {
     height: var(--visual-viewport-height);
@@ -445,36 +370,22 @@
   }
 }
 
-/* Scroll bars keep their room on both edges, so the centered thread never
-   shifts when it starts to scroll. */
 @utility scrollbar-gutter-stable {
   scrollbar-gutter: stable both-edges;
 }
 
-/* A thread's turn: the browser skips laying out and painting it while it's
-   out of view, so a long chat stays quick; it remembers the turn's last
-   height, guessing 10rem before it has one. */
 @utility offscreen-turn {
   content-visibility: auto;
   contain-intrinsic-size: auto 10rem;
 }
 
-/* A Menu or Select sheet sits on the screen's bottom edge. ui-sdk lifts a
-   sheet by the part of the page the visual viewport leaves out (its
-   --keyboard-inset), counting it even with no keyboard. iOS 26 can report
-   a visual viewport that ends short after the keyboard goes, and in a Home
-   Screen app above the home indicator, which floated the model picker
-   mid-screen. These sheets hold no text field, so nothing they show ever
-   needs a keyboard's room. */
+/* ui-sdk counts --keyboard-inset even with no keyboard, and iOS 26 can report a short visual viewport; these sheets hold no text field. */
 [data-slot="menu-viewport"],
 [data-slot="select-viewport"] {
   --keyboard-inset: 0px !important;
 }
 
-/* A tap just after a sheet closes goes to the page under it, as on a native
-   sheet. ui-sdk keeps a closing sheet's full-screen viewport and its
-   backdrop taking pointer events through the whole close animation, which
-   swallowed the next tap. The sheet itself is inert by then. */
+/* ui-sdk keeps a closing sheet's viewport and backdrop taking pointer events, which swallowed the next tap. */
 :is([data-slot="menu-viewport"], [data-slot="select-viewport"]):has(
   [data-ending-style]
 ) {
@@ -484,8 +395,6 @@
   }
 }
 
-/* The accent picker's Custom swatch (src/components/ui/accent-picker.tsx):
-   the hue wheel, starting at red. */
 @utility rainbow {
   background: conic-gradient(
     #ef4444,
@@ -499,8 +408,6 @@
   );
 }
 
-/* The picker's hue slider: every hue at full strength, red to red, so it
-   reads as hue alone whatever the color's shade. */
 @utility rainbow-track {
   background: linear-gradient(
     to right,
@@ -514,14 +421,7 @@
   );
 }
 
-/* A phone sheet's fill, carried 48rem past its bottom edge, so a drag up
-   past its open height shows more sheet, never the page. ui-sdk moves a
-   phone sheet with native scrolling, and iOS's own bounce can stretch it
-   hundreds of pixels; its docs cover the gap with an element below the
-   edge, but these sheets scroll their own rows, which would clip one. A
-   shadow isn't clipped and adds no scroll room: eight copies of the
-   sheet, 6rem apart, each starting inside the one above, so it holds for
-   any sheet taller than 6rem. Off the screen until then. */
+/* iOS's bounce can stretch a phone sheet; a shadow isn't clipped by its scrolling rows and adds no scroll room. */
 @utility sheet-bleed {
   box-shadow:
     0 6rem 0 var(--color-popover),
@@ -534,11 +434,6 @@
     0 48rem 0 var(--color-popover);
 }
 
-/* A phone sheet's grab handle: a 36x5 rounded bar centered at its top, in
-   the muted text color at 40%, so it reads the same in light and dark. It
-   sits in the sheet's flow (a block before its rows), so it moves with the
-   sheet and adds no animation of its own. Purely a cue: ui-sdk's sheet
-   already drags and flings closed. */
 @utility sheet-handle {
   &::before {
     content: "";
@@ -555,33 +450,22 @@
   }
 }
 
-/* Three rows that put the middle one at the exact middle of the area: the
-   outer rows are equal, each at least the notch's or home indicator's room. */
 @utility grid-rows-centered {
   grid-template-rows:
     minmax(max(--spacing(4), env(safe-area-inset-top)), 1fr) auto
     minmax(max(--spacing(4), env(safe-area-inset-bottom)), 1fr);
 }
 
-/* A phone sheet with a text field (Search): nearly the height the page
-   shows, above the keyboard, clear of the notch by 1rem. ui-sdk sets
-   --available-height on every sheet to the room above the keyboard (it
-   follows the keyboard as it rises), so one calc fits it; 100dvh stands in
-   where a sheet isn't open. */
 @utility sheet-tall {
   height: calc(
     var(--available-height, 100dvh) - env(safe-area-inset-top) - 1rem
   );
 }
 
-/* A phone sheet's bottom padding: 12px, or the home indicator's height on
-   a phone that has one. */
 @utility safe-area-bottom {
   padding-bottom: max(--spacing(3), env(safe-area-inset-bottom));
 }
 
-/* Just the notch's or home indicator's room, for a bar or sheet whose own
-   padding sits inside it (the phone header, the sidebar drawer). */
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
 }
@@ -589,8 +473,6 @@
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* A sidebar row's title fades out over its last 20px instead of ending in
-   an ellipsis (Grok's). */
 @utility mask-row-fade {
   mask-image: linear-gradient(
     to right,
@@ -606,10 +488,7 @@
   }
 }
 
-/* A scroller fades at an edge that can still scroll, driven by its own
-   scroll position (CSS only, no script): each side's fade grows over the
-   first 24px (or --fade-size) of scrolling away from that edge. Where the browser has no
-   scroll-driven animations, or nothing scrolls, there's no fade. */
+/* Needs scroll-driven animations; without them there's no fade. */
 @property --fade-start {
   syntax: "<length>";
   inherits: false;
@@ -630,11 +509,9 @@
     --fade-end: var(--fade-size, 1.5rem);
   }
 }
-/* A longer fade (56px) for a list that scrolls behind a raised row. */
 @utility fade-size-long {
   --fade-size: 3.5rem;
 }
-/* A sideways row that scrolls without a scrollbar (attachment tiles). */
 @utility scrollbar-none {
   scrollbar-width: none;
 }
@@ -675,7 +552,6 @@
   }
 }
 
-/* Named durations (Tailwind has no --duration-* namespace). */
 @utility duration-fast {
   transition-duration: var(--duration-fast);
 }
@@ -694,17 +570,12 @@
 @utility duration-sidebar {
   transition-duration: var(--duration-sidebar);
 }
-/* The computer's sidebar collapsing to its rail and back (DESIGN.md ›
-   Motion): its width moves the chat beside it. */
 @utility transition-sidebar {
   transition-property: width;
   transition-timing-function: var(--ease-spring);
   transition-duration: var(--duration-sidebar);
 }
 
-/* A reply step opening and closing (src/components/ui/reply-step.tsx): its
-   panel's height, from ui-sdk's measured --collapsible-panel-height. Reduced
-   motion snaps it. */
 @utility transition-collapse {
   transition-property: height;
   transition-timing-function: var(--ease-standard);
@@ -714,8 +585,6 @@
   }
 }
 
-/* The theme's sun and moon trading places (src/components/ui/
-   theme-icon.tsx): a spin, a scale and a fade. */
 @utility transition-spin {
   transition-property: opacity, scale, rotate;
   transition-timing-function: var(--ease-standard);
@@ -725,8 +594,6 @@
   }
 }
 
-/* An icon swap (copy to check): fades and scales, never eases its color, so
-   the hover ink lands at once. */
 @utility transition-swap {
   transition-property: opacity, scale;
   transition-timing-function: var(--ease-standard);
@@ -736,14 +603,12 @@
   }
 }
 
-/* No iOS link preview or callout on a long press: for controls that are
-   links underneath (sidebar rows), with select-none. */
+/* No iOS link preview or callout on a long press. */
 @utility no-touch-callout {
   -webkit-touch-callout: none;
 }
 
-/* Text fields: body size, but 16px on touch screens, so iOS never zooms in
-   on focus (DESIGN.md › Phones). */
+/* 16px on touch screens, so iOS never zooms in on focus. */
 @utility field-text {
   font-size: var(--text-base);
   line-height: var(--text-base--line-height);
@@ -753,9 +618,6 @@
   }
 }
 
-/* Press feedback for Buttons: pressing in is instant (colors snap, a 97%
-   scale over 80ms) so even a quick tap shows; letting go eases back over
-   duration-fast. The scale only where motion is welcome. */
 @utility press {
   transition-property: color, background-color, border-color, opacity, scale;
   transition-duration: var(--duration-fast);
@@ -773,9 +635,6 @@
   }
 }
 
-/* The toast stack (src/components/ui/toast.tsx): the newest in front, the
-   rest peeking 12px behind it, smaller; hovering or focusing it spreads
-   them out. */
 @utility toast-region {
   position: fixed;
   inset: auto 1rem 1rem 1rem;
@@ -791,8 +650,7 @@
     inset: auto 1.5rem 1.5rem auto;
     width: 100%;
   }
-  /* Phones: at the top, 12px under the status bar, between the page's
-     gutters. Ours replaces ui-sdk's inset, so the safe area is added here. */
+  /* Ours replaces ui-sdk's inset, so the safe area is added here. */
   &[data-side="top"] {
     inset: calc(env(safe-area-inset-top, 0px) + 0.75rem)
       max(1rem, env(safe-area-inset-right)) auto
@@ -811,8 +669,7 @@
   translate: var(--toast-swipe-x, 0px)
     calc(var(--y) + var(--toast-swipe-y, 0px));
   scale: calc(1 - var(--toast-index) * 0.05);
-  /* Height too, as ui-sdk's stack expects: a toast behind the front one
-     grows to its own height as the stack spreads out. */
+  /* As ui-sdk's stack expects: a toast behind the front one grows to its own height. */
   transition:
     translate var(--duration-toast) var(--ease-out-quint),
     scale var(--duration-toast) var(--ease-out-quint),
@@ -829,7 +686,6 @@
   &[data-swiping] {
     transition-duration: 0s;
   }
-  /* At the top (phones) the stack grows down. */
   [data-side="top"] & {
     top: 0;
     bottom: auto;
@@ -838,8 +694,6 @@
       --y: calc(var(--toast-offset) + var(--toast-index) * 0.75rem);
     }
   }
-  /* Coming and going: in from the region's edge, out the way it was
-     swiped (up, down, or toward the end: right, or left right to left). */
   @media (prefers-reduced-motion: no-preference) {
     &[data-starting-style],
     &[data-ending-style]:not([data-swipe-direction]) {
@@ -862,7 +716,6 @@
       translate: 0 calc(var(--toast-swipe-y, 0px) - 150%);
     }
   }
-  /* Reduced motion: nothing moves; a toast fades in and out where it is. */
   @media (prefers-reduced-motion: reduce) {
     transition-property: opacity;
     &:is([data-starting-style], [data-ending-style]) {
@@ -871,15 +724,11 @@
   }
 }
 
-/* Menus and selects: a fade and a 95% zoom from the trigger
-   (--transform-origin) over duration-menu, in and out, as transitions so
-   they can be interrupted. Under reduced motion only the fade stays. */
 @utility popup-motion {
   transform-origin: var(--transform-origin);
   transition-property: opacity, scale;
   transition-duration: var(--duration-menu);
   transition-timing-function: var(--ease-decelerate);
-  /* A tooltip that opens at once (data-instant) doesn't fade in. */
   &[data-instant] {
     transition-duration: 0s;
   }
@@ -891,8 +740,6 @@
   }
 }
 
-/* The spinner (ui/spinner.tsx): eight dots turning one step at a time.
-   Reduced motion holds it still. */
 @keyframes spin-steps {
   to {
     rotate: -360deg;
@@ -905,8 +752,6 @@
   }
 }
 
-/* A label still at work ("Thinking"): a soft highlight sweeping across
-   its text. Reduced motion shows plain text. */
 @keyframes shimmer {
   from {
     background-position: 100% 0;
@@ -940,11 +785,6 @@
   }
 }
 
-/* A streaming reply's caret (reply.tsx): a quiet dot at the end of the
-   last line of prose (paragraph, heading, quote or last list item) that
-   breathes while words arrive. Not drawn after a code block or table,
-   which grow on their own. The archived Chat's. Reduced motion holds it
-   still. */
 @keyframes caret-breathe {
   50% {
     opacity: 0.3;

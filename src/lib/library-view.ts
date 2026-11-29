@@ -1,8 +1,5 @@
-// How the Library shows its files, as Grok's view options do: as a grid or
-// a list, newest or oldest first, remembered on this device. A cookie, like
-// the sidebar's (src/lib/sidebar.ts), so the server renders the saved view
-// and order and a reload never shows the other first: the server reads the
-// request's, the browser its own.
+// How the Library shows its files (grid or list, newest or oldest first), kept in a cookie so the server
+// renders the saved view with no flash.
 import { createIsomorphicFn } from "@tanstack/react-start"
 import { getRequestHeader } from "@tanstack/react-start/server"
 
@@ -16,7 +13,6 @@ export type LibraryLook = { view: LibraryView; order: LibraryOrder }
 const COOKIE = "library"
 const SAVED = new RegExp(`(?:^|;\\s*)${COOKIE}=(\\w+)\\.(\\w+)(?:;|$)`)
 
-/** The look saved in `cookie`, or Grok's default: a grid, newest first. */
 export function lookIn(cookie: string): LibraryLook {
   const [, view, order] = SAVED.exec(cookie) ?? []
   return {

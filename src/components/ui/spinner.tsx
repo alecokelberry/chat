@@ -1,6 +1,4 @@
-// Spinner: Grok's ring of eight dots fading from full ink, turning one dot
-// at a time (spin-steps in app.css). Reduced motion holds it still. It's
-// decoration: whatever shows it says what's happening in words.
+// Spinner: Grok's ring of eight dots (spin-steps in app.css), decorative: whatever shows it says what's happening in words.
 import type * as React from "react"
 
 import { cn } from "@/lib/utils"

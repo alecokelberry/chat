@@ -1,8 +1,5 @@
-// The starters: three questions offered under a new chat's composer. One
-// tap puts its words in the composer (nothing is sent), so they can be
-// changed first. Fixed, not random, so the page renders the same for the
-// server and the browser. The first suits web search: it needs today's
-// news.
+// The starters: three fixed questions under a new chat's composer (fixed so server and browser render the
+// same). One tap puts its words in the composer; nothing is sent.
 import { CodeIcon, GlobeIcon, LightbulbIcon } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 

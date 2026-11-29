@@ -1,10 +1,5 @@
-// Trigger menu: ui-sdk's TriggerMenu (it opens at the caret as a trigger
-// like `/` is typed, narrows as more is typed, and keeps focus in the text
-// field while the arrows move the highlight) with the look of Menu's and
-// Select's lists: a 256px popover with 20px corners, 8px in, a hairline and
-// two soft drops, 6px from its anchor. Rows are 32px with 12px corners.
-// It is only a popover, never a sheet: the keyboard is up while typing, and
-// the list sits above the composer, where it can't be under a thumb.
+// Trigger menu: ui-sdk's TriggerMenu (opens at the caret as `/` is typed, keeps focus in the text field) with Menu's look.
+// Only a popover, never a sheet: the keyboard is up while typing.
 import type * as React from "react"
 import {
   TriggerMenuContent as TriggerMenuContentPrimitive,

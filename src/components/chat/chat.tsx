@@ -1,25 +1,6 @@
 // A chat's thread and composer, live over a WebSocket to the chat's agent
-// (src/lib/chat/agent.ts), for a saved chat's page (src/routes/_app/c.$id.tsx)
-// and a private chat's (src/routes/_app/private.tsx). Messages load from the
-// agent, so the browser renders the rest. When the agent says the chat list
-// changed, the sidebar loads it again; when it says the chat is being
-// deleted (from another tab), this tab goes to a new chat. A new chat
-// arrives with its first message: it skips loading (there's nothing yet)
-// and sends it with any images it attached once, then tells the page
-// (onFirstSent). Each message carries its model in its metadata
-// (src/lib/ai/models.ts), so the picker reopens on the chat's last, and
-// Retry, which regenerates the last reply in place, asks the same one; and
-// the browser's time zone, so the model knows what "today" is. An edited
-// question is sent in the old one's place, with the picker's model: the SDK
-// drops it and everything after it, here and in the agent, and the reply is
-// asked again. A new chat's composer takes focus as it opens: the first
-// send came from the new-chat page's composer (Enter, or Send, which Safari
-// doesn't focus), so typing can go on. A reload (or a second tab) while a
-// reply streams picks it up where it is: useAgentChat asks the agent to
-// resume, and the agent replays the chunks it has kept, then streams the
-// rest. In dev, ?data= shows made-up messages instead
-// (src/lib/dev/worst-case.ts) and Send, Retry and Edit do nothing, so a
-// preview never writes to a chat.
+// (src/lib/chat/agent.ts). A new chat gets its first message as a prop and
+// sends it once the socket opens; a reload mid-reply resumes the stream.
 import {
   memo,
   useCallback,
@@ -48,9 +29,6 @@ import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
 import { forget, loadMessages, remember } from "@/lib/chat/messages-cache"
 import { previewEnabled, previewMessages } from "@/lib/dev/worst-case"
 
-/** A chat's page: the thread fills it, under a header that floats over it.
- *  No top pad: the header floats over the thread, whose own pad sets where
- *  the last question rests (message-scroller.tsx). */
 export function ChatPage({ children }: { children: ReactNode }) {
   return (
     <main
@@ -63,9 +41,6 @@ export function ChatPage({ children }: { children: ReactNode }) {
   )
 }
 
-/** The header over a chat: its title pill centered, which taps go through
- *  to the page and the phone's sidebar button 88px clear of on either
- *  side, and a gradient fading the thread under it on a computer. */
 export function ChatHeaderBar({ children }: { children: ReactNode }) {
   return (
     <header className="pointer-events-none absolute inset-x-0 top-0 z-10 box-content flex h-header items-center justify-center px-22 pt-safe md:bg-linear-to-b md:from-background md:from-60%">
@@ -74,25 +49,18 @@ export function ChatHeaderBar({ children }: { children: ReactNode }) {
   )
 }
 
-/** Where useAgentChat gets a chat's first messages: none for a new chat,
- *  its own fetch for a private one, memory (or a fetch) for a saved one. */
 function initialMessages(id: string, isNew: boolean, isPrivate: boolean) {
   if (isNew) return null
   return isPrivate ? undefined : () => loadMessages(id)
 }
 
-/** A question's metadata: its model and the browser's time zone. */
 const sentWith = (model: ModelKey) => ({
   model,
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 })
 
-/** What a new chat's first send hands its chat to send: the words, the
- *  model, and how many files went ahead in memory (handOffFiles). */
 export type FirstMessage = { text: string; model: ModelKey; files?: number }
 
-// Memoized: the screen re-renders whenever the chat list changes (its
-// header reads it), and the thread needn't.
 export const Chat = memo(function Chat({
   id,
   firstMessage,
@@ -100,20 +68,15 @@ export const Chat = memo(function Chat({
   isPrivate,
 }: {
   id: string
-  /** A new chat's first message, sent once the socket is up. */
   firstMessage?: FirstMessage
-  /** Told once the first message is on its way. */
   onFirstSent?: () => void
-  /** A private chat: its composer's border is dashed. */
   isPrivate?: boolean
 }) {
   const [isNew] = useState(firstMessage !== undefined)
   const router = useRouter()
   const listChanged = useListChanged()
   const { data } = useSearch({ from: "/_app" })
-  // The first message waits for the socket to open: one sent sooner is
-  // queued on the socket, and useAgent can swap that socket for a new one
-  // before it opens (it did on every first send in dev), losing it.
+  // useAgent can swap the socket before it opens, losing a queued send.
   const { agent, open } = useChatConnection(id, (event) => {
     if (event.data === CHATS_CHANGED) void listChanged()
     if (event.data === CHAT_DELETED) {
@@ -132,15 +95,9 @@ export const Chat = memo(function Chat({
     isStreaming,
   } = useAgentChat({
     agent,
-    // A saved chat reads its messages from memory when it has them, so it
-    // shows at once while the socket connects (messages-cache.ts).
     getInitialMessages: initialMessages(id, isNew, isPrivate === true),
-    // A new chat has no reply to pick back up. Trying anyway races its
-    // first send and ends it early, so the screen would look idle until
-    // the first word.
+    // Resuming a new chat races its first send and ends it early.
     resume: !isNew,
-    // The screen never writes messages through setMessages but to show what
-    // the agent holds, so none go back to it.
     syncMessagesToServer: false,
   })
   useFreshMessages({
@@ -153,7 +110,6 @@ export const Chat = memo(function Chat({
   useEffect(() => {
     if (isPrivate !== true) remember(id, messages)
   }, [id, isPrivate, messages])
-  // Stop shows the cut-off reply as it arrived, not paced (thread.tsx).
   const [stopped, setStopped] = useState(false)
   const [model, setModel] = useState(
     firstMessage?.model ?? lastModel(messages).key
@@ -164,8 +120,6 @@ export const Chat = memo(function Chat({
     sent.current = true
     onFirstSent?.()
     const files = takeHandedOffFiles(id)
-    // A reload before the first send keeps the words (history state) but
-    // not the files (memory): say so rather than send without them.
     if (files.length < (firstMessage.files ?? 0)) {
       toast.error("Your files didn't come through. Attach them again.")
       if (firstMessage.text === "") return
@@ -176,11 +130,8 @@ export const Chat = memo(function Chat({
     })
   }, [firstMessage, sendMessage, onFirstSent, id, open])
 
-  // isStreaming also covers a reply another tab started.
   const previewing = previewEnabled && data !== undefined
   const shown = useMemo(() => previewMessages(messages, data), [messages, data])
-  // Stable, so the thread's past questions don't re-render as a reply
-  // streams (thread.tsx).
   const onEdit = useCallback(
     (messageId: string, text: string, attachments: AttachmentPart[]) => {
       if (previewing) return
@@ -212,8 +163,6 @@ export const Chat = memo(function Chat({
         onModelChange={setModel}
         onEdit={onEdit}
       />
-      {/* 24px in and up from the screen's edges on a phone, in line with
-          the thread's text; 16px in on a computer. */}
       <div className="mx-auto w-full max-w-composer px-2 pb-2 sm:px-0">
         <Composer
           isPrivate={isPrivate}

@@ -1,9 +1,4 @@
-// A reply's table, Streamdown's `table` override (reply.tsx): the same
-// outlined card, with a toolbar in a row above its header, on hover (always on
-// touch, and while it holds focus). Copy puts the rows on the clipboard
-// tab-separated, so they paste into a spreadsheet as rows and columns;
-// Save as CSV downloads them. Both read the table's cells at the press, so
-// a table still streaming copies what shows.
+// A reply's table, Streamdown's `table` override (reply.tsx), with Copy (tab-separated) and Save as CSV, both read at the press.
 import { useRef, type ComponentProps } from "react"
 import { DownloadIcon } from "lucide-react"
 import {
