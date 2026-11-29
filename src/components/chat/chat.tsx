@@ -30,12 +30,12 @@ import {
   type ReactNode,
 } from "react"
 import { useRouter, useSearch } from "@tanstack/react-router"
-import { useAgent } from "agents/react"
 import { useAgentChat } from "@cloudflare/ai-chat/react"
 
 import { useListChanged } from "@/components/chat/chat-list"
 import { Composer } from "@/components/chat/composer"
 import { Thread } from "@/components/chat/thread"
+import { useChatConnection } from "@/components/chat/chat-socket"
 import { useFreshMessages } from "@/components/chat/use-fresh-messages"
 import { toast } from "@/components/ui/toast"
 import { lastModel, type ModelKey } from "@/lib/ai/models"
@@ -114,18 +114,12 @@ export const Chat = memo(function Chat({
   // The first message waits for the socket to open: one sent sooner is
   // queued on the socket, and useAgent can swap that socket for a new one
   // before it opens (it did on every first send in dev), losing it.
-  const [open, setOpen] = useState(false)
-  const agent = useAgent({
-    agent: "ChatAgent",
-    basePath: `api/chats/${id}`,
-    onOpen: () => setOpen(true),
-    onMessage: (event) => {
-      if (event.data === CHATS_CHANGED) void listChanged()
-      if (event.data === CHAT_DELETED) {
-        forget(id)
-        void router.navigate({ to: "/" })
-      }
-    },
+  const { agent, open } = useChatConnection(id, (event) => {
+    if (event.data === CHATS_CHANGED) void listChanged()
+    if (event.data === CHAT_DELETED) {
+      forget(id)
+      void router.navigate({ to: "/" })
+    }
   })
   const {
     messages,

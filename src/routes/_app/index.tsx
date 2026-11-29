@@ -2,10 +2,13 @@
 // send makes the chat: a fresh id, then /c/<id> with the message and its
 // model in history state (its files go ahead in memory,
 // src/lib/chat/attachments.ts), which that page sends once it's connected
-// (src/routes/_app/c.$id.tsx).
+// (src/routes/_app/c.$id.tsx). The id is picked as the page opens, and the
+// layout connects to that chat's agent then (src/components/chat/warm-agent.tsx).
+import { useState } from "react"
 import { createFileRoute, useNavigate } from "@tanstack/react-router"
 
 import { NewChat } from "@/components/chat/new-chat"
+import { useWarmChat } from "@/components/chat/warm-agent"
 import { handOffFiles } from "@/lib/chat/attachments"
 import { pageTitle } from "@/lib/utils"
 
@@ -16,11 +19,14 @@ export const Route = createFileRoute("/_app/")({
 
 function SavedNewChat() {
   const navigate = useNavigate()
+  // The chat this page will start, picked as it opens so its connection
+  // can open before the first send (warm-agent.tsx).
+  const [id] = useState(() => crypto.randomUUID())
+  useWarmChat(id)
   return (
     <NewChat
       isPrivate={false}
       onSend={(text, files, model) => {
-        const id = crypto.randomUUID()
         handOffFiles(id, files)
         void navigate({
           to: "/c/$id",
