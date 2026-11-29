@@ -43,14 +43,20 @@ function settled(messages: UIMessage[]): Entry {
   })
 }
 
+/** Where a chat's agent answers with its messages. */
+export const messagesUrl = (id: string) => `/api/chats/${id}/get-messages`
+
 async function fetchMessages(id: string): Promise<UIMessage[]> {
-  const response = await fetch(`/api/chats/${id}/get-messages`)
+  const response = await fetch(messagesUrl(id))
   if (!response.ok) throw new Error(`get-messages ${response.status}`)
   const text = await response.text()
   if (text.trim() === "") return []
   const messages: UIMessage[] = JSON.parse(text)
   return messages
 }
+
+/** Whether the cache already has this chat's fetch under way or done. */
+export const isLoaded = (id: string) => chats.has(id)
 
 /** Starts loading a chat's messages once, in the browser only. */
 export function preload(id: string) {

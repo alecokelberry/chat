@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button"
 import { HeaderTitle, HeaderTitleEdit } from "@/components/ui/header-title"
 import { Menu, MenuTrigger } from "@/components/ui/menu"
 import { CHAT_ID } from "@/lib/chat/id"
-import { preload } from "@/lib/chat/messages-cache"
+import { isLoaded, messagesUrl, preload } from "@/lib/chat/messages-cache"
 import { pageTitle } from "@/lib/utils"
 
 declare module "@tanstack/react-router" {
@@ -51,9 +51,24 @@ export const Route = createFileRoute("/_app/c/$id")({
     // touching a link to this chat starts its messages loading.
     const chat = context.chats.find((listed) => listed.id === params.id)
     if (chat !== undefined) preload(chat.id)
-    return { title: chat?.title ?? null }
+    return { title: chat?.title ?? null, listed: chat !== undefined }
   },
   head: ({ params, loaderData }) => ({
+    // A saved chat's messages start downloading with the page's HTML, not
+    // after its code has run: the cache's fetch (messages-cache.ts) takes
+    // this one over. Only a chat in the list, so a stray link wakes no agent,
+    // and not once the cache has begun the fetch itself (a navigation).
+    links:
+      loaderData?.listed === true && !isLoaded(params.id)
+        ? [
+            {
+              rel: "preload",
+              as: "fetch",
+              href: messagesUrl(params.id),
+              crossOrigin: "anonymous",
+            },
+          ]
+        : [],
     meta: [
       {
         title: CHAT_ID.test(params.id)
