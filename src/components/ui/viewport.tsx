@@ -23,8 +23,15 @@ function keepPageStill(event: FocusEvent) {
   requestAnimationFrame(() => field.style.removeProperty("translate"))
 }
 
-/** A drag that starts in the field can still pan the page while the keyboard is up, and Search would open above the screen.
- *  Once the drag settles, the page goes back; the shell follows the pan, so nothing appears to move. */
+/** Drags the focused field can't scroll would pan the page (the shell's touch-action stops at a field: it scrolls itself). */
+function holdDrags() {
+  const field = document.activeElement
+  if (!(field instanceof HTMLTextAreaElement) || !inShell(field)) return
+  const scrolls = field.scrollHeight > field.clientHeight
+  field.style.setProperty("touch-action", scrolls ? "auto" : "pinch-zoom")
+}
+
+/** If the page is panned anyway while the keyboard is up, Search would open above the screen. Once the pan settles, the page goes back; the shell follows the pan, so nothing appears to move. */
 function undoPan() {
   if (
     document.documentElement.hasAttribute("data-keyboard-fit") &&
@@ -60,14 +67,18 @@ export function Viewport() {
         const opened = keyboard === 0 && viewport.keyboard > 0
         keyboard = viewport.keyboard
         fit()
-        // The page stays still, so a question being edited is brought above the keyboard here.
-        const focused = document.activeElement
-        if (opened && inShell(focused))
-          focused?.scrollIntoView({ block: "nearest" })
+        if (!opened || !inShell(document.activeElement)) return
+        holdDrags()
+        // The page stays still, so a question being edited is brought above the keyboard here, with its Save.
+        document.activeElement
+          ?.closest("[data-slot=message]")
+          ?.scrollIntoView({ block: "nearest" })
       },
     })
     // ui-sdk fires only when its own numbers change; the pan shows up in these first (Safari's scrollY leads offsetTop by ~0.4 s).
     document.addEventListener("focusin", keepPageStill)
+    document.addEventListener("focusin", holdDrags)
+    document.addEventListener("input", holdDrags)
     document.addEventListener("scrollend", undoPan)
     visual?.addEventListener("resize", fit)
     visual?.addEventListener("scroll", fit)
@@ -75,6 +86,8 @@ export function Viewport() {
     return () => {
       stop()
       document.removeEventListener("focusin", keepPageStill)
+      document.removeEventListener("focusin", holdDrags)
+      document.removeEventListener("input", holdDrags)
       document.removeEventListener("scrollend", undoPan)
       visual?.removeEventListener("resize", fit)
       visual?.removeEventListener("scroll", fit)

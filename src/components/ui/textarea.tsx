@@ -21,7 +21,7 @@ function Textarea({
   return (
     <TextareaPrimitive
       className={cn(
-        "w-full resize-none bg-transparent field-text text-foreground outline-hidden placeholder:text-muted-foreground",
+        "w-full resize-none overscroll-contain bg-transparent field-text text-foreground outline-hidden placeholder:text-muted-foreground",
         variants[variant],
         className
       )}

@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 
 import { expect, send, settled, signInAsDev, test } from "./session"
 
@@ -220,9 +220,29 @@ test.describe("on a phone", () => {
       visual.dispatchEvent(new Event("resize"))
     }, height)
     await expect(page.locator("html")).toHaveAttribute("data-keyboard-fit")
-    await expect
-      .poll(() => field.evaluate((el) => el.getBoundingClientRect().bottom))
-      .toBeLessThan(height)
+    // Its Save shows too, clear of the composer.
+    const bottomOf = (locator: Locator) =>
+      locator.evaluate((el) => el.getBoundingClientRect().bottom)
+    const save = page
+      .getByRole("group", { name: "Editing your message" })
+      .getByRole("button", { name: "Save" })
+    const log = page.getByRole("log", { name: "Messages" })
+    await expect.poll(() => bottomOf(log)).toBeLessThan(height)
+    const bottom = await bottomOf(log)
+    await expect.poll(() => bottomOf(save)).toBeLessThanOrEqual(bottom)
+  })
+
+  test("a drag in a field pans nothing unless the field scrolls", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const field = page.getByRole("textbox", { name: "Message" })
+    await field.tap()
+    await expect(field).toHaveCSS("touch-action", "pinch-zoom")
+    await field.fill("line\n".repeat(40))
+    await expect(field).toHaveCSS("touch-action", "auto")
+    await field.fill("line")
+    await expect(field).toHaveCSS("touch-action", "pinch-zoom")
   })
 
   test("a page panned by a drag with the keyboard up goes back", async ({
