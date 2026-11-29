@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Pre-push gate. Rewriting your own branch (rebase, fixups,
 # --force-with-lease) is fine; rewriting main never is, so a push that
-# would move main anywhere but forward is refused. Then `pnpm check` on
-# exactly what's committed; the full verify runs in CI.
+# would move main anywhere but forward is refused. `pnpm check` already ran
+# at commit time (pre-commit); the full verify runs in CI.
 # `pnpm install` enables it (the prepare script).
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
@@ -16,8 +16,3 @@ while read -r _ local_sha remote_ref remote_sha; do
     echo "pre-push: refusing to rewrite main (not a fast-forward)." >&2; exit 1
   fi
 done
-if [ -n "$(git status --porcelain)" ]; then
-  echo "pre-push: working tree is dirty; commit or stash so check tests what you push." >&2
-  exit 1
-fi
-pnpm check
