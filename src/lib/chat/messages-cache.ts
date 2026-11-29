@@ -19,6 +19,8 @@ const chats = new Map<string, Entry>()
 /** When each chat's messages were fetched, if memory still holds that
  *  fetch as it came (a screen's own writes take the stamp away). */
 const knownAt = new Map<string, number>()
+/** Chats whose fetch failed: shown empty, to be looked at again. */
+const failed = new Set<string>()
 /** A fetch older than this, or memory the screen wrote, is checked against the agent once shown. */
 const FRESH_MS = 2000
 
@@ -61,6 +63,7 @@ export function preload(id: string) {
     },
     () => {
       if (chats.get(id) === entry) chats.delete(id)
+      failed.add(id)
       return []
     }
   )
@@ -87,6 +90,7 @@ export function remember(id: string, messages: UIMessage[]) {
 /** Whether what memory holds for `id` may have changed behind its back
  *  (nothing live was feeding it lately), so the screen should look again. */
 export function isStale(id: string) {
+  if (failed.has(id)) return true
   if (!chats.has(id)) return false
   const at = knownAt.get(id)
   return at === undefined || Date.now() - at > FRESH_MS
@@ -98,6 +102,7 @@ export function isStale(id: string) {
 export async function refetch(id: string) {
   try {
     const messages = await fetchMessages(id)
+    failed.delete(id)
     remember(id, messages)
     return messages
   } catch {
@@ -109,6 +114,7 @@ export async function refetch(id: string) {
 export function forget(id: string) {
   chats.delete(id)
   knownAt.delete(id)
+  failed.delete(id)
 }
 
 let hovering: ReturnType<typeof setTimeout> | undefined

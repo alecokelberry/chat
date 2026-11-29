@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test"
 
 import {
   expect,
+  greeting,
   hydrated,
   questions,
   replies,
@@ -93,6 +94,7 @@ test.describe("with the network held", () => {
     const first = unique("Back and forth one")
     const firstPath = await startChat(page, first)
     await page.getByRole("link", { name: "New chat" }).first().click()
+    await expect(greeting(page)).toBeVisible()
     const secondPath = await startChat(page, unique("Back and forth two"))
     await row(page, firstPath).click()
     await expect(questions(page)).toHaveText([first])
@@ -104,6 +106,21 @@ test.describe("with the network held", () => {
     await expect(questions(page)).toHaveText([first])
     await expect(replies(page)).toContainText("Done.")
   })
+
+  test("a failed load shows the chat once the agent answers again", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const text = unique("Blip")
+    const path = await startChat(page, text)
+    await freshHome(page)
+    let failures = 1
+    await page.route(MESSAGES, (route) =>
+      failures-- > 0 ? route.abort() : route.continue()
+    )
+    await row(page, path).click()
+    await expect(questions(page)).toHaveText([text])
+  })
 })
 
 test("a reply another tab added shows up after a fast open", async ({
@@ -113,10 +130,12 @@ test("a reply another tab added shows up after a fast open", async ({
   await signInAsDev(page)
   const path = await startChat(page, unique("Two tabs"))
   await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
   await startChat(page, unique("Elsewhere"))
   await row(page, path).click()
   await expect(replies(page)).toHaveCount(1)
   await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
 
   // The other tab asks one more question in the first chat.
   const other = await context.newPage()
@@ -141,6 +160,7 @@ test("a reply still streaming when its chat opens keeps streaming", async ({
   const path = new URL(page.url()).pathname
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
   await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
   await row(page, path).click()
   await expect(replies(page)).toContainText("Done.")
 })
@@ -177,6 +197,7 @@ test("after an Edit, going back to the chat shows the new version", async ({
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
 
   await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
   await row(page, path).click()
   await expect(questions(page)).toHaveText([edited])
 })
