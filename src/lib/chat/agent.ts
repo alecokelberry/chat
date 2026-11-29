@@ -44,10 +44,11 @@
 // changes when the file does, src/lib/chat/library.ts).
 //
 // A reply cut off by a deploy (the agent evicted mid-stream) keeps the
-// words that arrived and shows Retry, like a stopped one: the SDK's default
-// would call the model again to continue the partial reply, which needs
-// assistant prefill, and NVIDIA's API has none. The SDK saves the partial
-// reply (persist defaults to true) and the page shows Retry.
+// words that arrived (the SDK saves them: persist defaults to true) and
+// shows Retry, like a stopped one. The SDK's default would also call the
+// model again to continue the partial reply, which needs assistant
+// prefill, and NVIDIA's API has none, so a fresh answer would be glued
+// onto the half one.
 //
 // A private chat (its id says so, src/lib/chat/id.ts) keeps nothing past
 // its page: it never touches the chat list, Lightning's title, Search's
@@ -274,9 +275,8 @@ export class ChatAgent extends AIChatAgent<Env> {
     await this.destroy()
   }
 
-  /** A reply cut off by a deploy keeps its words and stops: the SDK's
-   *  default would run the model again to continue it, which needs
-   *  assistant prefill, and NVIDIA's API has none. */
+  /** A reply cut off by a deploy keeps its words and stops (see the top
+   *  of this file). */
   override async onChatRecovery(): Promise<ChatRecoveryOptions> {
     return { continue: false }
   }
