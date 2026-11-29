@@ -24,8 +24,8 @@
 // that answer, and the Worker then reports a delete that worked as failed.
 // The SDK's own deferred destroy waits a second for the same reason; the
 // scheduler rounds a delay down to a whole second, so it takes 2 to be sure.
-// A chat can come back in that window under the same id (Undo, or a send
-// reaching the agent). Each of those cancels a
+// A chat can come back in that window under the same id (a send reaching
+// the agent, from a tab still open on it). That cancels a
 // pending wipe before it awaits anything outside the agent, and a wipe
 // already under way gives up if one arrives while it checks D1, or if the
 // chat's row is back: a chat that came back keeps its messages.
