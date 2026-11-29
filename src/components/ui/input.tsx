@@ -1,7 +1,4 @@
-// Input: ui-sdk's text field, bare: no box or ring, just text on whatever
-// holds it (a chat row or the title pill being renamed), at 16px on touch
-// screens so iOS never zooms on focus. The selection takes the pressed
-// wash, so the selected title reads on the row's own wash.
+// Input: ui-sdk's text field, bare, at 16px on touch screens so iOS never zooms on focus.
 import type * as React from "react"
 import { Input as InputPrimitive } from "@ui-sdk/react/input"
 

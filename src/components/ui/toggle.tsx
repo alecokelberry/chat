@@ -1,8 +1,4 @@
-// Toggle group: ui-sdk's toggle group (one shared value, arrow keys
-// between its toggles, aria-pressed) drawn as the Library's view switch:
-// icon toggles on a muted track, the pressed one on the secondary fill in
-// full ink, the way the tabs mark theirs. Give the group and each toggle
-// an accessible name; ToggleIcon hides its icon from screen readers.
+// Toggle group: ui-sdk's toggle group drawn as the Library's view switch. Give the group and each toggle an accessible name.
 import type * as React from "react"
 import {
   Toggle as TogglePrimitive,

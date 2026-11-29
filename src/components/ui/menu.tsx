@@ -1,17 +1,5 @@
-// Menu: ui-sdk's menu (focus, arrow keys, typeahead, dismissal, pending
-// items) with the look of the archived Chat's menus, Grok's, like Select's
-// list: a 256px popover with 20px corners, 8px in, a hairline and two soft
-// drops, that fades and zooms in from its trigger (popup-motion), 6px
-// away. Rows are 32px with 12px corners and 16px icons in the row's ink,
-// 6px from its text (Grok's); a pending row dims, and a destructive one
-// (Delete) is red on a red tint. A radio row (MenuRadioItem, like the Chats
-// header's sort) shows Grok's check at its end while it's chosen. On a phone it's a
-// sheet from the bottom instead (presentation "auto", DESIGN.md ›
-// Phones), with 48px rows and padding clear of the home indicator, on the
-// screen's bottom edge, its fill carried on below it for a drag up past
-// its height (app.css), moved only by ui-sdk's own translate. As
-// a popover it's `fixed` from the first frame, since popups render in
-// place and Safari painted one inside its trigger's row for a few frames.
+// Menu: ui-sdk's menu with Grok's look; a sheet from the bottom on a phone (presentation "auto", DESIGN.md › Phones).
+// As a popover it's `fixed` from the first frame: popups render in place and Safari painted one inside its trigger's row for a few frames.
 import type * as React from "react"
 import { CheckIcon } from "lucide-react"
 import {
@@ -64,8 +52,6 @@ function MenuItem({
   return <MenuItemPrimitive className={cn(itemClass, className)} {...props} />
 }
 
-/** A choice in a MenuRadioGroup: its label, and a check at its end while
- *  it's the group's value. */
 function MenuRadioItem({
   className,
   children,
@@ -98,8 +84,6 @@ function MenuSeparator({
   )
 }
 
-/** A group's heading, or a header like the account menu's name and email:
- *  8px in, 14/20 medium in full ink, a second line in muted 12px. */
 function MenuGroupLabel({
   className,
   ...props

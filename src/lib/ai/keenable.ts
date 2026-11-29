@@ -1,25 +1,16 @@
-// The one client for Keenable's API (docs.keenable.ai), shared by web search
-// (search.ts) and page reading (read-page.ts): a POST with the
-// KEENABLE_API_KEY secret, a timeout joined to the reply's Stop signal, and
-// the error for a response that isn't 2xx. `guarded` wraps a tool's call:
-// a failure goes to the log (Keenable's status, never the key) and becomes
-// a short WebToolError the model reads as the tool's error and the step
-// shows. Keenable's 402 means the month's free allowance is used up, and
-// the reason says so. A third Keenable tool would reuse both.
+// The one client for Keenable's API (docs.keenable.ai), shared by search.ts and read-page.ts: a POST with
+// KEENABLE_API_KEY, a timeout joined to Stop, and `guarded`, which logs failures and throws a short WebToolError.
 import { env } from "cloudflare:workers"
 
-/** Why a web tool found nothing, as the model and the chat read it. */
 export class WebToolError extends Error {}
 
-/** Keenable's answer when it isn't a 2xx (402: the month's free
- *  allowance is used up). */
+// Keenable's 402 means the month's free allowance is used up.
 class KeenableError extends Error {
   constructor(readonly status: number) {
     super(`Keenable answered ${status}`)
   }
 }
 
-/** POSTs `body` to Keenable's `path` and returns its JSON. */
 export async function keenable(
   path: "search" | "fetch",
   body: unknown,
@@ -44,8 +35,6 @@ export async function keenable(
   return response.json()
 }
 
-/** Runs `run`; if it fails (unless Stop did that), logs it and throws a
- *  WebToolError saying `failed`, or `used` when Keenable answered 402. */
 export async function guarded<T>(
   what: string,
   messages: { used: string; failed: string },

@@ -1,6 +1,4 @@
-// cn: joins class names and merges Tailwind conflicts, with the design
-// system's own tokens (src/styles/app.css) registered so they merge like
-// built-ins. A new token name goes here too.
+// cn joins class names and merges Tailwind conflicts, with the app's own tokens registered. A new token goes here too.
 import { createCn } from "cn/config"
 
 export const cn = createCn({
@@ -35,5 +33,4 @@ export const cn = createCn({
   },
 })
 
-/** A tab's title: the page's name, then the app's. */
 export const pageTitle = (name: string) => `${name} – Chat`

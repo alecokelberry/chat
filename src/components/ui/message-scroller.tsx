@@ -1,13 +1,5 @@
-// MessageScroller: the chat thread's scroller, on ui-sdk's ScrollArea with
-// the browser's own thin scrollbars (app.css). Ported from the archived
-// Chat. It opens a saved chat at its last question (a MessageScrollerItem
-// with `anchor`), so a long reply reads from its start, and brings each new
-// question to the top as it's sent, the reply growing under it. A spacer at
-// the end lets the last question reach the top while its reply is short.
-// The view holds the question there while the turns above it render, until
-// you scroll. As in the archive, that's 80px from the screen's top: under
-// the title pill on a computer, 24px under the header row on a phone. While more of the reply is below the view, ui-sdk's
-// jump-to-latest button floats 12px above the composer.
+// MessageScroller: the thread's scroller on ui-sdk's ScrollArea. It opens a saved chat at its last question (`anchor`) and brings each new question to the top.
+// The view holds it there while turns above it render, until you scroll.
 import * as React from "react"
 import {
   ScrollArea,
@@ -47,11 +39,6 @@ function MessageScroller({
           <div ref={spacer} aria-hidden className="-mt-6 shrink-0" />
         </ScrollAreaContent>
       </ScrollAreaViewport>
-      {/* ui-sdk's jump to latest: inert at the end, shown once the view
-          moves away, instant under reduced motion. The end is the reply's
-          end: past a long reply the spacer is empty, and beside a short
-          one the end is where the question sits at the top. Grok's place:
-          centered over the column, 12px above the composer. */}
       <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
         <ScrollAreaScrollToEnd
           aria-label="Jump to latest"
@@ -76,9 +63,6 @@ function useAnchors(
   spacer: React.RefObject<HTMLDivElement | null>
 ) {
   const lastAnchor = React.useRef<Element | null>(null)
-  // Whether the view keeps the last question at the top while things
-  // resize (turns above it settle their heights as they render), until the
-  // user scrolls or jumps to the latest.
   const holding = React.useRef(true)
   const letGo = React.useCallback(() => {
     holding.current = false
@@ -90,13 +74,9 @@ function useAnchors(
     const pad = spacer.current
     if (!view || !body || !pad) return
 
-    // Where the view sits with the anchor at the top.
     const topOf = (anchor: HTMLElement) =>
       anchor.offsetTop - parseFloat(getComputedStyle(body).paddingTop)
 
-    // Size the spacer so the last question can reach the top, and keep it
-    // there until the user scrolls. A new question goes there at once:
-    // sending never animates (DESIGN.md › Motion).
     const placeLastQuestion = () => {
       const anchors = body.querySelectorAll<HTMLElement>("[data-anchor]")
       const anchor = anchors[anchors.length - 1]
@@ -127,7 +107,6 @@ function useAnchors(
   return letGo
 }
 
-// One turn. `anchor` marks a question the view can bring to the top.
 function MessageScrollerItem({
   anchor = false,
   className,
@@ -136,8 +115,6 @@ function MessageScrollerItem({
   return (
     <div
       data-anchor={anchor || undefined}
-      // Turns out of view skip rendering (offscreen-turn, app.css); the 8px
-      // bleed keeps fills that sit just outside the text whole.
       className={cn(
         "-mx-2 flex min-w-0 shrink-0 flex-col px-2 offscreen-turn",
         className

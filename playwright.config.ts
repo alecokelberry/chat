@@ -1,17 +1,8 @@
 import { defineConfig, devices } from "@playwright/test"
 
-// Smoke tests against a production build served by Wrangler's local
-// runtime (workerd), the same runtime as live, on a fresh local D1. On
-// localhost, not 127.0.0.1: passkeys need a host name. It serves the last
-// `vite build --mode test` (`pnpm e2e` runs it): test mode only adds ui-sdk's
-// agent bridge (window.agent). The Worker's secrets and vars come from this
-// environment: the build copies secrets it finds into dist/server/.dev.vars,
-// and preview would then ignore the environment, so that file goes first.
-//
-// Chats run on the mock model. `pnpm smoke` runs the tests tagged @nvidia
-// on the real Super through the AI Gateway instead, by hand before a deploy:
-// it needs NVIDIA_API_KEY, AI_GATEWAY_URL and AI_GATEWAY_TOKEN exported in
-// the shell (README.md).
+// e2e on a production build served by Wrangler's local runtime (workerd) on a fresh local D1, at localhost: passkeys need a host name.
+// `pnpm e2e` builds with `--mode test` (adds ui-sdk's agent bridge); `pnpm smoke` runs @nvidia tests on the real Super (NVIDIA_API_KEY, AI_GATEWAY_URL, AI_GATEWAY_TOKEN).
+// The build copies secrets into dist/server/.dev.vars, which preview would prefer over the environment, so it goes first.
 const PORT = 3400
 export const BASE_URL = `http://localhost:${PORT}`
 export const E2E_SETUP_CODE = "e2e-setup-code"
@@ -21,22 +12,11 @@ const smoke = process.env.NVIDIA_SMOKE === "1"
 export default defineConfig({
   testDir: "./e2e",
   forbidOnly: ci,
-  // Each worker signs in as its own Dev (e2e/session.ts), so any test can
-  // run beside any other, and shards split by test, not by file.
   fullyParallel: true,
-  // In CI a failed test runs once more to record a trace, and a test that
-  // passes only on that retry still fails the run: a flake gets fixed,
-  // not hidden. The github reporter puts failures on the PR's lines. CI
-  // runs the tests in shards (.github/workflows/verify.yml): each writes a
-  // blob report, and the report job merges them into one HTML report.
   retries: ci ? 1 : 0,
   failOnFlakyTests: ci,
   reporter: ci ? [["github"], ["list"], ["blob"]] : "list",
-  // Ends a stuck run in time to write its report, inside the CI job's
-  // 15 minutes (Playwright's CI docs: always set one).
   globalTimeout: ci ? 12 * 60_000 : 0,
-  // A paced mock reply ("(paced)", src/lib/ai/mock.ts) takes about 3 s, too
-  // close to the default 5 s wait on a busy CI runner, where it ran past it.
   expect: { timeout: 10_000 },
   use: { baseURL: BASE_URL, trace: "on-first-retry" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

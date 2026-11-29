@@ -1,17 +1,5 @@
-// The document every page renders into: fonts, tokens, and the saved
-// color scheme (AppPreferences, which puts it on <html> before the first
-// paint, so <html> expects its attribute to change). The
-// page tracks whether focus came from the keyboard (FocusModality), shows
-// a press the moment a finger lands (PressFeedback), follows the visible
-// viewport above the iPhone keyboard (Viewport), and holds the one
-// toast area (Toasts). The
-// head also makes it installable: public/manifest.webmanifest names the app
-// and its icons, iOS reads the apple-touch-icon, and theme-color paints the
-// status bar in the page's background, light or dark, following the
-// theme the account menu picks: the server writes the saved one from its
-// cookie (src/lib/theme.ts), since an iPhone's Home Screen app reads the
-// tag at launch, as the page loads. The saved accent color goes on <html>
-// before the first paint too (src/lib/theme.ts).
+// The document every page renders into: fonts, tokens, saved color scheme and accent, the installable head
+// (manifest, apple-touch-icon, theme-color written server-side from the cookie for iOS's launch read).
 import "@fontsource-variable/geist"
 import "@fontsource-variable/geist-mono"
 import "@/components/ui/dev-agent"
@@ -57,8 +45,6 @@ export const Route = createRootRoute({
 
 function RootDocument({ children }: { children: ReactNode }) {
   const { theme } = Route.useLoaderData()
-  // A saved Light or Dark points both tags at its color; System leaves
-  // each on its own.
   const color = (own: "light" | "dark") =>
     THEME_COLOR[theme === "system" ? own : theme]
   return (

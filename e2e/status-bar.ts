@@ -1,18 +1,6 @@
-// What color iOS 26 gives the status bar and Safari's bottom toolbar,
-// worked out in the page the way WebKit does it, so a test can check the
-// bars without an iPhone. WebKit (LocalFrameView::fixedContainerEdges,
-// Page::updateFixedContainerEdges) colors each from the fixed or sticky
-// element at its edge's middle, 4px in (the top edge for the status bar,
-// the bottom one for the toolbar), or from the page's background when
-// there's none. It looks again
-// only when a fixed or sticky element is added or removed, never when colors
-// change, and once the edge has a color a full-screen element, a dimming
-// backdrop or a side drawer keeps that color instead of taking its own.
-// Nothing new is taken while anything in the top layer shows (a popover or
-// a modal dialog, wherever it sits), and a strip in the top layer doesn't
-// count: measured in the Simulator's Home Screen app on iOS 27.2.
-// watchStatusBar installs that model; statusBar and bottomBar read its
-// answers.
+// Models how iOS 26 colors the status bar and Safari's bottom toolbar (WebKit LocalFrameView::fixedContainerEdges), measured in the Simulator on iOS 27.2.
+// Each edge takes the fixed or sticky element at its middle, looks again only when one is added or removed, and keeps its color under full-screen layers.
+// watchStatusBar installs the model; statusBar and bottomBar read it.
 import type { Page } from "@playwright/test"
 
 declare global {
@@ -22,9 +10,6 @@ declare global {
   }
 }
 
-/** Installs the model before the page's own scripts. Each frame it checks
- *  whether the set of fixed and sticky elements changed, and only then
- *  samples the edges again, as WebKit does. */
 export async function watchStatusBar(page: Page) {
   await page.addInitScript(() => {
     const NEARLY_TRANSPARENT = 0.1
@@ -92,7 +77,6 @@ export async function watchStatusBar(page: Page) {
       return visible(style.backgroundColor) ? style.backgroundColor : ""
     }
 
-    /** A full-screen layer with no children and a see-through fill. */
     function dimming(el: Element, style: CSSStyleDeclaration) {
       const { side, adjacent } = sizes(el)
       if (side === "smaller" || adjacent === "smaller") return false
@@ -122,8 +106,6 @@ export async function watchStatusBar(page: Page) {
 
     type Edge = "top" | "bottom"
 
-    /** The element under an edge's middle, as WebKit's first hit test
-     *  finds it: ignoring pointer-events. */
     function hit(side: Edge) {
       const sheet = document.createElement("style")
       sheet.textContent = "* { pointer-events: auto !important }"
@@ -137,8 +119,6 @@ export async function watchStatusBar(page: Page) {
 
     const CONTAINERS: Kind[] = ["viewport", "dimming", "sidebar", "candidate"]
 
-    /** The first fixed or sticky container up from the hit, and the one
-     *  background color on the way, if there's only one. */
     function find(side: Edge) {
       const colors = new Set<string>()
       for (let el = hit(side); el !== null; el = el.parentElement) {
@@ -166,7 +146,6 @@ export async function watchStatusBar(page: Page) {
     }
     let fixed = new Set<Element>()
 
-    /** Whether something in the top layer is drawn and visible. */
     function topLayerShows() {
       return [...document.querySelectorAll(":popover-open, dialog:modal")].some(
         (el) =>
@@ -179,8 +158,7 @@ export async function watchStatusBar(page: Page) {
       const edge = edges[side]
       const found = find(side)
       if (!found) {
-        // Page::updateFixedContainerEdges keeps the last element's color
-        // while it's still drawn and visible.
+        // Page::updateFixedContainerEdges keeps the last element's color while it's still drawn and visible.
         const last = edge?.el
         const kept =
           last !== undefined &&
@@ -195,8 +173,7 @@ export async function watchStatusBar(page: Page) {
         edges[side] = { color: edge.color, el: found.el }
         return
       }
-      // A transparent edge falls back to a snapshot of its pixels; here,
-      // the color of the element under the point.
+      // A transparent edge falls back to a snapshot of its pixels; here, the color under the point.
       const color = found.background === "" ? "snapshot" : found.background
       edges[side] = { color, el: found.el }
     }
@@ -228,12 +205,10 @@ export async function watchStatusBar(page: Page) {
   })
 }
 
-/** The status bar's color now, as rgb(). */
 export function statusBar(page: Page) {
   return page.evaluate(() => window.statusBar?.() ?? "")
 }
 
-/** Safari's bottom toolbar's color now, as rgb(). */
 export function bottomBar(page: Page) {
   return page.evaluate(() => window.bottomBar?.() ?? "")
 }

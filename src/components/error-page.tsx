@@ -1,9 +1,5 @@
-// The pages for a thrown error and for an address that isn't there: the
-// archived Chat's 404 look, a title, a line, and buttons, centered in
-// whatever room the page has (the shell's column when signed in, the whole
-// window otherwise). TanStack Router renders them in place of the page that
-// failed (router.tsx, src/routes/_app/route.tsx). The error's details go to
-// the log (the Worker's, when the server rendered it) and never to the page.
+// The pages for a thrown error and an unknown address, centered in the room the page has.
+// TanStack Router renders them in place of the page that failed; the error's details go to the log, never the page.
 import type * as React from "react"
 import {
   Link,
@@ -24,16 +20,13 @@ function Notice({
   children: string
   actions: React.ReactNode
 }) {
-  // Inside the shell it fills the column beside the sidebar; without one
-  // (the shell's own data failed, or signed out) it fills the window.
   const inShell = useMatch({
     from: "/_app",
     shouldThrow: false,
     select: (match) => match.status === "success",
   })
   return (
-    // Solid, like the chat shell: iOS Home Screen apps blur a see-through
-    // top edge.
+    // Solid, like the chat shell: iOS Home Screen apps blur a see-through top edge.
     <main
       id="main"
       tabIndex={-1}
@@ -61,7 +54,6 @@ function NewChatButton() {
 
 function ErrorPage({ error }: ErrorComponentProps) {
   const router = useRouter()
-  // In the render, not an effect, so the server's render logs it too.
   console.error("Page error:", error)
   return (
     <Notice

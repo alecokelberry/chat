@@ -1,14 +1,5 @@
-// Made-up data for checking screens against extremes, in dev and e2e builds
-// only: ?data=worst, ?data=empty or ?data=one on any signed-in page swaps the
-// sidebar's chats, the account row, the Library's files and a chat's
-// messages for fixtures, and a
-// bar at the bottom (components/ui/demo-bar.tsx) flips between them. The
-// swap happens where each piece of data enters (the layout's chat list and
-// account, a chat's messages: src/routes/_app), so no component knows. A
-// production or Preview build compiles the whole thing away and ignores the
-// parameter. Fixture chats are not in the database, so a rename, pin or
-// delete on one fails with its usual error toast, as it should. The values are ones a real chat could hold or the limits it
-// enforces (TITLE_MAX), as break-ui's catalog suggests.
+// Made-up data for checking screens against extremes, in dev and e2e builds only: ?data=worst|empty|one
+// swaps the chats, account, Library files and messages where each enters the app. Compiled away in production.
 import type { UIMessage } from "ai"
 
 import type { Account } from "@/components/chat/account-menu"
@@ -21,8 +12,6 @@ export type DataState = (typeof DATA_STATES)[number]
 
 export const previewEnabled = devBuild
 
-/** The state `?data=` names, or undefined: no value, an unknown one, or a
- *  build that ignores it. */
 export function parseDataState(value: unknown): DataState | undefined {
   if (!previewEnabled) return undefined
   return DATA_STATES.find((state) => state === value)
@@ -30,7 +19,6 @@ export function parseDataState(value: unknown): DataState | undefined {
 
 const TITLES: (string | null)[] = [
   "Supercalifragilisticexpialidocious-and-then-some-unbreakable-title-with-no-spaces-at-all",
-  // The longest title a rename keeps: 200 characters.
   "Planning the quarterly launch of the new onboarding flow with design, engineering, support and legal, including the rollout, the fallback plan, the metrics we'll watch and who answers the phone when something breaks at night".slice(
     0,
     200
@@ -49,16 +37,12 @@ function fakeChats(count: number, now: number): ChatSummary[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `00000000-0000-4000-a000-${String(i + 1).padStart(12, "0")}`,
     title: i < TITLES.length ? (TITLES[i] ?? null) : `Worst-case chat ${i + 1}`,
-    // The first three are pinned, so Pinned holds the longest titles.
     pinned: i < 3,
-    // An hour apart, from now back: Today through Older.
     updatedAt: now - i * 3_600_000,
-    // Started in the opposite order, so Date created flips the list.
     createdAt: now - (count - i) * 3_600_000,
   }))
 }
 
-/** `chats`, or the fixture's. */
 export function previewChats(
   chats: ChatSummary[],
   state: DataState | undefined
@@ -79,8 +63,6 @@ export function previewChats(
   return fakeChats(1000, now)
 }
 
-/** File names a question could hold: unbreakable, long, non-Latin, emoji,
- *  one letter, and the longest a row keeps (255). */
 const FILE_NAMES = [
   "IMG_20261127_183045_HDR_Portrait_Mode_Unbreakable_Name_With_No_Spaces.jpeg",
   `${"Quarterly planning notes for the onboarding launch ".repeat(5)}`
@@ -95,9 +77,6 @@ const FILE_NAMES = [
 
 const KINDS = ["image", "pdf", "text"] as const
 
-/** `items`, or the fixture's: 300 files an hour apart (Today to Older),
- *  their chats the fixture's. An image's file isn't there, so its tile
- *  shows the empty square a failed load leaves. */
 export function previewLibrary(
   items: LibraryItem[],
   state: DataState | undefined
@@ -117,8 +96,6 @@ export function previewLibrary(
   }))
 }
 
-/** `account`, or the fixture's: the longest name and email, or the shortest.
- *  Empty has no account to remove, so it keeps the real one. */
 export function previewAccount(
   account: Account,
   state: DataState | undefined
@@ -168,9 +145,6 @@ const message = (
   metadata?: unknown
 ): UIMessage => ({ id, role, parts: [{ type: "text", text }], metadata })
 
-/** Three searches as a reply saves them (src/lib/ai/search.ts): long
- *  and non-Latin queries and titles, unbreakable sites, a dozen sources,
- *  and one search that failed. */
 const SITES = [
   "a-very-long-subdomain-name-that-never-breaks.example-industries-holdings.co.uk",
   "例え.テスト",
@@ -204,7 +178,6 @@ const searchPart = (i: number, query: string, sites: string[]) => ({
     })),
   },
 })
-/** A page read at an address with no spaces to break at. */
 const LONG_PAGE = `https://a-very-long-subdomain-name-for-testing.example.net/${"segment/".repeat(12)}?q=${"x".repeat(40)}`
 
 const SEARCH_PARTS = [
@@ -234,8 +207,6 @@ const SEARCH_PARTS = [
   },
 ]
 
-/** An image a question could carry (src/lib/chat/attachments.ts): a
- *  `width` × `height` SVG, or, when `broken`, bytes that won't decode. */
 const image = (
   name: string,
   { width = 1, height = 1, broken = false } = {}
@@ -250,9 +221,6 @@ const image = (
       )}`,
 })
 
-/** Four images and no words, all with long names (one unbreakable, one
- *  non-Latin): a panorama, a tall screenshot, a 1-pixel image and one
- *  that won't decode. */
 const IMAGE_PARTS = [
   image("IMG_20261127_183412_HDR_panorama_from_the_top_of_the_hill.jpeg", {
     width: 1600,
@@ -269,8 +237,6 @@ const IMAGE_PARTS = [
   ),
 ]
 
-/** Two documents with words: a long name that differs only at its end
- *  from another, and a cut log. */
 const DOCUMENT_PARTS = [
   ...[
     "Quarterly-report-for-the-northwind-holdings-board-final-v12.pdf",
@@ -291,7 +257,6 @@ const DOCUMENT_PARTS = [
   { type: "text" as const, text: "What changed between these?" },
 ]
 
-/** `messages`, or the fixture's thread. */
 export function previewMessages(
   messages: UIMessage[],
   state: DataState | undefined

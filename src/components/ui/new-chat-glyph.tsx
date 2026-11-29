@@ -1,6 +1,4 @@
-// New Chat's glyph, after Grok's filled plus-circle (blue there, `send`
-// pink here): a solid circle with a plus cut in the send button's ink. The
-// row sizes it (20px in New Chat).
+// New Chat's glyph: a solid circle with a plus cut in the send button's ink, sized by its row.
 import type * as React from "react"
 
 import { cn } from "@/lib/utils"

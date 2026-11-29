@@ -1,15 +1,5 @@
-// Dialog: ui-sdk's dialog (focus trap, Escape and outside press, return
-// focus, scroll lock) as a raised panel over a dimmed page: the popover
-// fill, a hairline, 20px corners and the dialog shadow, 640px wide and
-// 12% of the screen from the top, like a command palette (960px `wide`,
-// from md, for a preview beside a list), so its height can change
-// without it jumping around the screen's middle. It appears at once: it's
-// opened from the keyboard as often as not (⌘K), and keyboard actions
-// never animate (DESIGN.md › Motion); only the scrim fades. On a touch
-// phone it's a sheet from the bottom instead (presentation "auto"), with
-// the grab handle, nearly the visible height (above the keyboard, which
-// ui-sdk lifts it by), its fill carried below its edge (sheet-bleed), and
-// moved only by ui-sdk's own translate.
+// Dialog: ui-sdk's dialog as a raised panel, a sheet from the bottom on a touch phone. It appears at once (keyboard actions never animate, DESIGN.md › Motion); only the scrim fades.
+// The sheet's fill is carried below its edge (sheet-bleed) and moves only by ui-sdk's own translate.
 import type * as React from "react"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 import {
@@ -24,10 +14,6 @@ import { cn } from "@/lib/utils"
 
 type DialogController = ReturnType<typeof createDialogController>
 
-/** `shortcut` opens the dialog from anywhere on the page, even from a
- *  text field (through `open`, if it must load something first), and
- *  closes it again from inside `content` (its DialogContent): a modal
- *  pauses the page's own shortcuts while open. */
 function useDialogShortcut(
   controller: DialogController,
   shortcut: string,
@@ -49,12 +35,6 @@ function Dialog(props: React.ComponentProps<typeof DialogPrimitive>) {
   return <DialogPrimitive presentation="auto" {...props} />
 }
 
-/** `full`: the whole screen on the page's own background, no panel, for
- *  a viewer (pass `presentation="dialog"` so a phone gets it too).
- *  `wide`: 960px wide and its full height from md, for a list with a
- *  preview beside it, so the preview has room whatever the list holds.
- *  `fit`: a phone's sheet as tall as what it holds, not nearly the
- *  screen (it holds no text field, so the keyboard never lifts it). */
 function DialogContent({
   className,
   children,

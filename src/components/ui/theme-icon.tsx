@@ -1,9 +1,5 @@
-// The theme's sun and moon in one grid cell, swapped with a spin and scale
-// by the dark variant (data-color-scheme on <html>, set before the first
-// paint), not React state, so nothing animates on load. Only the spin is
-// eased, over duration-spin; reduced motion swaps them at once. The visible
-// icon carries no transform at rest (an identity transform leaves a layer
-// iOS rasterizes soft); only the hidden one is scaled and turned.
+// The theme's sun and moon in one grid cell, swapped by the dark variant (data-color-scheme on <html>), not React state, so nothing animates on load.
+// The visible icon carries no transform at rest: an identity transform leaves a layer iOS rasterizes soft.
 import { MoonIcon, SunIcon } from "lucide-react"
 
 import { cn } from "@/lib/utils"

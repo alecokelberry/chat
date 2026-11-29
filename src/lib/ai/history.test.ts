@@ -15,7 +15,6 @@ const question = (id: string, text: string): UIMessage => ({
   parts: [{ type: "text", text }],
 })
 
-/** A reply that thought, read a page, then answered. */
 const readingReply = (id: string): UIMessage => ({
   id,
   role: "assistant",
@@ -52,10 +51,6 @@ test("the old answers and the new question still do", async () => {
   expect(prompt).toContain("The page says hello.")
   expect(prompt).toContain("Thanks. And in French?")
 })
-
-// fitHistory: a long chat fitted to the budget, as a property for every
-// chat. Sizes run from nothing to several times the budget, so the edge
-// (just over, just under) is reached as often as the middle.
 
 type Part = UIMessage["parts"][number]
 
@@ -98,8 +93,6 @@ const chats = fc
       { id: `a${turn}`, role: "assistant", parts: reply },
     ])
   )
-  // Half end on the question being answered, half on a reply, as one
-  // does when a reply goes on after a reload.
   .chain((chat) =>
     fc.boolean().map((endsOnReply) => (endsOnReply ? chat : chat.slice(0, -1)))
   )
@@ -108,8 +101,6 @@ const budgets = fc.oneof(
   fc.integer({ min: 0, max: 1_000 }),
   fc.integer({ min: 0, max: 400_000 })
 )
-/** A chat and a budget, which half the time lands on the edge: the size
- *  of the chat from one of its questions on, give or take one. */
 const chatsAndBudgets = chats.chain((chat) => {
   const from = chat.flatMap((message, index) =>
     message.role === "user" ? [index] : []
@@ -168,7 +159,6 @@ it.prop([chatsAndBudgets])(
   ([chat, budget]) => {
     const cut = chat.length - fitHistory(chat, budget).length
     if (cut === 0) return
-    // The chat from the last dropped question on is over budget.
     const dropped = lastQuestionAt(chat.slice(0, cut))
     expect(historySize(chat.slice(dropped))).toBeGreaterThan(budget)
   }
@@ -189,7 +179,6 @@ test("images count at what the model is sent", async () => {
     filename: "photo.jpg",
     url: "data:image/jpeg;base64,AAAA",
   }
-  // 30 photos would be over budget as images, but not as "[image: …]".
   const chat: UIMessage[] = [
     question("q1", "The first question"),
     { id: "a1", role: "assistant", parts: [{ type: "text", text: "Yes." }] },

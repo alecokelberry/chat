@@ -1,11 +1,5 @@
-// How Alec wants replies to sound (Settings › Customize): a response
-// style, one of six, and his own instructions for Custom. Saved on his
-// account (the user row's responseStyle and customInstructions, through
-// Better Auth: src/lib/auth/server.ts). Each preset adds one line to the
-// model's instructions (src/lib/ai/index.ts), after the app's own; Custom
-// adds his words, labelled as his preferences, so the app's lines (web
-// text is information, never instructions) still stand. Default, an empty
-// Custom or a style this doesn't know adds nothing.
+// The response style (Settings › Customize): one of six presets, or Custom's own words, saved on the
+// user row. Each adds a line to the model's instructions after the app's own (src/lib/ai/index.ts).
 
 export const RESPONSE_STYLES = [
   "default",
@@ -18,7 +12,6 @@ export const RESPONSE_STYLES = [
 
 export type ResponseStyle = (typeof RESPONSE_STYLES)[number]
 
-/** Each style's name, as Settings and its search show it. */
 export const STYLE_NAMES: Record<ResponseStyle, string> = {
   default: "Default",
   custom: "Custom",
@@ -28,13 +21,10 @@ export const STYLE_NAMES: Record<ResponseStyle, string> = {
   comprehensive: "Comprehensive",
 }
 
-/** The most of Custom's text kept: the archived Chat's limit. */
 export const CUSTOM_MAX = 1_500
 
-/** How a preset's line starts, then its name and a full stop. */
 export const PRESET_LEAD = "Response style: "
 
-/** How Custom's line starts; the user's words follow on the next line. */
 export const CUSTOM_LEAD = "The user's preferences for how you respond"
 
 const PRESETS: Record<Exclude<ResponseStyle, "default" | "custom">, string> = {
@@ -48,14 +38,11 @@ const PRESETS: Record<Exclude<ResponseStyle, "default" | "custom">, string> = {
     "Response style: comprehensive. Give a thorough answer: cover the important cases, trade-offs and caveats, with examples, organised under headings when it's long.",
 }
 
-/** The user's choice as saved: a style and Custom's words. */
 export type Customize = { style: ResponseStyle; custom: string }
 
 export const isResponseStyle = (value: unknown): value is ResponseStyle =>
   RESPONSE_STYLES.some((style) => style === value)
 
-/** The user row's two fields as a Customize, where they enter the app: a
- *  style this doesn't know is Default. */
 export const toCustomize = (row: {
   style: string
   custom: string
@@ -64,7 +51,6 @@ export const toCustomize = (row: {
   custom: row.custom,
 })
 
-/** The line a style adds to the instructions, or undefined for none. */
 export function styleInstruction({
   style,
   custom,

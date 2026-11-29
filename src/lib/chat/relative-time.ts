@@ -1,7 +1,5 @@
-// relativeTime: how long ago something happened, in Grok's short form for
-// Search's chat rows: "now", "5m", "3h", "2d", "1w", "4mo", "1y", each
-// rounded down. Intl.RelativeTimeFormat's narrowest style still says
-// "2d ago", so this is the few lines it takes instead.
+// How long ago, in Grok's short form ("now", "5m", "3h", "2d", "1w", "4mo", "1y"), rounded down.
+// Intl.RelativeTimeFormat's narrowest style still says "2d ago".
 
 const UNITS = [
   ["y", 365 * 86_400_000],

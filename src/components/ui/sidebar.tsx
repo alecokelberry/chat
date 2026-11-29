@@ -1,23 +1,5 @@
-// The sidebar's parts, with the archived Chat's look (Grok's): a 254px
-// column on the page's own plane, a hairline at its end, from md up; on
-// phones the same contents in a ui-sdk Drawer from the start edge. Rows
-// are 40px at 15px in secondary ink that firms on hover and on the open
-// chat. New Chat is raised like the composer and led by its pink plus.
-// On a computer the column collapses to a 56px rail (data-collapsed) of
-// the toggle, New Chat's plus and the account's avatar, sliding with
-// duration-sidebar and ease-spring, at once under reduced motion or from the keyboard
-// (data-instant).
-// A row is a ui-sdk Button rendering the router's link (ui-sdk's Button
-// docs, Links): a real link to browsers and screen readers, and a control
-// agents can find and press. A chat row's … (SidebarRowAction) sits over
-// its end: shown on hover, on focus and while its menu is open, and
-// always on touch screens, which have no hover; the title makes room for
-// it. While a chat is renamed, SidebarRowEdit takes the row's place.
-// The chats below Pinned sit in a SidebarSection, Grok's Chats header: its
-// 14px muted label and chevron fold the rows (ui-sdk's Collapsible, its
-// height animating like a reply step's), with 24px icon buttons at its end
-// (SidebarSectionAction) lined up with the rows' …; a "more" row ends a
-// long list.
+// The sidebar's parts: a column from md (a rail when collapsed, data-collapsed) and a ui-sdk Drawer on phones.
+// Rows are ui-sdk Buttons rendering the router's link (ui-sdk Button docs, Links), so agents can find and press them.
 import * as React from "react"
 import { ChevronDownIcon, PanelLeftIcon, SearchIcon } from "lucide-react"
 import {
@@ -47,7 +29,6 @@ import {
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
 
-/** The column, from md up. Its parts are the drawer's on phones. */
 function Sidebar({
   collapsed = false,
   instant = false,
@@ -70,8 +51,6 @@ function Sidebar({
 
 const TOGGLE_SHORTCUT = "mod+b"
 
-/** ⌘J (Ctrl+J elsewhere) starts a new chat from anywhere, even from the
- *  composer. */
 const NEW_CHAT_SHORTCUT = "mod+j"
 
 function useNewChatShortcut(onNewChat: () => void) {
@@ -81,9 +60,6 @@ function useNewChatShortcut(onNewChat: () => void) {
   })
 }
 
-/** The column's top row: its collapse button, Grok's panel glyph, 12px
- *  in, then `children` (Search), which the rail has no room for. ⌘B
- *  (Ctrl+B elsewhere) presses it while `shortcut` is on. */
 function SidebarToggle({
   collapsed,
   shortcut,
@@ -92,7 +68,6 @@ function SidebarToggle({
 }: {
   collapsed: boolean
   shortcut: boolean
-  /** `fromKeyboard`: the shortcut pressed it, so nothing animates. */
   onToggle: (fromKeyboard: boolean) => void
   children?: React.ReactNode
 }) {
@@ -125,7 +100,6 @@ function SidebarToggle({
       <div className="ms-1 flex group-data-collapsed/sidebar:hidden">
         {children}
       </div>
-      {/* The app's mark, at the column's end; the rail has no room. */}
       <BrandMark
         tone="icon"
         className="ms-auto me-1 size-icon group-data-collapsed/sidebar:hidden"
@@ -134,12 +108,6 @@ function SidebarToggle({
   )
 }
 
-/** Search's icon, a 32px circle like the toggle's, that opens Search
- *  (`onOpen`). Its tooltip names `shortcut`, unless `tooltip` is off (a
- *  finger has no hover). None of them is the dialog's own trigger: ui-sdk
- *  names a dialog after its trigger and can't pick one of three, and the
- *  dialog itself loads only once Search is about to open, so each opens it
- *  through its controller, which returns focus to it all the same. */
 function SidebarSearchTrigger({
   shortcut,
   tooltip = true,
@@ -149,9 +117,7 @@ function SidebarSearchTrigger({
 }: {
   shortcut: string
   tooltip?: boolean
-  /** Where the tooltip shows: beside the icon in the rail. */
   tooltipSide?: "bottom" | "right"
-  /** The pointer or focus arrived: Search may open next. */
   onIntent?: () => void
   onOpen: () => void
 }) {
@@ -183,16 +149,12 @@ function SidebarSearchTrigger({
   )
 }
 
-/** The phone sidebar: a Drawer from the start edge. Its trigger and
- *  content go inside. */
 function SidebarDrawer(
   props: Omit<React.ComponentProps<typeof Drawer>, "side">
 ) {
   return <Drawer side="start" {...props} />
 }
 
-/** The phone header's button that opens the drawer: Grok's panel glyph,
- *  in the same rounded square as the computer's sidebar button. */
 function SidebarDrawerTrigger(
   props: React.ComponentProps<typeof DrawerTrigger>
 ) {
@@ -208,9 +170,6 @@ function SidebarDrawerTrigger(
   )
 }
 
-/** The drawer's sheet: the column's look at full height, clear of the
- *  notch and home indicator, over a dimmed page. Named for screen readers
- *  only. */
 function SidebarDrawerContent({
   title,
   className,
@@ -237,7 +196,6 @@ function SidebarDrawerContent({
   )
 }
 
-/** The 56px row at the top of the phone drawer, holding New Chat. */
 function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -251,7 +209,6 @@ function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** The bottom of the column and the drawer, holding the account. */
 function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -262,7 +219,6 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** A group of rows under its label, 6px in. */
 function SidebarGroup({
   label,
   children,
@@ -288,9 +244,6 @@ function SidebarGroup({
   )
 }
 
-/** A section of the list under a header that folds it: `label` and its
- *  chevron (pointing down while open), then `actions` at the header's end,
- *  lined up with the rows' …. */
 function SidebarSection({
   label,
   open,
@@ -326,8 +279,6 @@ function SidebarSection({
             />
           </CollapsibleTrigger>
         </h2>
-        {/* 16px apart on touch screens, so the 40px touch areas meet
-            without overlapping. */}
         <div className="ms-auto flex items-center gap-0.5 pe-1.5 pointer-coarse:gap-4">
           {actions}
         </div>
@@ -339,10 +290,6 @@ function SidebarSection({
   )
 }
 
-/** One of a section header's 24px icon buttons, like the rows' …: the
- *  sidebar's icon ink and 16px glyph, the row's wash under the pointer and
- *  while its menu is open, and a 40px invisible touch area on touch
- *  screens. */
 function SidebarSectionAction({
   className,
   ...props
@@ -369,14 +316,6 @@ function SidebarItem({ className, ...props }: React.ComponentProps<"li">) {
   )
 }
 
-/** A chat row's 24px …, its menu's trigger, 6px from its end, with a
- *  rounded square behind it (the row's wash, stacked on the row's own)
- *  while it's hovered or its menu is open. An open menu marks its …
- *  alone, never the whole row, on a computer and in the phone's sheet
- *  alike, so a selected row keeps its own fill and the … shows one step
- *  darker on it. A 40px invisible touch area on touch screens. The
- *  trigger is the button itself, not a Button inside it, so an agent sees
- *  one control per row's menu, not two. */
 function SidebarRowAction({
   className,
   ...props
@@ -393,8 +332,6 @@ function SidebarRowAction({
   )
 }
 
-/** A chat row being renamed: the row's 40px and wash, holding the field
- *  (where the title sat) and its ✕ ✓. */
 function SidebarRowEdit({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -413,30 +350,12 @@ const sidebarRowVariants = cva(
   {
     variants: {
       variant: {
-        // New Chat, Grok's: raised off the sidebar (surface fill, a
-        // hairline, a soft drop), 9px in and 14px at the end, led by its
-        // 20px pink plus; hover deepens the fill.
-        // In the rail, only its plus on the sidebar's plane, in a 36px square.
         raised:
           "gap-1.5 bg-popover ps-2.25 pe-3.5 shadow-raised-row group-data-collapsed/sidebar:h-9 group-data-collapsed/sidebar:bg-transparent group-data-collapsed/sidebar:ps-1.5 group-data-collapsed/sidebar:shadow-none hover:bg-sidebar-accent active:bg-sidebar-accent [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-collapsed/sidebar:[&>span]:opacity-0 group-data-instant/sidebar:[&>span]:transition-none motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
-        // A page under New Chat (Library), Grok's: its 20px icon and name
-        // on the sidebar's plane, the icon where New Chat's plus is; the
-        // page while open (the link's aria-current) keeps the chat rows'
-        // wash. In the rail, only its icon, in a 36px square.
         nav: "gap-1.5 ps-2.25 pe-3.5 group-data-collapsed/sidebar:h-9 group-data-collapsed/sidebar:ps-1.5 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-collapsed/sidebar:[&>span]:opacity-0 group-data-instant/sidebar:[&>span]:transition-none motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
-        // The account, Grok's: a 26px avatar (12px initials) and the name,
-        // medium in full ink, 8px in, in a muted row; hover and open fill the row at once
-        // with the chat rows' wash, and the avatar dims to 75%. In the rail, the avatar alone in a
-        // 36px circle.
         account:
           "gap-2 rounded-item px-2 text-base font-medium text-muted-foreground group-data-collapsed/sidebar:size-9 group-data-collapsed/sidebar:gap-0 group-data-collapsed/sidebar:rounded-full group-data-collapsed/sidebar:p-1.25 hover:bg-sidebar-accent hover:text-foreground active:bg-sidebar-accent active:text-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-foreground [&>[data-slot=avatar]]:size-6.5 [&>[data-slot=avatar]]:transition-opacity [&>[data-slot=avatar]]:duration-fast [&>[data-slot=avatar]]:ease-standard hover:[&>[data-slot=avatar]]:opacity-75 [&>[data-slot=avatar]_*]:text-xs [&>span:last-child]:truncate [&>span:last-child]:text-foreground group-data-collapsed/sidebar:[&>span:last-child]:hidden",
-        // A chat: its title only, 12px in and 8px at the end (36px while
-        // its … shows), fading out at the end instead of an ellipsis. The
-        // open chat (the link's aria-current) keeps the hover's wash and
-        // full ink; a row whose menu is open keeps its … showing, and the
-        // …'s own square marks it.
         chat: "ps-3 pe-2 group-focus-within/item:pe-9 group-hover/item:pe-9 group-has-data-open/item:pe-9 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground pointer-coarse:pe-9 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:mask-row-fade",
-        // Show more: a chat row's place and inset, in muted ink.
         more: "ps-3 pe-2 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent",
       },
     },
@@ -444,7 +363,6 @@ const sidebarRowVariants = cva(
   }
 )
 
-/** A row: pass the link as `render`. */
 function SidebarRow({
   variant,
   className,

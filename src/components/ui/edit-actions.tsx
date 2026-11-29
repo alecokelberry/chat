@@ -1,7 +1,4 @@
-// EditActions: ✕ and ✓ at the end of a field being edited (a chat's
-// rename), the archived Chat's: ghost 24px buttons 2px apart, each named
-// in a tooltip. Pressing one keeps focus in the field (its mousedown is
-// cancelled), so the field's blur doesn't end the edit first.
+// EditActions: ✕ and ✓ at the end of a field being edited. Pressing one cancels mousedown to keep focus in the field, so its blur doesn't end the edit first.
 import { CheckIcon, XIcon } from "lucide-react"
 import type * as React from "react"
 

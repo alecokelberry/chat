@@ -1,9 +1,5 @@
-// The chat list in D1, through Drizzle: each chat's id, title, pin and last
-// activity, per user. The table here is the schema: `pnpm db:generate`
-// (drizzle-kit, drizzle.config.ts) writes its migrations into migrations/. The
-// chat's agent writes it (src/lib/chat/agent.ts): a send adds the chat or
-// moves it up, and the first reply gives it a title. The sidebar reads it,
-// and its menu renames, pins and deletes (src/lib/chat/list.ts).
+// The chat list in D1 through Drizzle, per user. The table here is the schema: `pnpm db:generate` writes
+// its migrations into migrations/.
 import { and, desc, eq, isNull } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import {
@@ -16,17 +12,13 @@ import {
 
 import { toCustomize, type Customize } from "@/lib/ai/style"
 
-/** Better Auth's user table (migrations/0001_auth.sql makes it), named here
- *  so a chat can reference its owner and a reply can read the owner's
- *  Customize choices. Not exported, so drizzle-kit leaves it alone. */
+// Better Auth's user table (migrations/0001_auth.sql); not exported, so drizzle-kit leaves it alone.
 const user = sqliteTable("user", {
   id: text().primaryKey(),
   responseStyle: text().notNull(),
   customInstructions: text().notNull(),
 })
 
-/** The browser makes a chat's id, so it's unique only per user: the key is
- *  both. Times are milliseconds since 1970. */
 export const chat = sqliteTable(
   "chat",
   {
@@ -34,15 +26,8 @@ export const chat = sqliteTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     id: text().notNull(),
-    /** Null until the first reply names it. Lightning names only a chat
-     *  without one, so a title, once set, is kept. */
     title: text(),
-    /** Listed under Pinned, above the day groups. */
     pinned: integer({ mode: "boolean" }).notNull().default(false),
-    /** Whether Search's index holds all its words
-     *  (src/lib/chat/message-index.ts). False for chats from before the
-     *  index, and for the tour each time it's put back, until their agent
-     *  indexes them whole. */
     indexed: integer({ mode: "boolean" }).notNull().default(false),
     createdAt: integer().notNull(),
     updatedAt: integer().notNull(),
@@ -53,7 +38,6 @@ export const chat = sqliteTable(
   ]
 )
 
-/** A row in the sidebar. */
 export type ChatSummary = {
   id: string
   title: string | null
@@ -62,15 +46,12 @@ export type ChatSummary = {
   createdAt: number
 }
 
-/** Whose chat, and which: the chat's agent knows both from its name. */
 export type ChatOwner = { userId: string; id: string }
 
 const db = (d1: D1Database) => drizzle(d1)
 const isChat = ({ userId, id }: ChatOwner) =>
   and(eq(chat.userId, userId), eq(chat.id, id))
 
-/** The user's response style and Custom's words (src/lib/ai/style.ts),
- *  or Default's when the row is gone. */
 export async function getCustomize(
   d1: D1Database,
   userId: string
@@ -82,8 +63,6 @@ export async function getCustomize(
   return row === undefined ? { style: "default", custom: "" } : toCustomize(row)
 }
 
-/** Adds the chat, or moves it to the top: it just got a message.
- *  Whether Search's index already holds all its words. */
 export async function touchChat(
   d1: D1Database,
   { userId, id }: ChatOwner
@@ -100,9 +79,6 @@ export async function touchChat(
   return row?.indexed ?? false
 }
 
-/** Adds the chat with `title`, pinned, at the top, or puts an existing one
- *  back that way: the feature tour's row (src/lib/chat/tour.ts), which
- *  pressing Feature tour again refreshes rather than repeats. */
 export async function putPinnedChat(
   d1: D1Database,
   { userId, id }: ChatOwner,
@@ -118,7 +94,6 @@ export async function putPinnedChat(
     })
 }
 
-/** Whether the chat still waits for its title. */
 export async function isUntitled(
   d1: D1Database,
   owner: ChatOwner
@@ -131,8 +106,6 @@ export async function isUntitled(
   return row !== undefined && row.title === null
 }
 
-/** Whether the chat has a row in the list: false once it's deleted, until
- *  a send or the tour adds it back. */
 export async function hasChat(
   d1: D1Database,
   owner: ChatOwner
@@ -145,8 +118,6 @@ export async function hasChat(
   return row !== undefined
 }
 
-/** Titles the chat, unless it already has a title (a rename's, or an
- *  earlier try's): the check and the write are one statement. */
 export async function setFirstTitle(
   d1: D1Database,
   owner: ChatOwner,
@@ -158,9 +129,6 @@ export async function setFirstTitle(
     .where(and(isChat(owner), isNull(chat.title)))
 }
 
-/** Renames, pins or unpins the chat. A renamed chat keeps its title:
- *  Lightning names only a chat without one. Whether the user has the
- *  chat. */
 export async function updateChat(
   d1: D1Database,
   owner: ChatOwner,
@@ -174,8 +142,6 @@ export async function updateChat(
   return rows.length > 0
 }
 
-/** Takes the chat off the user's list for good. Whether the user had
- *  the chat. */
 export async function deleteChatRow(
   d1: D1Database,
   owner: ChatOwner
@@ -187,8 +153,6 @@ export async function deleteChatRow(
   return rows.length > 0
 }
 
-/** Up to `limit` of the user's chats whose words Search's index doesn't
- *  hold yet, the latest first. */
 export async function unindexedChats(
   d1: D1Database,
   userId: string,
@@ -202,8 +166,6 @@ export async function unindexedChats(
     .limit(limit)
 }
 
-/** The user's chats, pinned ones first, then latest activity first, so
- *  the drawer's first screen of rows starts with the pins. */
 export async function listChats(
   d1: D1Database,
   userId: string

@@ -1,9 +1,4 @@
-// Settings' dialog: what the signed-in shell renders, and the controller
-// that opens it (the account menu's Settings) at
-// the section its payload names. The window inside
-// (src/components/chat/settings.tsx) is its own chunk, so it stays out of
-// a page's first load: it loads once the browser is idle, or on the spot
-// if Settings opens first.
+// Settings' dialog and the controller that opens it at a section; the window (settings.tsx) is its own chunk, loaded when idle or on open.
 import { lazy, Suspense, useEffect } from "react"
 
 import type { Account } from "@/components/chat/account-menu"
@@ -17,8 +12,6 @@ import type { Customize } from "@/lib/ai/style"
 import { whenIdle } from "@/lib/idle"
 import { isSectionId, type SectionId } from "@/lib/settings/sections"
 
-/** What opens Settings, at the section its payload names: one per
- *  signed-in shell. */
 export const createSettingsController = () =>
   createDialogController<SectionId>()
 
@@ -36,7 +29,6 @@ export function SettingsDialog({
 }: {
   controller: SettingsController
   account: Account
-  /** The response style as last saved. */
   customize: Customize
 }) {
   useEffect(() => whenIdle(() => void load()), [])
@@ -44,7 +36,6 @@ export function SettingsDialog({
     <Dialog controller={controller}>
       <DialogContent wide>
         {(state) => (
-          // While it loads, the dialog is named and empty.
           <Suspense
             fallback={<DialogTitle className="sr-only">Settings</DialogTitle>}
           >

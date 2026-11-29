@@ -1,13 +1,4 @@
-// File input: ui-sdk's file input (the system picker, paste, drops, the
-// accept and size checks, a list with one Tab stop where Delete removes
-// the focused file, and announcements) with the composer's look. Its list
-// is a row of 56px tiles with 12px corners, 8px apart (a document's is a
-// wider FileChip), that scrolls sideways, fading at its ends, when it runs
-// out of room (its width never widens the composer); a tile's ✕ is a 20px
-// circle on its top corner (a 40px touch area on touch screens), in the
-// popover fill.
-// The page-wide drop zone is a dimmed overlay that shows only while files
-// are dragged over the window, saying what a drop does.
+// File input: ui-sdk's file input with the composer's look, plus a page-wide drop zone that shows an overlay only while files are dragged over the window.
 import type * as React from "react"
 import {
   createFileInputController,
@@ -20,8 +11,6 @@ import {
 
 import { cn } from "@/lib/utils"
 
-/** Takes files dropped anywhere on the page, shown as an overlay while
- *  they're dragged over it. */
 function FileInputDropOverlay({
   className,
   ...props
@@ -38,9 +27,6 @@ function FileInputDropOverlay({
   )
 }
 
-/** `align="end"` puts the tiles at the end, as a sent question's are;
- *  the first tile's auto margin gives way once they overflow, so all of
- *  them still scroll into view. */
 function FileInputList({
   className,
   align = "start",
