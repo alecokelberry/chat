@@ -28,6 +28,7 @@ import { useRouter } from "@tanstack/react-router"
 
 import { toast } from "@/components/ui/toast"
 import { deleteChat, pinChat, renameChat } from "@/lib/chat/list"
+import { forget } from "@/lib/chat/messages-cache"
 import type { ChatSummary } from "@/lib/chat/store"
 
 /** What the menu's actions need of a chat. */
@@ -204,6 +205,7 @@ export function ChatListProvider({
             return next
           })
         hide(true)
+        forget(id)
         if (router.state.location.pathname === `/c/${id}`)
           void router.navigate({ to: "/" }).then(focusNewPage)
         let undone = false

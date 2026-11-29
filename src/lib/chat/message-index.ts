@@ -1,5 +1,11 @@
-// The words of every chat's messages, for Search (src/components/chat/
-// search-chats.tsx): a D1 table of each message's text, and over it an
+// The chat index: what a chat's messages put in D1 for Search (src/components/
+// chat/search-chats.tsx) and the Library (src/routes/_app/library.tsx), kept in
+// step with them in one place. A chat's agent calls syncChatIndex with the
+// chat's messages and whether to index it whole; Search calls searchMessages
+// with what was typed. The statements, the JSON chunking and the choice of
+// what changed are inside, so no caller can feed it the wrong slice.
+//
+// Search's half is a D1 table of each message's text, and over it an
 // FTS5 full-text index that SQLite keeps in step through triggers
 // (migrations/…_message_fts.sql), so the tokenising and the ranking run in
 // D1, never in the Worker's 10 ms. A chat's agent writes it after every
@@ -8,12 +14,11 @@
 // an edited question's old text and the replies an edit or Retry replaced
 // stop matching. A question's attachments count by their file names. A
 // chat whose words were never all indexed (one from before the index, or
-// the tour, put back whole) is indexed whole instead:
+// the tour, put back whole, or one whose index write failed, which marks it
+// unindexed) is indexed whole instead:
 // on its next reply, or sooner, when Search opens and asks the agents of a
 // few such chats to (indexOlderChats, src/lib/chat/list.ts). Rows belong to their chat's row in the chat list, so
 // deleting a chat (or its user) deletes its text too.
-import { sql } from "drizzle-orm"
-import { drizzle } from "drizzle-orm/d1"
 import {
   foreignKey,
   integer,
@@ -24,7 +29,7 @@ import {
 import type { UIMessage } from "ai"
 
 import { attachmentOf } from "@/lib/chat/documents"
-import { attachmentStatements } from "@/lib/chat/library"
+import { attachmentsOf } from "@/lib/chat/library"
 import { MATCH_END, MATCH_START } from "@/lib/chat/match-marks"
 import { chat, type ChatOwner } from "@/lib/chat/store"
 
@@ -88,15 +93,13 @@ export function wordsOf(message: UIMessage) {
     .trim()
 }
 
-const db = (d1: D1Database) => drizzle(d1)
-
 /** The most JSON one statement carries: D1 refuses a bound value or row of
  *  about 2 MB, so a chat of many long messages is written in several. */
 const JSON_MAX = 200_000
 
 /** `rows` as JSON lists of at most `max` characters each (a row longer than
  *  that alone, none holds more than TEXT_MAX of text plus its escapes). */
-export function jsonChunks<Row>(rows: readonly Row[], max = JSON_MAX) {
+function jsonChunks<Row>(rows: readonly Row[], max = JSON_MAX) {
   const chunks: string[] = []
   let current: string[] = []
   let size = 2
@@ -114,20 +117,95 @@ export function jsonChunks<Row>(rows: readonly Row[], max = JSON_MAX) {
   return chunks
 }
 
-/** Brings the chat's text in the index, and its files in the Library's
- *  (src/lib/chat/library.ts), up to `messages`, the whole chat:
- *  drops what it no longer holds, then writes `changed` (the turn's
- *  question and reply, or every message), and with `whole` marks the chat
- *  indexed (src/lib/chat/store.ts). A few statements, the message list sent as
- *  JSON, in pieces when a chat's text is long. If the chat's row is gone
- *  (deleted mid-reply), the write fails and nothing changes. */
-export async function indexMessages(
-  d1: D1Database,
+/** A statement for D1: its SQL and what to bind. */
+type Statement = { sql: string; params: unknown[] }
+
+/** The statements that bring the chat's Library rows up to `messages`, the
+ *  whole chat, run in syncChatIndex's batch: drop the rows of messages it no
+ *  longer holds and of every `turn` message (the last question onward),
+ *  and of `changed` messages' parts that are gone or now hold another file
+ *  (another name, kind or size), then add `changed`'s attachments. Any
+ *  other attachment keeps its row (and its seq). A
+ *  row is a few names and numbers, so one statement holds them all, well
+ *  under D1's 2 MB for a bound value. */
+function attachmentStatements(
   { userId, id }: ChatOwner,
   messages: readonly UIMessage[],
   changed: readonly UIMessage[],
+  turn: readonly UIMessage[]
+): Statement[] {
+  const changedIds = new Set(changed.map((message) => message.id))
+  // From the whole chat, since a question's time is on the reply after it.
+  const rows = JSON.stringify(
+    attachmentsOf(messages).filter((row) => changedIds.has(row.messageId))
+  )
+  return [
+    {
+      sql: `delete from attachment where userId = ?1 and chatId = ?2
+        and messageId not in (select value from json_each(?3))`,
+      params: [
+        userId,
+        id,
+        JSON.stringify(messages.map((message) => message.id)),
+      ],
+    },
+    // The turn's question and what follows lose all their rows and get
+    // them back, so an edit always gives its files new addresses: one
+    // that swaps a file for another of the same name, kind and size would
+    // otherwise keep the old file's address, and the browser its year-long
+    // cached copy.
+    {
+      sql: `delete from attachment where userId = ?1 and chatId = ?2
+        and messageId in (select value from json_each(?3))`,
+      params: [userId, id, JSON.stringify(turn.map((message) => message.id))],
+    },
+    // A whole index (an older chat, or one a failed turn left unindexed)
+    // keeps the rows of the rest that still match, so their cached files
+    // stay good.
+    {
+      sql: `delete from attachment where userId = ?1 and chatId = ?2
+        and messageId in (select value from json_each(?3))
+        and not exists (select 1 from json_each(?4)
+          where value ->> 'messageId' = attachment.messageId
+          and value ->> 'part' = attachment.part
+          and value ->> 'name' = attachment.name
+          and value ->> 'kind' = attachment.kind
+          and value ->> 'size' = attachment.size)`,
+      params: [userId, id, JSON.stringify([...changedIds]), rows],
+    },
+    // `where true` tells SQLite the upsert's ON CONFLICT isn't the
+    // SELECT's. The chat's start stands in for a time the chat doesn't
+    // hold.
+    {
+      sql: `insert into attachment
+        (userId, chatId, messageId, part, name, kind, size, at)
+        select ?1, ?2, value ->> 'messageId', value ->> 'part',
+          value ->> 'name', value ->> 'kind', value ->> 'size',
+          coalesce(value ->> 'at',
+            (select createdAt from chat where userId = ?1 and id = ?2))
+        from json_each(?3) where true
+        on conflict do nothing`,
+      params: [userId, id, rows],
+    },
+  ]
+}
+
+/** Brings the chat's text in Search's index, and its files in the
+ *  Library's, up to `messages`, the whole chat: drops what it no longer
+ *  holds, then writes what changed (the last question and everything after
+ *  it, or every message when `whole`), and with `whole` marks the chat
+ *  indexed (src/lib/chat/store.ts). A few statements, the message list sent as
+ *  JSON, in pieces when a chat's text is long. If the chat's row is gone
+ *  (deleted mid-reply), the write fails and nothing changes. */
+export async function syncChatIndex(
+  d1: D1Database,
+  { userId, id }: ChatOwner,
+  messages: readonly UIMessage[],
   whole: boolean
 ) {
+  const question = messages.findLastIndex((message) => message.role === "user")
+  const turn = messages.slice(Math.max(question, 0))
+  const changed = whole ? messages : turn
   const ids = JSON.stringify(messages.map((message) => message.id))
   const rows = jsonChunks(
     changed
@@ -136,46 +214,61 @@ export async function indexMessages(
   )
   // Raw D1 statements: Drizzle's builder can't say "not in json_each",
   // nor an upsert from a SELECT. One batch, so all or none apply.
-  await d1.batch([
-    d1
-      .prepare(
-        `delete from message_text where userId = ?1 and chatId = ?2
-        and messageId not in (select value from json_each(?3))`
-      )
-      .bind(userId, id, ids),
-    // An unchanged message is left alone, so its index entry isn't
-    // rewritten. `where true` tells SQLite the upsert's ON CONFLICT isn't
-    // the SELECT's.
-    ...rows.map((json) =>
+  try {
+    await d1.batch([
       d1
         .prepare(
-          `insert into message_text (userId, chatId, messageId, text)
+          `delete from message_text where userId = ?1 and chatId = ?2
+        and messageId not in (select value from json_each(?3))`
+        )
+        .bind(userId, id, ids),
+      // An unchanged message is left alone, so its index entry isn't
+      // rewritten. `where true` tells SQLite the upsert's ON CONFLICT isn't
+      // the SELECT's.
+      ...rows.map((json) =>
+        d1
+          .prepare(
+            `insert into message_text (userId, chatId, messageId, text)
         select ?1, ?2, value ->> 'id', value ->> 'text'
         from json_each(?3) where true
         on conflict (userId, chatId, messageId) do update
         set text = excluded.text where text is not excluded.text`
-        )
-        .bind(userId, id, json)
-    ),
-    ...attachmentStatements({ userId, id }, messages, changed).map(
-      ({ sql, params }) => d1.prepare(sql).bind(...params)
-    ),
-    ...(whole
-      ? [
-          d1
-            .prepare(
-              "update chat set indexed = 1 where userId = ?1 and id = ?2"
-            )
-            .bind(userId, id),
-        ]
-      : []),
-  ])
+          )
+          .bind(userId, id, json)
+      ),
+      ...attachmentStatements({ userId, id }, messages, changed, turn).map(
+        ({ sql, params }) => d1.prepare(sql).bind(...params)
+      ),
+      ...(whole
+        ? [
+            d1
+              .prepare(
+                "update chat set indexed = 1 where userId = ?1 and id = ?2"
+              )
+              .bind(userId, id),
+          ]
+        : []),
+    ])
+  } catch (error) {
+    // The index no longer holds this turn, so the chat is unindexed: its
+    // next Search or Library open indexes it whole. If this write fails
+    // too, the turn stays missing.
+    try {
+      await d1
+        .prepare("update chat set indexed = 0 where userId = ?1 and id = ?2")
+        .bind(userId, id)
+        .run()
+    } catch (markError) {
+      console.error("Couldn't mark the chat unindexed", markError)
+    }
+    throw error
+  }
 }
 
 /** The FTS5 query for what was typed: its words, each quoted, so nothing
  *  typed is read as FTS5's syntax, the last one a prefix, since it may be
  *  half typed. Null below two letters. */
-export function matchQuery(typed: string): string | null {
+function matchQuery(typed: string): string | null {
   const words = typed.match(/[\p{L}\p{N}]+/gu) ?? []
   if (words.join("").length < 2) return null
   return words
@@ -201,12 +294,16 @@ export async function searchMessages(
   if (query === null) return []
   // Several messages of one chat can match: take the best few hundred,
   // then the first of each chat.
-  const rows = await db(d1).all<MessageMatch>(sql`
-    select message_text.chatId as id,
-      snippet(message_fts, 0, ${MATCH_START}, ${MATCH_END}, '…', 12) as snippet
+  const { results: rows } = await d1
+    .prepare(
+      `select message_text.chatId as id,
+      snippet(message_fts, 0, ?1, ?2, '…', 12) as snippet
     from message_fts join message_text on message_text.seq = message_fts.rowid
-    where message_fts match ${query} and message_text.userId = ${userId}
-    order by message_fts.rank limit 200`)
+    where message_fts match ?3 and message_text.userId = ?4
+    order by message_fts.rank limit 200`
+    )
+    .bind(MATCH_START, MATCH_END, query, userId)
+    .all<MessageMatch>()
   const best = new Map<string, MessageMatch>()
   for (const row of rows) if (!best.has(row.id)) best.set(row.id, row)
   return [...best.values()].slice(0, MATCHES_MAX)

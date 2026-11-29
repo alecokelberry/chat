@@ -49,5 +49,8 @@ Polished at every size (1440 and 390), in light and dark, by mouse, touch and ke
 | Motion that stutters, or a long list or stream                                     | `animation-performance`                    | Composite-only properties, main-thread work during motion                                              |
 | A new part whose look isn't settled                                                | `prototype`                                | Real directions behind a picker; Alec picks                                                            |
 | Sign-in, sessions or passkeys (`src/lib/auth`, Better Auth's config)               | `better-auth-security-best-practices`      | Session and cookie settings, trusted origins, rate limits, secret handling                             |
+| Any `.ts` or `.tsx` file                                                           | `typescript-best-practices`                | Types, narrowing and error handling the compiler lets through                                          |
+| A change to shared code (a helper, a schema, a migration, a changed behavior)      | `blast-radius`                             | What it breaks somewhere grep won't show, proven by running real code                                  |
+| A diff that adds comments                                                          | `no-comments`                              | Narration, banners and workaround notes; keeps the short top note AGENTS.md asks for                   |
 
 `review-animations` and `learn-taste` are Alec's to run.

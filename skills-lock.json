@@ -57,6 +57,14 @@
       "computedHash": "36e9710eaa13c61c00bec00a4902fdc6ed829e6de13127238ae57494e93c1d9d",
       "installMode": "copy"
     },
+    "blast-radius": {
+      "source": "backnotprop/pstack",
+      "commit": "942df8d2113ac7fb8197b0a648956b9e4165943a",
+      "sourceType": "github",
+      "skillPath": "skills/blast-radius/SKILL.md",
+      "computedHash": "0757c44120a174426d00dc1d5f30dcc0c69b13e39fa406038b427aad090a915e",
+      "installMode": "copy"
+    },
     "break-ui": {
       "source": "emilkowalski/skills",
       "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
@@ -101,6 +109,14 @@
       "sourceType": "github",
       "skillPath": "skills/engineering/codebase-design/SKILL.md",
       "computedHash": "d40f025dc1b0f2020663260f38f2bcb8d6ed3523afb11e5fda624b01238677e8",
+      "installMode": "copy"
+    },
+    "create-verification-skill": {
+      "source": "backnotprop/pstack",
+      "commit": "942df8d2113ac7fb8197b0a648956b9e4165943a",
+      "sourceType": "github",
+      "skillPath": "skills/create-verification-skill/SKILL.md",
+      "computedHash": "8922d9f88a8376171d1c267f9a5e39e8e02e645f73db2a47d634d1502e53807b",
       "installMode": "copy"
     },
     "diagnosing-bugs": {
@@ -222,12 +238,28 @@
       "computedHash": "edaec540d02abdad48727b7d769574d0ee42e79304826c899a7aba90ef0197c1",
       "installMode": "copy"
     },
+    "maintain-verification-skill": {
+      "source": "backnotprop/pstack",
+      "commit": "942df8d2113ac7fb8197b0a648956b9e4165943a",
+      "sourceType": "github",
+      "skillPath": "skills/maintain-verification-skill/SKILL.md",
+      "computedHash": "da23f8f80fb3730279fcc332fd9c30327f28889ee7bc71391b9dcaccf77f04bd",
+      "installMode": "copy"
+    },
     "mobile-native": {
       "source": "emilkowalski/skills",
       "commit": "64eb3deb9a5fbfa041faf783e0bc3fd635872e9c",
       "sourceType": "github",
       "skillPath": "skills/mobile-native/SKILL.md",
       "computedHash": "2f55a258f185314d585cb6a3514a66c15e9cfc8cd45c936284c4fb7374603d7e",
+      "installMode": "copy"
+    },
+    "no-comments": {
+      "source": "backnotprop/pstack",
+      "commit": "942df8d2113ac7fb8197b0a648956b9e4165943a",
+      "sourceType": "github",
+      "skillPath": "skills/no-comments/SKILL.md",
+      "computedHash": "db76bb1fb48014940b1f21d042077e85e0b317427e8184306b224414bd258c98",
       "installMode": "copy"
     },
     "pr": {
@@ -328,6 +360,14 @@
       "sourceType": "github",
       "skillPath": "skills/engineering/to-tickets/SKILL.md",
       "computedHash": "17496514c92954f68eacdf2b1221e2ddb39fa231b83f03c70bc7d4422f704b2d",
+      "installMode": "copy"
+    },
+    "typescript-best-practices": {
+      "source": "backnotprop/pstack",
+      "commit": "942df8d2113ac7fb8197b0a648956b9e4165943a",
+      "sourceType": "github",
+      "skillPath": "skills/typescript-best-practices/SKILL.md",
+      "computedHash": "564c9de7156671d091801311af1bff19dabdcac091d1b159a1a82b8f2f5712d6",
       "installMode": "copy"
     },
     "vercel-react-best-practices": {
