@@ -144,15 +144,15 @@ test.describe("on a phone", () => {
     // iOS doesn't shrink the page for its keyboard: it pans the part on
     // screen down to show the field, which would carry the header off the
     // top. Chromium can't pan, so this sets what ui-sdk's bindViewport
-    // measures on an iPhone: 359px left above the keyboard, panned 300px.
+    // measures on an iPhone (lib/keyboard-fit.ts has the rules): 359px left above the keyboard, panned 300px.
     const top = 300
     const height = 359
     await page.evaluate(
       ([top, height]) => {
         const root = document.documentElement
-        root.dataset.keyboard = ""
-        root.style.setProperty("--visual-viewport-top", `${top}px`)
-        root.style.setProperty("--visual-viewport-height", `${height}px`)
+        root.dataset.keyboardFit = ""
+        root.style.setProperty("--keyboard-fit-top", `${top}px`)
+        root.style.setProperty("--keyboard-fit-height", `${height}px`)
       },
       [top, height]
     )

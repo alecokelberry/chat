@@ -364,9 +364,9 @@
 
 /* iOS pans the page instead of shrinking it for its keyboard; follow ui-sdk's visual viewport so the header stays put. */
 @utility keyboard-fit {
-  :root[data-keyboard] & {
-    height: var(--visual-viewport-height);
-    translate: 0 var(--visual-viewport-top);
+  :root[data-keyboard-fit] & {
+    height: var(--keyboard-fit-height);
+    translate: 0 var(--keyboard-fit-top);
   }
 }
 
