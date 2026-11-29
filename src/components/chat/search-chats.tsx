@@ -13,7 +13,6 @@ import {
 } from "react"
 import type { UIMessage } from "ai"
 import {
-  CompassIcon,
   EllipsisIcon,
   LibraryIcon,
   LogOutIcon,
@@ -73,7 +72,6 @@ import { ThemeIcon } from "@/components/ui/theme-icon"
 import { toast } from "@/components/ui/toast"
 import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
 import { findInMessages, indexOlderChats, QUERY_MAX } from "@/lib/chat/list"
-import { useOpenTour } from "@/lib/chat/use-open-tour"
 import { sortChats } from "@/lib/chat/groups"
 import { marksOf } from "@/lib/chat/match-marks"
 import { chatIntent } from "@/lib/chat/messages-cache"
@@ -125,11 +123,6 @@ const ACTIONS: readonly {
     value: "action:settings",
     label: "Open settings",
     icon: SettingsIcon,
-  },
-  {
-    value: "action:tour",
-    label: "Feature tour",
-    icon: CompassIcon,
   },
   {
     value: "action:sidebar",
@@ -339,7 +332,6 @@ function SearchChats({
   const [renaming, setRenaming] = useState<string | null>(null)
   const renamed = chats.find((chat) => chat.id === renaming)
   const phone = usePhone()
-  const openTour = useOpenTour(onPick)
   const toggleTheme = useToggleTheme()
   const signOut = useSignOut()
   const actionItems = useMemo<CommandDataItem[]>(
@@ -359,8 +351,6 @@ function SearchChats({
         return tools.toggleSidebar()
       case "action:sign-out":
         return void signOut().catch(() => toast.error("Couldn't sign out"))
-      case "action:tour":
-        return void openTour()
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)

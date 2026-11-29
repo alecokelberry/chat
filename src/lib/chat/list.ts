@@ -17,12 +17,10 @@ import { searchMessages } from "@/lib/chat/message-index"
 import {
   deleteChatRow,
   listChats,
-  putPinnedChat,
   unindexedChats,
   updateChat,
   type ChatOwner,
 } from "@/lib/chat/store"
-import { TOUR_ID, TOUR_MESSAGES, TOUR_TITLE } from "@/lib/chat/tour"
 import { usageByModel } from "@/lib/chat/usage"
 import { splitUsage } from "@/lib/settings/usage-split"
 
@@ -141,10 +139,3 @@ export const indexOlderChats = createServerFn({ method: "POST" }).handler(
     return results.filter((result) => result.status === "fulfilled").length
   }
 )
-
-export const addTour = createServerFn({ method: "POST" }).handler(async () => {
-  const owner = await ownChat(TOUR_ID)
-  await putPinnedChat(env.DB, owner, TOUR_TITLE)
-  await (await agentOf(owner)).replaceMessages(TOUR_MESSAGES)
-  return TOUR_ID
-})

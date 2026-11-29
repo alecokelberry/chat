@@ -340,10 +340,3 @@ export const savedMessages = (page: Page, id: string) =>
     const messages: unknown[] = await response.json()
     return messages.length
   }, id)
-
-export const wipePending = (page: Page, id: string) =>
-  page.evaluate(async (id) => {
-    const response = await fetch(`/api/chats/${id}/wipe-pending`)
-    const pending: boolean = await response.json()
-    return pending
-  }, id)
