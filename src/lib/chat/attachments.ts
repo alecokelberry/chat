@@ -158,13 +158,6 @@ async function imagePart(file: File): Promise<FileUIPart> {
   }
 }
 
-/** Whether a part is an image a question carries: inline, as a data
- *  URL. The server passes on only these, so it never fetches a link. */
-export const isImagePart = (
-  part: UIMessage["parts"][number]
-): part is FileUIPart =>
-  part.type === "file" && part.url.startsWith("data:image/")
-
 /** A question's parts: its attachments, then its words, if any. */
 export const questionParts = (
   text: string,
@@ -173,10 +166,6 @@ export const questionParts = (
   ...attachments,
   ...(text === "" ? [] : [{ type: "text" as const, text }]),
 ]
-
-/** A message's images, in the order they were attached. */
-export const imagesOf = (message: UIMessage): FileUIPart[] =>
-  message.parts.filter(isImagePart)
 
 // A new chat's first question leaves the new-chat page with its
 // attachments here, for the chat's page to send

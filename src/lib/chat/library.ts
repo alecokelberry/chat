@@ -6,7 +6,7 @@
 // (name, kind, size, when it was sent) and where the file is, and the page
 // shows an image by asking that chat's agent for it (fileUrl). A chat's
 // agent writes its rows in the same batch as Search's index
-// (indexMessages, src/lib/chat/message-index.ts), so one path keeps both
+// (syncChatIndex, src/lib/chat/message-index.ts), so one path keeps both
 // up to date and indexes an older chat whole. Rows belong to their chat's
 // row in the chat list, so deleting a chat (or its user) deletes them too.
 import { and, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm"
@@ -21,7 +21,7 @@ import {
 } from "drizzle-orm/sqlite-core"
 import type { UIMessage } from "ai"
 
-import { isDocument } from "@/lib/chat/documents"
+import { attachmentOf, documentKind } from "@/lib/chat/documents"
 import {
   ATTACHMENT_KINDS,
   LIBRARY_PAGE,
@@ -31,7 +31,7 @@ import {
   type LibraryTab,
 } from "@/lib/chat/library-items"
 import { field } from "@/lib/field"
-import { chat, type ChatOwner } from "@/lib/chat/store"
+import { chat } from "@/lib/chat/store"
 
 /** One attachment. `seq` is its own integer key, never reused
  *  (AUTOINCREMENT), so a row's address (fileUrl) changes whenever its file
@@ -81,27 +81,26 @@ export type AttachmentRow = {
 /** The longest file name a row keeps: a name comes from the browser. */
 const NAME_MAX = 255
 
-/** The bytes a base64 data URL holds, near enough for a size. */
-const dataBytes = (url: string) =>
-  Math.floor(((url.length - url.indexOf(",") - 1) * 3) / 4)
+/** The bytes base64 data holds, near enough for a size. */
+const dataBytes = (data: string) => Math.floor((data.length * 3) / 4)
 
 /** A question part's row, or null for a part that isn't an attachment. */
 function rowOf(
   part: UIMessage["parts"][number]
 ): Pick<AttachmentRow, "name" | "kind" | "size"> | null {
-  if (part.type === "file" && part.mediaType.startsWith("image/"))
+  const attachment = attachmentOf(part)
+  if (attachment === null) return null
+  if (attachment.kind === "image")
     return {
-      name: (part.filename ?? "Image").slice(0, NAME_MAX),
+      name: attachment.name.slice(0, NAME_MAX),
       kind: "image",
-      size: dataBytes(part.url),
+      size: dataBytes(attachment.data),
     }
-  if (isDocument(part))
-    return {
-      name: part.data.name.slice(0, NAME_MAX),
-      kind: part.data.mediaType === "application/pdf" ? "pdf" : "text",
-      size: part.data.text.length,
-    }
-  return null
+  return {
+    name: attachment.name.slice(0, NAME_MAX),
+    kind: documentKind(attachment),
+    size: attachment.text.length,
+  }
 }
 
 /** When the send of the question at `index` reached the server: its
@@ -132,64 +131,6 @@ export function attachmentsOf(messages: readonly UIMessage[]): AttachmentRow[] {
         })
       : []
   )
-}
-
-/** A statement for D1: its SQL and what to bind. */
-export type Statement = { sql: string; params: unknown[] }
-
-/** The statements that bring the chat's rows up to `messages`, the whole
- *  chat, run in indexMessages' batch: drop the rows of messages it no
- *  longer holds, and of `changed` messages' parts that are gone or now
- *  hold another file (another name, kind or size), then add `changed`'s
- *  attachments. An unchanged attachment keeps its row (and its seq). A
- *  row is a few names and numbers, so one statement holds them all, well
- *  under D1's 2 MB for a bound value. */
-export function attachmentStatements(
-  { userId, id }: ChatOwner,
-  messages: readonly UIMessage[],
-  changed: readonly UIMessage[]
-): Statement[] {
-  const changedIds = new Set(changed.map((message) => message.id))
-  // From the whole chat, since a question's time is on the reply after it.
-  const rows = JSON.stringify(
-    attachmentsOf(messages).filter((row) => changedIds.has(row.messageId))
-  )
-  return [
-    {
-      sql: `delete from attachment where userId = ?1 and chatId = ?2
-        and messageId not in (select value from json_each(?3))`,
-      params: [
-        userId,
-        id,
-        JSON.stringify(messages.map((message) => message.id)),
-      ],
-    },
-    {
-      sql: `delete from attachment where userId = ?1 and chatId = ?2
-        and messageId in (select value from json_each(?3))
-        and not exists (select 1 from json_each(?4)
-          where value ->> 'messageId' = attachment.messageId
-          and value ->> 'part' = attachment.part
-          and value ->> 'name' = attachment.name
-          and value ->> 'kind' = attachment.kind
-          and value ->> 'size' = attachment.size)`,
-      params: [userId, id, JSON.stringify([...changedIds]), rows],
-    },
-    // `where true` tells SQLite the upsert's ON CONFLICT isn't the
-    // SELECT's. The chat's start stands in for a time the chat doesn't
-    // hold.
-    {
-      sql: `insert into attachment
-        (userId, chatId, messageId, part, name, kind, size, at)
-        select ?1, ?2, value ->> 'messageId', value ->> 'part',
-          value ->> 'name', value ->> 'kind', value ->> 'size',
-          coalesce(value ->> 'at',
-            (select createdAt from chat where userId = ?1 and id = ?2))
-        from json_each(?3) where true
-        on conflict do nothing`,
-      params: [userId, id, rows],
-    },
-  ]
 }
 
 /** A to Z as a to z, and nothing else, as SQLite's lower() does. */

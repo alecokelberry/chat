@@ -1,6 +1,3 @@
-import { readdirSync, readFileSync } from "node:fs"
-import { DatabaseSync, type SQLInputValue } from "node:sqlite"
-
 import { fc, it } from "@fast-check/vitest"
 import type { UIMessage } from "ai"
 import { drizzle } from "drizzle-orm/sqlite-proxy"
@@ -8,7 +5,6 @@ import { beforeEach, expect, test } from "vitest"
 
 import {
   attachmentsOf,
-  attachmentStatements,
   listAttachments,
   type AttachmentRow,
 } from "@/lib/chat/library"
@@ -18,43 +14,34 @@ import {
   stepAround,
   type LibraryQuery,
 } from "@/lib/chat/library-items"
+import { syncChatIndex } from "@/lib/chat/message-index"
+import { testD1 } from "@/lib/chat/test-d1"
 
 // The Library's rows against a real SQLite: D1 is SQLite, so the app's own
-// migrations run in Node's built-in SQLite, and its statements run there
-// as they would in D1.
-let db: DatabaseSync
+// migrations run in Node's built-in SQLite (src/lib/chat/test-d1.ts). Rows
+// are written through the chat index's sync, as a chat's agent writes them,
+// and listed through the real query.
+let sqlite: ReturnType<typeof testD1>["sqlite"]
+let d1: D1Database
+let isInput: ReturnType<typeof testD1>["isInput"]
 
 beforeEach(() => {
-  db = new DatabaseSync(":memory:")
-  for (const file of readdirSync("migrations")
-    .filter((name) => name.endsWith(".sql"))
-    .toSorted())
-    db.exec(readFileSync(`migrations/${file}`, "utf8"))
-  db.exec(
+  ;({ sqlite, d1, isInput } = testD1())
+  sqlite.exec(
     "insert into user (id, name, email, emailVerified, createdAt, updatedAt) values ('u', 'U', 'u@x', 0, 0, 0)"
   )
-  db.exec(
+  sqlite.exec(
     "insert into chat (userId, id, createdAt, updatedAt) values ('u', 'c', 1000, 1000)"
   )
 })
 
-const isInput = (value: unknown): value is SQLInputValue =>
-  typeof value === "string" || typeof value === "number"
-
-/** Brings the chat's rows up to `messages`, `changed` being the ones whose
- *  attachments are written, as indexMessages does. */
-function index(messages: UIMessage[], changed = messages) {
-  const statements = attachmentStatements(
-    { userId: "u", id: "c" },
-    messages,
-    changed
-  )
-  for (const { sql, params } of statements)
-    db.prepare(sql).run(...params.filter(isInput))
-}
+/** Brings the chat's rows up to `messages`, as a chat's agent does after a
+ *  turn (`whole` false: the last question onward) or in full. */
+const index = (messages: UIMessage[], whole = true) =>
+  syncChatIndex(d1, { userId: "u", id: "c" }, messages, whole)
 
 const rows = () =>
-  db
+  sqlite
     .prepare(
       "select seq, messageId, part, name, kind, size, at from attachment order by seq"
     )
@@ -87,8 +74,8 @@ const reply = (id: string, started?: number): UIMessage => ({
   parts: [{ type: "text", text: "Sure" }],
 })
 
-test("a question's images and documents become rows, timed by its reply", () => {
-  index([
+test("a question's images and documents become rows, timed by its reply", async () => {
+  await index([
     question("q1", [
       { type: "text", text: "Look" },
       image("trail.jpg"),
@@ -104,40 +91,46 @@ test("a question's images and documents become rows, timed by its reply", () => 
   ])
 })
 
-test("a question with no reply time takes the chat's start", () => {
-  index([question("q1", [image("a.jpg")])])
+test("a question with no reply time takes the chat's start", async () => {
+  await index([question("q1", [image("a.jpg")])])
   expect(rows()).toMatchObject([{ at: 1000 }])
 })
 
-test("indexing again keeps an unchanged file's row", () => {
+test("indexing again keeps an unchanged file's row", async () => {
   const chat = [question("q1", [image("a.jpg")]), reply("r1", 5000)]
-  index(chat)
+  await index(chat)
   const before = rows()
-  index(chat)
+  await index(chat)
   expect(rows()).toEqual(before)
 })
 
-test("an edit that swaps a file replaces its row; a removed one goes", () => {
-  index([question("q1", [image("a.jpg"), image("b.jpg")]), reply("r1", 5000)])
+test("an edit that swaps a file replaces its row; a removed one goes", async () => {
+  await index([
+    question("q1", [image("a.jpg"), image("b.jpg")]),
+    reply("r1", 5000),
+  ])
   const [first] = rows()
   const edited = question("q1", [image("a.jpg", "BBBBBBBB")])
-  index([edited, reply("r2", 6000)], [edited])
+  await index([edited, reply("r2", 6000)], false)
   const after = rows()
   expect(after).toHaveLength(1)
   expect(after[0]).toMatchObject({ name: "a.jpg", size: 6 })
   expect(after[0]?.seq).not.toBe(first?.seq)
 })
 
-test("a message the chat no longer holds loses its rows", () => {
-  index([question("q1", [image("a.jpg")]), question("q2", [image("b.jpg")])])
-  index([question("q2", [image("b.jpg")])], [])
+test("a message the chat no longer holds loses its rows", async () => {
+  await index([
+    question("q1", [image("a.jpg")]),
+    question("q2", [image("b.jpg")]),
+  ])
+  await index([question("q2", [image("b.jpg")])])
   expect(rows()).toMatchObject([{ messageId: "q2" }])
 })
 
-test("deleting the chat deletes its rows", () => {
-  db.exec("pragma foreign_keys = on")
-  index([question("q1", [image("a.jpg")])])
-  db.exec("delete from chat where id = 'c'")
+test("deleting the chat deletes its rows", async () => {
+  sqlite.exec("pragma foreign_keys = on")
+  await index([question("q1", [image("a.jpg")])])
+  sqlite.exec("delete from chat where id = 'c'")
   expect(rows()).toEqual([])
 })
 
@@ -180,7 +173,7 @@ it.prop([
 
 /** The Library's query, through Drizzle over the same SQLite. */
 const proxy = drizzle(async (sql, params, method) => {
-  const statement = db.prepare(sql)
+  const statement = sqlite.prepare(sql)
   const values = params.filter(isInput)
   if (method === "run") {
     statement.run(...values)
@@ -200,8 +193,8 @@ const list = (query: Partial<LibraryQuery> = {}) =>
   })
 
 /** `count` questions, each with an image then a PDF, a second apart. */
-function fill(count: number) {
-  index(
+async function fill(count: number) {
+  await index(
     Array.from({ length: count }, (_, at) => [
       question(`q${at}`, [image(`Photo${at}.jpg`), doc(`Plan-${at}.pdf`)]),
       reply(`r${at}`, 10_000 + at * 1000),
@@ -210,7 +203,7 @@ function fill(count: number) {
 }
 
 test("the Library lists newest first, by tab, by part of a name in any case", async () => {
-  fill(3)
+  await fill(3)
   expect((await list()).map((item) => item.name)).toEqual([
     "Plan-2.pdf",
     "Photo2.jpg",
@@ -237,7 +230,7 @@ test("the Library lists newest first, by tab, by part of a name in any case", as
 })
 
 test("Files holds PDFs and text files; a name folds A to Z as SQLite does", async () => {
-  index([
+  await index([
     question("q1", [doc("PackingList.md", "text/markdown"), doc("École.pdf")]),
     reply("r1", 5000),
   ])
@@ -257,7 +250,7 @@ test("Files holds PDFs and text files; a name folds A to Z as SQLite does", asyn
 })
 
 test("pages follow on from the last item, in either order, with none twice", async () => {
-  fill(LIBRARY_PAGE)
+  await fill(LIBRARY_PAGE)
   for (const order of ["newest", "oldest"] as const) {
     const seen: number[] = []
     let page = await list({ order })
@@ -274,7 +267,7 @@ test("pages follow on from the last item, in either order, with none twice", asy
   }
 })
 
-test("next and previous go round at the ends", () => {
+test("next and previous go round at the ends", async () => {
   expect(stepAround(4, 1, 5)).toBe(0)
   expect(stepAround(0, -1, 5)).toBe(4)
   expect(stepAround(2, 1, 5)).toBe(3)
@@ -301,7 +294,7 @@ it.prop([
   }
 )
 
-test("a PDF saves as the text the chat kept", () => {
+test("a PDF saves as the text the chat kept", async () => {
   expect(downloadName({ name: "Plan.pdf", kind: "pdf" })).toBe("Plan.pdf.txt")
   expect(downloadName({ name: "notes.md", kind: "text" })).toBe("notes.md")
   expect(downloadName({ name: "a.jpg", kind: "image" })).toBe("a.jpg")
