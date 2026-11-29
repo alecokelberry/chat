@@ -103,6 +103,8 @@ test("a thinking model's reasoning streams into a closed step, kept on reload", 
     "Done.",
     { timeout: 10_000 }
   )
+  // The reply is saved when it ends; a reload before that reads it half done.
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
 
   await page.reload()
   await expect(thought).toHaveAttribute("aria-expanded", "false")
