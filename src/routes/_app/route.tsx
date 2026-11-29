@@ -21,6 +21,7 @@ import {
 
 import { ChatListProvider } from "@/components/chat/chat-list"
 import { ChatSidebar } from "@/components/chat/chat-sidebar"
+import { WarmAgentProvider } from "@/components/chat/warm-agent"
 import { DemoBar } from "@/components/ui/demo-bar"
 import { SkipLink } from "@/components/ui/skip-link"
 import { getApp } from "@/lib/chat/list"
@@ -68,21 +69,23 @@ function AppLayout() {
     void navigate({ to: ".", search: (prev) => ({ ...prev, data: state }) })
   return (
     <ChatListProvider chats={chats}>
-      <SkipLink />
-      <ChatSidebar
-        account={previewAccount(user, data)}
-        customize={user.customize}
-        collapsed={sidebarCollapsed}
-      >
-        <Outlet />
-      </ChatSidebar>
-      {previewEnabled && data !== undefined && (
-        <DemoBar
-          value={data}
-          onChange={setData}
-          onClose={() => setData(undefined)}
-        />
-      )}
+      <WarmAgentProvider>
+        <SkipLink />
+        <ChatSidebar
+          account={previewAccount(user, data)}
+          customize={user.customize}
+          collapsed={sidebarCollapsed}
+        >
+          <Outlet />
+        </ChatSidebar>
+        {previewEnabled && data !== undefined && (
+          <DemoBar
+            value={data}
+            onChange={setData}
+            onClose={() => setData(undefined)}
+          />
+        )}
+      </WarmAgentProvider>
     </ChatListProvider>
   )
 }
