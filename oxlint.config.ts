@@ -61,6 +61,24 @@ const shapeRules: DummyRuleMap = {
   ],
 }
 
+// One icon per meaning: a chat and a private chat come from
+// components/ui/chat-icons, never lucide's own, or they drift (DESIGN.md).
+const chatIconsOnly = {
+  name: "lucide-react",
+  importNames: [
+    "MessageCircleIcon",
+    "MessageSquareIcon",
+    "MessagesSquareIcon",
+    "MessageCircle",
+    "MessageSquare",
+    "MessagesSquare",
+    "CircleDashedIcon",
+    "CircleDashed",
+  ],
+  message:
+    "Use ChatIcon or PrivateChatIcon from @/components/ui/chat-icons, so each meaning has one icon.",
+}
+
 export default defineConfig({
   plugins: ["typescript", "react", "jsx-a11y", "import", "oxc", "unicorn"],
   jsPlugins: ["@shadcn/lint", "./lint/ui-plugin.js"],
@@ -105,6 +123,7 @@ export default defineConfig({
     "no-restricted-imports": [
       "error",
       {
+        paths: [chatIconsOnly],
         patterns: [
           {
             group: ["@ui-sdk/**"],

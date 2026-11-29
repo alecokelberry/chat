@@ -9,9 +9,9 @@
 // (onSend): / starts a saved chat, /private a private one.
 import { useRef, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
-import { CircleDashedIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { PillToggle } from "@/components/ui/pill-toggle"
 import {
   Tooltip,
@@ -69,7 +69,7 @@ export function NewChat({
       <div className="relative mx-auto w-full max-w-composer self-start px-2 sm:px-0">
         {isPrivate ? (
           <p className="mt-3 flex items-center justify-center gap-1.5 px-2 text-center text-sm text-muted-foreground">
-            <CircleDashedIcon aria-hidden className="size-3.5 shrink-0" />
+            <PrivateChatIcon aria-hidden className="size-3.5 shrink-0" />
             This chat won’t appear in your history.
           </p>
         ) : (
@@ -122,7 +122,7 @@ function PrivateToggle({ pressed }: { pressed: boolean }) {
             />
           }
         >
-          <CircleDashedIcon aria-hidden />
+          <PrivateChatIcon aria-hidden />
           Private
         </TooltipTrigger>
         <TooltipContent side="bottom">Private chat</TooltipContent>

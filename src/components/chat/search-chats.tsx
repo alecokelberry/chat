@@ -45,10 +45,8 @@ import {
   EllipsisIcon,
   LibraryIcon,
   LogOutIcon,
-  MessageCircleIcon,
   PanelLeftIcon,
   PencilIcon,
-  PlusIcon,
   SettingsIcon,
 } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
@@ -90,6 +88,8 @@ import {
   DialogTitle,
   type DialogController,
 } from "@/components/ui/dialog"
+import { ChatIcon } from "@/components/ui/chat-icons"
+import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
 import { Menu } from "@/components/ui/menu"
 import { useToggleTheme } from "@/components/ui/preferences"
@@ -142,7 +142,7 @@ const ACTIONS: readonly {
     label: "New Chat",
     to: "/",
     shortcut: NEW_CHAT_SHORTCUT,
-    icon: PlusIcon,
+    icon: NewChatGlyph,
   },
   {
     value: "action:library",
@@ -756,7 +756,7 @@ function Result({
         {(row) => (
           <>
             {row.highlighted && <Previewed id={item.value} />}
-            <MessageCircleIcon aria-hidden />
+            <ChatIcon aria-hidden />
             {query === undefined ? (
               <CommandItemText />
             ) : (
@@ -797,7 +797,7 @@ function WordsResult({
         {(state) => (
           <>
             {state.highlighted && <Previewed id={id} />}
-            <MessageCircleIcon aria-hidden />
+            <ChatIcon aria-hidden />
             <CommandItemLines label={item.label} line={line} />
           </>
         )}
