@@ -20,7 +20,6 @@ const filePart = (mediaType: string, url: string, filename?: string): Part => ({
 
 const textPart = (text: string): Part => ({ type: "text", text })
 
-/** A document part whose data lacks most of a document's fields. */
 const brokenDocument = (name: string): Part => {
   const part: { type: "data-document"; data: unknown } = {
     type: "data-document",
@@ -51,11 +50,8 @@ test("a broken document is not an attachment", () => {
   expect(attachmentOf(brokenDocument("a"))).toBeNull()
 })
 
-/** A file name; control characters are the index's own markers. */
 const name = fc.string().filter((text) => !/\p{Cc}/u.test(text))
 
-/** Names of rejected file parts: made of a letter text parts never hold, so
- *  one in Search's words would mean a rejected file was indexed. */
 const rejectedName = fc.stringMatching(/^[Ω]{3,8}$/u)
 
 const accepted = fc.record({
@@ -97,14 +93,10 @@ const parts: fc.Arbitrary<Part> = fc.oneof(
   fc.string().map(textPart)
 )
 
-/** The rule, independently: a file part counts exactly when its URL is
- *  base64 data of a JPEG, PNG, WebP or GIF. */
 const isInlineImage = (part: Part) =>
   part.type === "file" &&
   INLINE.some((type) => part.url.startsWith(`data:${type};base64,`))
 
-// Every reader agrees with the one rule: a part the rule rejects reaches
-// neither the model, Search nor the Library.
 it.prop([fc.array(parts, { maxLength: 8 })])(
   "every reader agrees on what is an attachment",
   async (all) => {
@@ -122,7 +114,6 @@ it.prop([fc.array(parts, { maxLength: 8 })])(
       if (part.type === "file")
         expect(attachmentOf(part) !== null).toBe(isInlineImage(part))
 
-    // Library: one row per attachment, same name and kind.
     expect(
       libraryRows([message]).map(({ name, kind }) => ({ name, kind }))
     ).toEqual(
@@ -132,7 +123,6 @@ it.prop([fc.array(parts, { maxLength: 8 })])(
       }))
     )
 
-    // Search: kept names match, rejected files' names don't.
     const words = wordsOf(message)
     for (const { name } of kept) expect(words).toContain(name.trim())
     for (const part of all)
@@ -143,8 +133,6 @@ it.prop([fc.array(parts, { maxLength: 8 })])(
       )
         expect(words).not.toContain(part.filename)
 
-    // Model: images go whole to one that sees them, as "[image: name]"
-    // to one that doesn't, and nothing else file-like goes.
     const images = kept.filter((a) => a.kind === "image")
     const sees = await modelMessages([message], true)
     expect(fileParts(sees)).toHaveLength(images.length)

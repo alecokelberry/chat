@@ -1,8 +1,4 @@
-// "Skip to content": the first Tab stop on every signed-in page, past the
-// sidebar. Hidden until it has keyboard focus, then a pill at the top left.
-// It's a link to #main (each page's <main>, focusable with tabIndex -1),
-// and moves focus there itself, so the address keeps no #main. absolute
-// replaces Button's relative, which would put the hidden link in the flow.
+// "Skip to content": the first Tab stop on every signed-in page, a link to #main that moves focus there itself, so the address keeps no #main.
 import type * as React from "react"
 
 import { Button } from "@/components/ui/button"

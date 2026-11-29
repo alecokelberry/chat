@@ -9,8 +9,7 @@ import {
   writtenIn,
 } from "@/lib/ai/web-address"
 
-/** Ranges off the public internet, from RFC 6890: [first, last] as
- *  32-bit numbers. */
+// Ranges off the public internet, from RFC 6890.
 const PRIVATE_RANGES: [string, string][] = [
   ["0.0.0.0", "0.255.255.255"],
   ["10.0.0.0", "10.255.255.255"],
@@ -28,8 +27,6 @@ const toNumber = (ip: string) =>
 const dotted = (n: number) =>
   [24, 16, 8, 0].map((shift) => Math.floor(n / 2 ** shift) % 256).join(".")
 
-/** A private IPv4 address, written any way a URL parser accepts: dotted,
- *  one decimal number, or one hex number. */
 const privateHost = fc
   .constantFrom(...PRIVATE_RANGES)
   .chain(([first, last]) =>
@@ -40,7 +37,6 @@ const privateHost = fc
 const scheme = fc.constantFrom("http", "https")
 const path = fc.webPath()
 
-/** A public name: a plain label under a public top-level domain. */
 const publicName = fc
   .tuple(
     fc.stringMatching(/^[a-z][a-z0-9-]{0,20}[a-z0-9]$/),
@@ -168,8 +164,6 @@ describe("appearsIn", () => {
   const address = fc
     .tuple(scheme, publicName, path)
     .map(([s, host, p]) => `${s}://${host}${p}`)
-  /** Anything a model could add to an address to carry words out: at
-   *  least one character an address holds that isn't closing punctuation. */
   const added = fc
     .tuple(
       fc.string({

@@ -1,30 +1,16 @@
-// Usage's look (Settings › Usage, src/components/chat/settings.tsx): the
-// total as one large figure, a tall segmented bar that splits it into its
-// parts, and a legend under it that names each part with its numbers, so
-// it is also the table view. The bar follows the dataviz skill's tall
-// segmented bar: 28px, each part its own block with 4px corners and a 2px
-// gap of the card's surface between, its width the part's share, its
-// share printed inside at the start when the block is wide enough, in the
-// near-black that reads on every fill. A narrower block prints nothing;
-// its legend row carries the share beside its name instead, so no number
-// is shown twice and none is lost. Forced colors (Windows High Contrast)
-// strips every fill, so each block and dot also gets a border. Colors are
-// the chart tokens in src/styles/app.css, by the part's fixed slot, never
-// by its rank. The bar is one image to screen readers, named with every
-// part; the legend repeats it as text. No hover layer: every number is
-// already in the legend right under the bar, and a phone has no hover.
+// Usage's look (Settings › Usage): the total, a tall segmented bar (dataviz skill) and a legend that doubles as the table view.
+// Forced colors strips fills, so each block and dot also gets a border; colors are the chart tokens in src/styles/app.css, by fixed slot.
 import type * as React from "react"
 
 import { cn } from "@/lib/utils"
 
 declare module "react" {
   interface CSSProperties {
-    /** A UsageBar block's amount, which its width grows by. */
     "--share"?: number
   }
 }
 
-/** The fill for each slot. Whole class names, so Tailwind finds them. */
+/** The fill for each slot, as whole class names so Tailwind finds them. */
 const FILLS = [
   "bg-chart-1",
   "bg-chart-2",
@@ -35,11 +21,8 @@ const FILLS = [
 
 const fillOf = (slot: number) => FILLS[(slot - 1) % FILLS.length]
 
-/** The smallest share a block prints inside itself: about 34px on a
- *  phone's card, the room "12%" needs with its padding. */
 export const SHARE_INSIDE_MIN = 12
 
-/** The card's top: the total over the bar. */
 function UsageSummary({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -50,7 +33,6 @@ function UsageSummary({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** The total, large, with its unit after it and a muted line under. */
 function UsageTotal({
   value,
   unit,
@@ -82,13 +64,10 @@ function UsageTotal({
 type UsageBarPart = {
   key: string
   slot: number
-  /** What its width is in proportion to. */
   amount: number
-  /** What it prints inside, when it's at least SHARE_INSIDE_MIN. */
   percent: number
 }
 
-/** The split. With no parts it draws an empty track. */
 function UsageBar({
   parts,
   className,
@@ -122,7 +101,6 @@ function UsageBar({
   )
 }
 
-/** The legend's rows, in the bar's order. */
 function UsageLegend({ className, ...props }: React.ComponentProps<"ul">) {
   return (
     <ul
@@ -133,9 +111,6 @@ function UsageLegend({ className, ...props }: React.ComponentProps<"ul">) {
   )
 }
 
-/** One part: its color's dot, its name (and its share, when its block
- *  is too narrow to print it) over a muted `detail`, and its `value` at
- *  the end. */
 function UsageLegendItem({
   series,
   name,
@@ -145,10 +120,8 @@ function UsageLegendItem({
   className,
   ...props
 }: Omit<React.ComponentProps<"li">, "children"> & {
-  /** Its color's slot, 1 to 5. */
   series: number
   name: React.ReactNode
-  /** Shown beside the name; leave out when the bar prints it. */
   share?: React.ReactNode
   detail?: React.ReactNode
   value: React.ReactNode

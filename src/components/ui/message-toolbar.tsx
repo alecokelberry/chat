@@ -1,11 +1,4 @@
-// MessageToolbar: the row of icon actions under a reply. It is ui-sdk's
-// Toolbar, so Tab enters it once and the arrow keys move between its
-// buttons (MessageToolbarButton, drawn by rendering a Button through
-// `render`); name it with aria-label. `reveal="hover"` keeps its space but
-// shows it only while its message (a `group/message`) is hovered or holds
-// focus. Touch screens have no hover, so there it always shows. It sits at
-// the start of its message, or with `align="end"` at the end (under a
-// question's bubble); either way its outer icon lines up with the edge.
+// MessageToolbar: the icon actions under a message, ui-sdk's Toolbar (Tab enters once, arrows move). `reveal="hover"` shows it on hover or focus; touch always shows it.
 import type * as React from "react"
 import { Toolbar, ToolbarButton } from "@ui-sdk/react/toolbar"
 

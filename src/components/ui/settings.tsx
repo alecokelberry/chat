@@ -1,14 +1,5 @@
-// Settings' look (the window itself is src/components/chat/settings.tsx),
-// Grok's settings in the sidebar's own terms: a left nav as wide as the
-// sidebar, a hairline from the page, its rows the sidebar's 40px rows
-// (rounded-item, ink-secondary, the sidebar's wash on hover and for the
-// open section), under a 40px search box. The page beside it: the
-// section's name at 20px, then cards (a hairline, 16px corners) of rows,
-// each a name over a muted line at the start and its control at the end,
-// a hairline between them; a muted label above a card names it.
-// On a phone (below md) the nav and the page take turns in the sheet:
-// `page` on SettingsLayout shows the page, with a back button at its top;
-// without it, the nav, each row ending in a chevron, as iPhone Settings'.
+// Settings' look (the window is src/components/chat/settings.tsx): a left nav and the section's page of cards of rows.
+// Below md the nav and the page take turns in the sheet: `page` on SettingsLayout shows the page, with a back button.
 import type * as React from "react"
 import {
   ChevronLeftIcon,
@@ -30,8 +21,6 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 
-/** The nav and the page, side by side from md; `page` shows the page on a
- *  phone. Tabs underneath: the nav's rows select the page. */
 function SettingsLayout({
   page,
   className,
@@ -50,7 +39,6 @@ function SettingsLayout({
   )
 }
 
-/** The left column: the search box and the sections. */
 function SettingsNav({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -64,9 +52,6 @@ function SettingsNav({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** The search box: ui-sdk's InputGroup with a magnifier, the field, and
- *  its Clear (✕) once something's typed, which empties it and keeps focus
- *  in the field. */
 function SettingsSearch(props: React.ComponentProps<typeof Input>) {
   return (
     <InputGroup
@@ -90,7 +75,6 @@ function SettingsSearch(props: React.ComponentProps<typeof Input>) {
   )
 }
 
-/** The sections, named for screen readers and agents. */
 function SettingsNavList({
   className,
   ...props
@@ -103,7 +87,6 @@ function SettingsNavList({
   )
 }
 
-/** A section's row: its icon and name, the sidebar's row. */
 function SettingsNavItem({
   icon,
   children,
@@ -128,7 +111,6 @@ function SettingsNavItem({
   )
 }
 
-/** What the search box says when no section matches. */
 function SettingsNavEmpty({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
@@ -138,7 +120,6 @@ function SettingsNavEmpty({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-/** A section's page: its name (with back, on a phone), then its cards. */
 function SettingsPage({
   title,
   onBack,
@@ -148,7 +129,6 @@ function SettingsPage({
 }: Omit<React.ComponentProps<typeof TabsPanel>, "children"> & {
   children: React.ReactNode
   title: string
-  /** Back to the sections, on a phone. */
   onBack: () => void
 }) {
   return (
@@ -175,7 +155,6 @@ function SettingsPage({
   )
 }
 
-/** A card of rows, with a muted label above it when `label` is given. */
 function SettingsCard({
   label,
   className,
@@ -198,8 +177,6 @@ function SettingsCard({
   )
 }
 
-/** A row in a card: `leading` (an avatar) at the start, the name over its
- *  muted `description`, and the control (`children`) at the end. */
 function SettingsRow({
   name,
   description,
@@ -235,9 +212,6 @@ function SettingsRow({
   )
 }
 
-/** A row holding one control that its name and description label (a
- *  Switch, or `stacked`, a text box under them): ui-sdk's Field, so the two are tied to the control for screen
- *  readers and agents, and a press on the name works the control. */
 function SettingsField({
   name,
   description,
@@ -249,7 +223,6 @@ function SettingsField({
   children: React.ReactNode
   name: React.ReactNode
   description?: React.ReactNode
-  /** The control under the name, the row's full width (a text box). */
   stacked?: boolean
 }) {
   return (

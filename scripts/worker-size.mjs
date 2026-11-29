@@ -1,8 +1,5 @@
-// Fails when the built Worker is too big for the free plan, which allows
-// 3 MB gzipped. It asks Wrangler for a dry run of the last `vite build`
-// (nothing is uploaded) and reads the "gzip: N KiB" Wrangler prints, the
-// same number Cloudflare checks. The limit sits below 3 MB (3,072 KiB) to
-// leave warning room; raising it is a choice, with the reason in the commit.
+// Fails when the built Worker nears the free plan's 3 MB gzipped, as read from Wrangler's dry run "gzip: N KiB".
+// The limit sits below 3 MB (3,072 KiB) for warning room; raising it is a choice, with the reason in the commit.
 import { execFileSync } from "node:child_process"
 
 const LIMIT_KIB = 1280

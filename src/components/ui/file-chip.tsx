@@ -1,10 +1,4 @@
-// File chip: a document's tile (a PDF or text file attached to a question,
-// chat/attachments.tsx), in the composer and in the thread: a 56px-tall
-// tile, 176px wide, with 12px corners, a file icon in a 32px square, then
-// the file's name over its kind ("PDF", "Text") in muted 12px, on the
-// opaque muted fill, where muted text keeps its contrast. A long name
-// gives way in the middle, keeping its last 8 characters (the extension,
-// and the "-v12" that tells two files apart); the whole name is its title.
+// File chip: a document's tile (chat/attachments.tsx). A long name gives way in the middle, keeping its last 8 characters; the whole name is its title.
 import type * as React from "react"
 import { FileTextIcon } from "lucide-react"
 
@@ -39,8 +33,6 @@ function FileChip({
   )
 }
 
-/** A file's name on one line, giving way in the middle so its last TAIL
- *  characters stay; the Library's rows use it too. */
 function FileName({ name }: { name: string }) {
   if (name.length <= TAIL * 2)
     return (
@@ -48,7 +40,6 @@ function FileName({ name }: { name: string }) {
         <span className="truncate">{name}</span>
       </span>
     )
-  // Read whole, not as the two pieces it's drawn in.
   return (
     <span className="flex min-w-0 text-sm font-medium text-foreground">
       <span className="sr-only">{name}</span>

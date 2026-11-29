@@ -1,11 +1,5 @@
-// A reply's sources: one small outline button under the reply, "5 sources"
-// (Alec's pick over a row of site pills, Nov 27: it stays one line however
-// many sites a reply found). It opens a Menu (a sheet on a phone) listing
-// each site once, its page title over its site name. Each row is a plain
-// link that opens the page in a new tab without telling the site where the
-// visit came from (rel="noopener noreferrer"). No site icons: loading them
-// would tell each site what the chat read, and the CSP blocks images from
-// other sites anyway (src/start.ts).
+// A reply's sources: one "N sources" button opening a Menu of each site once, as links with rel="noopener noreferrer".
+// No site icons: loading them would tell each site what the chat read, and the CSP blocks them (src/start.ts).
 import { GlobeIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"

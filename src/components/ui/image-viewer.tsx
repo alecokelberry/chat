@@ -1,8 +1,4 @@
-// Image viewer: one image full size in a Dialog (a sheet on a phone),
-// its name as the title above it. The image fits the panel whatever its
-// shape, never cropped: a tall screenshot is at most three fifths of the
-// screen high. Opened by a question's thumbnail
-// (chat/attachments.tsx); Escape, a press outside or a swipe down closes it.
+// Image viewer: one image full size in a Dialog (a sheet on a phone), opened by a question's thumbnail (chat/attachments.tsx).
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
 
 function ImageViewer({

@@ -1,25 +1,14 @@
-// The feature tour: one demo chat, pinned, that shows what Chat can do, in
-// the exact shape real chats are saved in (a reply's parts and metadata as
-// src/lib/chat/agent.ts and src/lib/ai/search.ts save them), so it renders
-// like any chat. "Feature tour" in the account menu
-// (components/chat/account-menu.tsx) puts it in the signed-in user's own
-// list (src/lib/chat/list.ts): always the same chat id, so pressing it
-// again refreshes this one chat, never adds a second, and touches no other
-// chat. It deletes like any chat. When a big feature lands, add it here and
-// press Feature tour again.
+// The feature tour: one pinned demo chat in the exact shape real chats are saved in. Always the same chat id,
+// so Feature tour in the account menu refreshes it. When a big feature lands, add it here.
 import type { UIMessage } from "ai"
 
 import type { ModelKey } from "@/lib/ai/models"
 import type { ReplyMetadata } from "@/lib/chat/reply-metadata"
 
-/** The tour's chat id, the same for every user: a chat's key is the user
- *  and the id (src/lib/chat/store.ts), so each user has their own. */
 export const TOUR_ID = "f3a70a2e-0000-4000-8000-000000000001"
 
 export const TOUR_TITLE = "Feature tour (demo)"
 
-/** A question, with its attachments before its words, as one is sent
- *  (questionParts, src/lib/chat/attachments.ts). */
 const asked = (
   id: string,
   text: string,
@@ -40,7 +29,6 @@ const replied = (
 
 const text = (words: string) => ({ type: "text" as const, text: words })
 
-// When the tour was written: its replies' times count from here.
 const WRITTEN = Date.UTC(2026, 10, 27, 12)
 
 const WELCOME = `## Welcome to the feature tour
@@ -64,7 +52,6 @@ const LONG_CODE = `Here's a small TypeScript function. Blocks longer than 16 lin
 \`\`\`ts
 type Reply = { model: string; ms: number }
 
-/** How long each model took, on average, in seconds. */
 export function averageTimes(replies: Reply[]): Map<string, number> {
   const totals = new Map<string, { ms: number; count: number }>()
   for (const { model, ms } of replies) {
@@ -159,7 +146,6 @@ On the Workers Free plan, which Chat runs on:
 - **10 ms of CPU** per request. Time spent waiting on a model doesn't count.
 - A Worker of up to **3 MB**, compressed.`
 
-/** A text file attached to a question (src/lib/chat/documents.ts). */
 const PACKING_LIST = {
   type: "data-document" as const,
   data: {
@@ -195,7 +181,6 @@ And every chat has a menu (its row's **…** in the sidebar, or the **…** at t
 
 Pick the model in the composer, or type **/** at the start of a message to switch by name, and switch light and dark with *Theme* in your account menu. That's the tour. Ask anything to keep going in this chat, or start a new one.`
 
-/** The tour's messages, oldest first. */
 export const TOUR_MESSAGES: UIMessage[] = [
   asked("1", "What can this chat do? Show me the tour.", "super"),
   replied("2", [text(WELCOME)], {

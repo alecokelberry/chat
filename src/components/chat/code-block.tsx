@@ -1,12 +1,5 @@
-// A reply's code block, wrapped around Streamdown's own (its highlighting
-// and language label are kept): Copy sits in the 32px header at the end,
-// and code longer than 16 lines folds behind Show more / Show less. This
-// is Streamdown's `code` override (reply.tsx); an inline `code` passes
-// straight through. The fold counts lines of the finished block, so a
-// block still being written never folds under the reader. Streamdown hands
-// the props it doesn't use to its scrolling body, so tabIndex, role and a
-// label there make long lines scroll from the keyboard (WCAG 2.1.1), and
-// React keeps them through its re-renders. e2e/a11y.spec.ts fails without.
+// A reply's code block, Streamdown's `code` override (reply.tsx): Copy in the header, code over 16 lines folds.
+// Streamdown passes unused props to its scrolling body, so tabIndex, role and label there make long lines keyboard-scrollable (WCAG 2.1.1).
 import { useState, type ComponentProps } from "react"
 import { defaultComponents, useIsCodeFenceIncomplete } from "streamdown"
 
@@ -16,8 +9,6 @@ import { MessageToolbar } from "@/components/ui/message-toolbar"
 
 const FOLD_LINES = 16
 
-/** The code's text: Streamdown hands a block's source over as a string, or
- *  as an element holding one. */
 function codeText(children: unknown): string {
   if (typeof children === "string") return children
   if (

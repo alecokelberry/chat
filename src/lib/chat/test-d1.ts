@@ -1,15 +1,11 @@
-// A D1 for tests: Node's built-in SQLite behind the part of D1's interface
-// the chat's code calls (prepare, bind, run, all, batch), with the app's own
-// migrations run in. D1 is SQLite, so Search's FTS5 index, the Library's
-// rows and every statement behave as they do live. A batch runs in one
-// transaction, so all of it applies or none, as in D1.
+// A D1 for tests: Node's built-in SQLite behind the part of D1's interface the chat's code calls, with the
+// app's migrations run in. A batch runs in one transaction, as in D1.
 import { readdirSync, readFileSync } from "node:fs"
 import { DatabaseSync, type SQLInputValue } from "node:sqlite"
 
 const isInput = (value: unknown): value is SQLInputValue =>
   typeof value === "string" || typeof value === "number"
 
-/** The migrated database, and the D1-shaped wrapper over it. */
 export function testD1() {
   const sqlite = new DatabaseSync(":memory:")
   for (const file of readdirSync("migrations")

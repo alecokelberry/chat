@@ -1,11 +1,4 @@
-/* Chat prose: shadcn's typeset preset (typeset.css) tuned for replies,
-   after Grok's, carried over from the archived Chat. 15/24 at every width
-   (text-base), 16px between blocks, 650 bold; headings 28, 20 and 16.5.
-   Rules and inline code use the alpha washes so they read on both themes.
-
-   Replies render through Streamdown (components/chat/reply.tsx) with its
-   own classes off, so its code blocks and tables are styled here, on its
-   data-streamdown hooks. */
+/* Chat prose: shadcn's typeset preset (typeset.css) tuned for replies. Streamdown renders replies with its own classes off, so its code blocks and tables are styled here on its data-streamdown hooks. */
 @layer components {
   .typeset-docs {
     --typeset-font-body: var(--font-sans);
@@ -21,22 +14,15 @@
     --typeset-rule-color: var(--border-strong);
     --typeset-code-bg: var(--accent);
   }
-  /* typeset's in-between 500 becomes the scale's medium (DESIGN.md › Type:
-     425, 525, and 650 for bold). */
   .typeset-docs
     :where(h5, h6, a, sup a, summary, kbd, dt, thead th, tbody th, tfoot th) {
     font-weight: var(--font-weight-medium);
   }
 
-  /* Streamdown wraps the reply in one div; its first block sits flush at
-     the top like typeset's own first child. */
   .typeset-docs > div > :first-child {
     margin-block-start: 0;
   }
 
-  /* Rhythm: h2 20/26 with 36px above (not at the top) and h3 16.5/21 with
-     32px above, both 8px over what they head; lists 20px in, items 4px +
-     4px, and 8px between back-to-back lists; inline code at 90%. */
   .typeset-docs h1 {
     line-height: calc(36 / 28);
   }
@@ -69,17 +55,12 @@
     margin-block-start: --spacing(2);
   }
 
-  /* Quotes: a 2px bar, 12px in, in secondary ink. */
   .typeset-docs blockquote {
     border-inline-start: 2px solid var(--sidebar-rail);
     padding-inline-start: --spacing(3);
     color: var(--muted-foreground);
   }
 
-  /* Code blocks, the archived Chat's (Grok's): a raised popover card with
-     the language on a row above the code, no rule between. A long line
-     scrolls inside the block, never the page. Shiki colors each token
-     through --sdm-c (light) and --shiki-dark. */
   .typeset-docs [data-slot="code-block"] {
     margin-block-start: var(--typeset-flow);
     border-radius: var(--radius-xl);
@@ -104,15 +85,12 @@
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
   }
-  /* Code at 90% of the text, 13.5/20.25 at 15px: Grok's, measured. */
   .typeset-docs [data-streamdown="code-block-body"] {
     overflow-x: auto;
     font-size: 0.9em;
     line-height: 1.5;
     @apply scroll-fade-x;
   }
-  /* Folded: the first 16 lines (the pre's 4px above and 12px below
-     included); Show more lifts it. */
   .typeset-docs
     [data-slot="code-block"][data-folded]
     [data-streamdown="code-block-body"] {
@@ -133,9 +111,6 @@
   .typeset-docs [data-streamdown="code-block-body"] code > span {
     display: block;
   }
-  /* Settings › Appearance › Wrap long code blocks (data-code-wrap, from
-     ui/preferences.tsx): long lines wrap at the block's width, breaking a
-     long word only when it must, instead of scrolling sideways. */
   [data-code-wrap="wrap"]
     .typeset-docs
     [data-streamdown="code-block-body"]
@@ -151,10 +126,6 @@
     }
   }
 
-  /* Tables, Grok's: an outlined card the width of the column (no fill,
-     16px corners, a hairline ring), header and rows alike at 15/24 with
-     10px / 16px cells, the header bold, rows split by half-pixel lines. A
-     wide table scrolls sideways inside its card. */
   .typeset-docs [data-streamdown="table-wrapper"] {
     margin-block-start: var(--typeset-flow);
     border-radius: var(--radius-2xl);
@@ -190,9 +161,6 @@
     white-space: nowrap;
   }
 
-  /* Math (KaTeX): a display formula is centred, 12px from its neighbours,
-     and scrolls sideways inside its own block when it's wider than the
-     column, never the page. */
   .typeset-docs .katex {
     font-size: 1.1em;
   }

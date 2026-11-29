@@ -1,9 +1,5 @@
-// The page around signing in and adding the first passkey: the app's name
-// and one control, centered. Sticky and solid, since iOS Home Screen apps
-// blur the top edge unless an opaque box covers it, and padded clear of the
-// notch and home indicator. The app's mark sits above the name, and the
-// light/dark switch at the top end, since nobody is signed in to reach the
-// account menu's Theme.
+// The sign-in page: the app's name, one passkey control and the theme switch, centered.
+// Solid and sticky, since iOS Home Screen apps blur the top edge unless an opaque box covers it.
 import type { ReactNode } from "react"
 import { ArrowUpIcon, KeyRoundIcon } from "lucide-react"
 
@@ -26,8 +22,6 @@ export function AuthPage({ children }: { children: ReactNode }) {
   )
 }
 
-/** The passkey pill: a label, then the go circle. Pending while `onClick`
- *  runs (the passkey sheet is open). */
 export function PasskeyButton({
   label,
   onClick,

@@ -1,30 +1,5 @@
-// Command: ui-sdk's command list (a search field over an always-shown
-// listbox: typing filters and ranks, arrow keys move the highlight, Enter
-// runs or follows it, focus stays in the field) with the sidebar's look.
-// The field is a 56px row, 15px (16px on touch screens, so iOS never
-// zooms), with an optional hint at its end (Grok's "Next section Tab"),
-// over a hairline, its typed text medium; groups are labelled 14/20
-// medium muted; rows are 40px with 12px corners in full ink (Grok's,
-// measured), an 18px icon 10px before the label and CommandItemEnd (a
-// time, keycaps) at the end, washed while highlighted, the search's
-// matched letters in medium. The list scrolls on its own,
-// without chaining to the page. A long flat list renders only the rows in
-// view (CommandWindow, ui-sdk's virtualized Command): ui-sdk still ranks
-// and arrows through every item, mounted or not, and useCommandWindow
-// scrolls the highlighted one into view.
-//
-// Results a server found (Search's message matches) join the same list:
-// fuzzyThen ranks the rest by Command's fuzzy filter and keeps those after
-// every match, in the server's order; useAsyncOptions loads them as typing
-// pauses; a two-line row (CommandItemLines) shows each with its matching
-// line, and CommandStatus says, quietly, when they failed to load. Since
-// the filter is then a function, CommandMatchText marks a label's matched
-// letters itself, as CommandItemText does for the built-in filters.
-//
-// A result can have a … beside it (CommandRow, CommandRowAction), its menu
-// rendered outside the list, and a field can stand in for the search
-// field (CommandFieldEdit), since the listbox may hold only options. From
-// md, CommandPreview shows the highlighted result beside the list.
+// Command: ui-sdk's command list with the sidebar's look. A long flat list renders only the rows in view (CommandWindow).
+// Server results join through fuzzyThen and useAsyncOptions; CommandRow, CommandFieldEdit and CommandPreview add row menus, a stand-in field and a preview.
 import {
   useCallback,
   useEffect,
@@ -59,9 +34,6 @@ import {
 import { MenuTrigger } from "@/components/ui/menu"
 import { cn } from "@/lib/utils"
 
-/** The search field, Grok's: no glyph, its text 16px in, and `hint` at
- *  its end (like "Next section Tab"). `hidden`: kept in the page, out of
- *  sight, while CommandFieldEdit stands in for it. */
 function CommandInput({
   className,
   hidden = false,
@@ -70,8 +42,7 @@ function CommandInput({
   ...props
 }: React.ComponentProps<typeof CommandInputPrimitive> & {
   hidden?: boolean
-  /** No caret yet: while a sheet slides in, iOS draws it where the field
-   *  was, so it jumps; show it once the sheet has settled. */
+  /** Hides the caret while a sheet slides in: iOS draws it where the field was. */
   caretHidden?: boolean
   hint?: ReactNode
 }) {
@@ -157,8 +128,6 @@ function CommandItem({
   )
 }
 
-/** What sits at a row's end, after its label: a relative time in muted
- *  14px, or keycaps. */
 function CommandItemEnd({ className, ...props }: React.ComponentProps<"span">) {
   return (
     <span
@@ -172,7 +141,6 @@ function CommandItemEnd({ className, ...props }: React.ComponentProps<"span">) {
   )
 }
 
-/** Text in pieces, the matched ones in medium full ink. */
 function Segments({ segments }: { segments: readonly MatchSegment[] }) {
   return segments.map((segment, index) =>
     segment.match ? (
@@ -185,8 +153,6 @@ function Segments({ segments }: { segments: readonly MatchSegment[] }) {
   )
 }
 
-/** The command's label, the letters the search matched in medium full
- *  ink. */
 function CommandItemText() {
   return (
     <CommandItemTextPrimitive dir="auto">
@@ -195,8 +161,6 @@ function CommandItemText() {
   )
 }
 
-/** `text` with the letters `query` matches marked, the way the fuzzy
- *  filter matches them: CommandItemText's look, under fuzzyThen. */
 function CommandMatchText({ text, query }: { text: string; query: string }) {
   const segments = useMemo(
     () => matchSegments(text, matchRanges(text, query, "fuzzy")),
@@ -209,8 +173,6 @@ function CommandMatchText({ text, query }: { text: string; query: string }) {
   )
 }
 
-/** A two-line row's content: `label`, and under it `line` in pieces, in
- *  smaller muted ink with its matches in full ink. */
 function CommandItemLines({
   label,
   line,
@@ -230,10 +192,6 @@ function CommandItemLines({
   )
 }
 
-/** Command's fuzzy filter by label, except for the items in `kept`,
- *  results a server already matched: those stay whatever was typed,
- *  after every fuzzy match, in `kept`'s order. The items in `first`
- *  (Search's actions) rank above every other match while they match. */
 function fuzzyThen(
   kept: readonly string[],
   first: ReadonlySet<string> = new Set()
@@ -243,32 +201,22 @@ function fuzzyThen(
     const index = at.get(item.value)
     if (index !== undefined) return KEPT * (1 - index / (kept.length + 1))
     const score = fuzzyScore(item.label, query)
-    // fuzzyScore is at most 1.
     return first.has(item.value) && score > 0 ? 1 + score : score
   }
 }
 
-/** A kept item's score: above zero, so it shows, and below any fuzzy
- *  match's, so it comes after them. */
 const KEPT = 1e-6
 
 declare module "react" {
   interface CSSProperties {
-    /** A CommandWindow's height: all its rows'. */
     "--window-height"?: string
-    /** Where a CommandWindow's row sits. */
     "--row-top"?: string
   }
 }
 
-/** A row's pitch in a window: its 40px and the 1px gap. */
 const ROW = 41
-/** Rows rendered beyond each edge of the view. */
 const OVERSCAN = 8
 
-/** The scrolled list a CommandWindow renders into: pass `list` as the
- *  CommandList's ref, and `reveal` the index Command's onValueChange
- *  gives, so a highlight moved by the keyboard scrolls into view. */
 function useCommandWindow() {
   const list = useRef<HTMLDivElement>(null)
   const [view, setView] = useState({ top: 0, height: 0 })
@@ -289,9 +237,6 @@ function useCommandWindow() {
   const reveal = useCallback((index: number) => {
     const element = list.current
     if (element === null || index < 0) return
-    // A mounted row (in view, or past the window, like a server's
-    // results) scrolls itself in; one the window hasn't rendered is
-    // placed by its index.
     const row = element.querySelector(`[aria-posinset="${index + 1}"]`)
     if (row !== null) return row.scrollIntoView({ block: "nearest" })
     const top = index * ROW
@@ -303,12 +248,8 @@ function useCommandWindow() {
   return { list, view, reveal }
 }
 
-/** The list's own padding, 6px, which a window's rows sit inside. */
 const PAD = 6
 
-/** The rows of `items` in view (and a few past), each placed at its
- *  index, inside a box as tall as all of them. `children` renders one,
- *  given its index among the results, for its CommandItem's `index`. */
 function CommandWindow<T extends { value: string }>({
   items,
   view,
@@ -343,9 +284,6 @@ function CommandWindow<T extends { value: string }>({
   )
 }
 
-/** A result with actions beside it: the option, then its
- *  CommandRowAction, in the same box, so the listbox's own entries are
- *  options only. The option leaves room at its end for the …. */
 function CommandRow({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -356,13 +294,6 @@ function CommandRow({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** A row's 24px …, its menu's trigger, 8px from its end and centered on
- *  its first line: shown while the row is hovered or highlighted, or its
- *  menu is open, and always on touch screens, with a 40px touch area
- *  there. For the pointer only: no tab stop (the field keeps the
- *  keyboard) and hidden from assistive tech, so the listbox holds only
- *  options; the open chat's own …, and the sidebar row's, hold the same
- *  actions for everyone. */
 function CommandRowAction({
   className,
   ...props
@@ -381,9 +312,6 @@ function CommandRowAction({
   )
 }
 
-/** In the search field's row, in its place (CommandInput `hidden`):
- *  `icon` at its start, then another field, like Search's
- *  rename, with its ✕ ✓. */
 function CommandFieldEdit({
   icon,
   className,
@@ -405,8 +333,6 @@ function CommandFieldEdit({
   )
 }
 
-/** Beside the list from md, the highlighted result's preview, scrolling
- *  on its own; none on a phone. */
 function CommandPreview({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -421,8 +347,6 @@ function CommandPreview({ className, ...props }: React.ComponentProps<"div">) {
   )
 }
 
-/** A quiet line under the list, from `children` (the list's state), or
- *  nothing. */
 function CommandStatus({
   className,
   ...props

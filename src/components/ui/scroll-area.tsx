@@ -1,6 +1,4 @@
-// ScrollArea: ui-sdk's scroll area with the browser's own thin scrollbars
-// (app.css). For the chat thread: `stickToEnd` keeps a streaming reply in
-// view until you scroll up, and scrolling back down sticks again.
+// ScrollArea: ui-sdk's scroll area with the browser's thin scrollbars (app.css). `stickToEnd` keeps a streaming reply in view until you scroll up.
 import type * as React from "react"
 import {
   ScrollArea as ScrollAreaPrimitive,
@@ -18,7 +16,6 @@ function ScrollArea({
   ...props
 }: React.ComponentProps<typeof ScrollAreaViewport> & {
   stickToEnd?: boolean
-  /** Fade the top and bottom edge while there's more to scroll that way. */
   fade?: boolean
 }) {
   return (

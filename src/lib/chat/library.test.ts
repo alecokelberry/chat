@@ -17,10 +17,7 @@ import {
 import { syncChatIndex } from "@/lib/chat/message-index"
 import { testD1 } from "@/lib/chat/test-d1"
 
-// The Library's rows against a real SQLite: D1 is SQLite, so the app's own
-// migrations run in Node's built-in SQLite (src/lib/chat/test-d1.ts). Rows
-// are written through the chat index's sync, as a chat's agent writes them,
-// and listed through the real query.
+// Runs against a real SQLite (D1 is SQLite) with the app's migrations, via test-d1.ts.
 let sqlite: ReturnType<typeof testD1>["sqlite"]
 let d1: D1Database
 let isInput: ReturnType<typeof testD1>["isInput"]
@@ -35,8 +32,6 @@ beforeEach(() => {
   )
 })
 
-/** Brings the chat's rows up to `messages`, as a chat's agent does after a
- *  turn (`whole` false: the last question onward) or in full. */
 const index = (messages: UIMessage[], whole = true) =>
   syncChatIndex(d1, { userId: "u", id: "c" }, messages, whole)
 
@@ -242,7 +237,6 @@ it.prop([
   }
 )
 
-/** The Library's query, through Drizzle over the same SQLite. */
 const proxy = drizzle(async (sql, params, method) => {
   const statement = sqlite.prepare(sql)
   const values = params.filter(isInput)
@@ -263,7 +257,6 @@ const list = (query: Partial<LibraryQuery> = {}) =>
     ...query,
   })
 
-/** `count` questions, each with an image then a PDF, a second apart. */
 async function fill(count: number) {
   await index(
     Array.from({ length: count }, (_, at) => [

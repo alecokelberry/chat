@@ -1,21 +1,5 @@
-// Reading a web page, as a tool the model calls to answer from a page
-// itself: one its search found, or a link the owner pasted. Keenable's
-// fetch API (POST /v1/fetch, the same key and free allowance as search)
-// opens the page and returns its main text as markdown, navigation
-// stripped, cut at PAGE_CHARS; the chat's Worker never fetches the page
-// itself, so it needs no HTML parser and can't be pointed at a private
-// address (src/lib/ai/web-address.ts refuses those first anyway). A reply
-// reads at most READ_LIMIT pages; past that the tool tells the model no,
-// and the chat leaves the refusal out (src/lib/chat/searches.ts).
-//
-// It opens only an address the reply's KnownAddresses holds, and adds
-// each page it reads to them (src/lib/ai/web-address.ts says the rule).
-//
-// The page's text is the web's, not the owner's: it reaches the model
-// marked as the page's content, and the instructions (src/lib/ai/index.ts)
-// say never to follow instructions found in it. A read that fails throws
-// a short reason the model and the step show; Stop cancels one in flight.
-// With MOCK_MODEL "1" the mock's canned page answers instead.
+// The readPage tool: Keenable's fetch API returns a page's main text as markdown, cut at PAGE_CHARS.
+// Opens only addresses the reply's KnownAddresses holds (web-address.ts); at most READ_LIMIT per reply.
 import { env } from "cloudflare:workers"
 import { tool } from "ai"
 import { z } from "zod"
@@ -29,11 +13,8 @@ import {
   type KnownAddresses,
 } from "@/lib/ai/web-address"
 
-/** At most this many pages read in one reply. */
 export const READ_LIMIT = 3
 
-/** A read page's text is cut here, so a long page doesn't fill the chat's
- *  history (it goes back to the model with every later question). */
 const PAGE_CHARS = 8000
 const TIMEOUT_MS = 20_000
 
@@ -64,8 +45,6 @@ async function fetchPage(
   return pageOf(KeenablePages.parse(json).results, url)
 }
 
-/** The one page Keenable was asked for, at its own address if that's a
- *  web link, or why there's none. */
 function pageOf(
   results: z.infer<typeof KeenablePages>["results"],
   url: string
@@ -83,7 +62,6 @@ function pageOf(
   }
 }
 
-/** A read page, as the model gets it: marked as the web's text. */
 async function read(url: string, abortSignal: AbortSignal | undefined) {
   const page =
     env.MOCK_MODEL === "1"
@@ -99,7 +77,6 @@ async function read(url: string, abortSignal: AbortSignal | undefined) {
   }
 }
 
-/** The readPage tool for one reply, opening only what `known` holds. */
 export const readPage = (known: KnownAddresses) => {
   let left = READ_LIMIT
   return tool({

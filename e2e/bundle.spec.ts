@@ -23,10 +23,14 @@ const KB = 1024
 // Private (#295): ui-sdk's Toggle, about 2.6 KB, which a new chat needs at
 // once (measured 352). A saved chat dropped to 654 KB when math rendering
 // (KaTeX, 76 KB) became a chunk that loads only for a reply with math
-// (reply-math.ts), so its budget came down to match.
+// (reply-math.ts), so its budget came down to match. A new chat's rose to
+// 388 Nov 29 (measured 379) for its warm connection (#342): the Agents
+// SDK's socket code, about 27 KB, now loads right after the page instead of
+// at idle (the chat screen needs it next anyway), in a chunk of its own so
+// the first paint doesn't wait on it.
 const budgets = {
   "sign-in": 262,
-  "a new chat": 360,
+  "a new chat": 388,
   "a saved chat": 687,
 }
 

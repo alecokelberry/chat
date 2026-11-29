@@ -1,14 +1,5 @@
-// A question you sent: its attachments (attachments.tsx), its bubble on
-// the end side (none for images alone), and under it Edit and Copy (on
-// hover or focus; always on touch). Edit turns the bubble into a field
-// holding the question, the caret at its end: Enter or ✓ (Save) sends it,
-// Shift+Enter starts a new line, and Escape or ✕ (Cancel) puts the bubble
-// back unchanged; either way focus returns to Edit. An empty or unchanged
-// question just closes. Its attachments come along as tiles with ✕, and
-// Add files adds more (the composer's rules: up to 4, and Save waits while
-// the model can't see an image); Cancel puts them back too. Sending
-// replaces this question and everything after it, and the reply is asked
-// again (the chat's onEdit). Edit and Save wait while a reply streams.
+// A question you sent: its attachments and bubble, with Edit and Copy under it.
+// Edit turns the bubble into a field: Enter or Save sends, Escape or Cancel restores; sending replaces the question and everything after it.
 import {
   useEffect,
   useEffectEvent,
@@ -42,19 +33,14 @@ export function Question({
   onEdit,
 }: {
   text: string
-  /** The images and documents sent with it, shown above the bubble. */
   attachments: Attachment[]
-  /** A reply is streaming: editing waits for it. */
   busy: boolean
-  /** The model an edit asks, and a way to switch to one that sees. */
   model: ModelKey
   onModelChange: (model: ModelKey) => void
-  /** Asks this question again with new words and attachments. */
   onEdit: (text: string, attachments: AttachmentPart[]) => void
 }) {
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
-  // Focus goes back to Edit only after an edit, not when the page opens.
   const wasEditing = useRef(false)
 
   useEffect(() => {
@@ -88,15 +74,12 @@ export function Question({
         >
           <PencilIcon aria-hidden />
         </MessageAction>
-        {/* An image-only question has no words to copy. */}
         {text !== "" && <CopyAction text={text} label="Copy message" />}
       </MessageToolbar>
     </div>
   )
 }
 
-/** A question being edited: its attachments as tiles with ✕, its words
- *  in a field, and Add files, Cancel and Save. Closing it drops the changes. */
 function EditQuestion({
   text,
   initial,
@@ -127,10 +110,6 @@ function EditQuestion({
     node?.setSelectionRange(node.value.length, node.value.length)
   }, [])
 
-  // Escape anywhere in it cancels, as from the field: after ✕, focus is
-  // on the tiles. Mid-composition (an input method) it ends only that. A
-  // listener of its own, since lint keeps key handlers off a plain group;
-  // an effect event, so a new onClose doesn't re-attach it.
   const form = useRef<HTMLDivElement>(null)
   const cancel = useEffectEvent((event: KeyboardEvent) => {
     if (event.key === "Escape" && !event.isComposing) onClose()
@@ -206,8 +185,6 @@ function EditQuestion({
   )
 }
 
-/** A question's bubble, on the end side: in the thread, and read-only in
- *  Search's preview. */
 export function QuestionBubble({
   className,
   ...props

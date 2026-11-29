@@ -1,6 +1,4 @@
-// Whether the computer's sidebar is collapsed to its rail. It's a cookie,
-// so the server renders the right width and a reload never shows the other
-// one first: the server reads the request's, the browser its own.
+// Whether the sidebar is collapsed to its rail, in a cookie so the server renders the right width.
 import { createIsomorphicFn } from "@tanstack/react-start"
 import { getRequestHeader } from "@tanstack/react-start/server"
 

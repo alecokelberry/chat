@@ -5,11 +5,8 @@ import { beforeEach, expect, test } from "vitest"
 import { searchMessages, syncChatIndex } from "@/lib/chat/message-index"
 import { testD1 } from "@/lib/chat/test-d1"
 
-// The chat index through its interface: sync a chat's messages, then search
-// through the real query (its join, the per-owner filter, one result per
-// chat, at most 20) on the app's own migrations in Node's built-in SQLite
-// (src/lib/chat/test-d1.ts), so the tokenizer (unicode61, diacritics
-// removed) and the MATCH syntax are the live ones.
+// Runs the chat index against a real SQLite with the app's migrations (test-d1.ts), so the FTS5
+// tokenizer and MATCH syntax are the live ones.
 let sqlite: ReturnType<typeof testD1>["sqlite"]
 let d1: D1Database
 
@@ -38,7 +35,6 @@ const sync = (
   who: { userId: string; id: string } = owner()
 ) => syncChatIndex(d1, who, messages, whole)
 
-/** The ids of the chats Search returns for what was typed. */
 const found = async (typed: string, userId = "u") =>
   (await searchMessages(d1, userId, typed)).map((match) => match.id)
 
@@ -210,8 +206,7 @@ test("one result per chat, best line first with the words marked, at most 20", a
 })
 
 test("a long chat is written in several statements and every message is found", async () => {
-  // 30 messages of 90,000 characters: 2.7 MB of JSON, over a bound
-  // value's limit, so the sync must split it.
+  // 30 messages of 90,000 characters: over a bound value's limit, so the sync must split it.
   const chat = Array.from({ length: 30 }, (_, at) =>
     question(`q${at}`, words(`marker${at}x ${"lorem ".repeat(15_000)}`))
   )
@@ -227,8 +222,6 @@ test("typing under two letters finds nothing", async () => {
   expect(await found('"*')).toEqual([])
 })
 
-/** What people type, FTS5's own syntax included: quotes, stars, brackets,
- *  minus, colons, carets and its operator words. */
 const typed = fc.string({
   unit: fc.oneof(
     fc.constantFrom(

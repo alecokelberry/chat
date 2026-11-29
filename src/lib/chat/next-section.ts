@@ -1,10 +1,6 @@
-// Where Tab goes in the ⌘K palette (src/components/chat/search-chats.tsx):
-// to the first row of the next section that has rows (Shift+Tab, the one
-// before), wrapping around. With no row highlighted, Tab starts at the
-// first section and Shift+Tab at the last.
+// Where Tab goes in the ⌘K palette: the first row of the next section with rows (Shift+Tab, the previous),
+// wrapping around.
 
-/** The value Tab (step 1) or Shift+Tab (step -1) highlights, given each
- *  section's row values in order and the highlighted one. */
 export function nextSection(
   sections: readonly (readonly string[])[],
   value: string | null,
