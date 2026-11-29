@@ -58,14 +58,20 @@ export function useChatConnection(
   onMessage: (event: { data: unknown }) => void
 ) {
   const warm = use(WarmAgent)
-  const shared = warm?.id === id ? warm.agent : null
+  // Chosen once: swapping to a layout socket that arrives late would close this one, and the reply on it.
+  const [takesWarm] = useState(warm?.id === id)
+  const shared = takesWarm && warm?.id === id ? warm.agent : null
   const [open, setOpen] = useState(false)
   const latest = useRef(onMessage)
   latest.current = onMessage
   const own = useChatSocket(id, {
     enabled: shared === null,
     onOpen: () => setOpen(true),
-    onMessage: (event) => latest.current(event),
+    onMessage: (event) => {
+      // A layout socket that came late hears CHATS_CHANGED too (Connection).
+      const heard = warm?.id === id && warm.agent.readyState === WebSocket.OPEN
+      if (event.data !== CHATS_CHANGED || !heard) latest.current(event)
+    },
   })
   useEffect(() => {
     if (shared === null) return
