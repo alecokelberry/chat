@@ -278,4 +278,15 @@ describe("knownAddresses", () => {
       expect(known.has(link)).toBe(true)
     }
   )
+
+  it.prop([address, address, around])(
+    "opens an address the owner wrote on any site, beside a page's text",
+    ([s, host, p], [pageScheme, pageHost, pagePath], wrap) => {
+      const written = `${s}://${host}${p}`
+      const known = knownAddresses([wrap(written)])
+      const page = `${pageScheme}://${pageHost}${pagePath}`
+      known.add(wrap(page), siteOf(page) ?? undefined)
+      expect(known.has(written)).toBe(true)
+    }
+  )
 })
