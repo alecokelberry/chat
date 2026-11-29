@@ -23,7 +23,7 @@ import {
 } from "drizzle-orm/sqlite-core"
 import type { UIMessage } from "ai"
 
-import { isDocument } from "@/lib/chat/documents"
+import { attachmentOf } from "@/lib/chat/documents"
 import { attachmentStatements } from "@/lib/chat/library"
 import { MATCH_END, MATCH_START } from "@/lib/chat/match-marks"
 import { chat, type ChatOwner } from "@/lib/chat/store"
@@ -57,12 +57,12 @@ export const messageText = sqliteTable(
 const TEXT_MAX = 100_000
 
 /** A part's words: a text part's text, and an attachment's file name
- *  (src/lib/chat/attachments.ts), but not a document's text, which a
+ *  (src/lib/chat/documents.ts), but not a document's text, which a
  *  search would match on every word of a long file. */
 function partWords(part: UIMessage["parts"][number]) {
   if (part.type === "text") return part.text
-  if (part.type === "file") return nameWords(part.filename ?? "")
-  return isDocument(part) ? nameWords(part.data.name) : ""
+  const attachment = attachmentOf(part)
+  return attachment === null ? "" : nameWords(attachment.name)
 }
 
 /** A file name, then its words split where the index wouldn't: at a

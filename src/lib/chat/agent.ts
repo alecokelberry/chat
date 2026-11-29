@@ -77,7 +77,7 @@ import { lastModel } from "@/lib/ai/models"
 import { devBuild } from "@/lib/dev/dev-build"
 import { recordUsage } from "@/lib/chat/usage"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
-import { isDocument } from "@/lib/chat/documents"
+import { attachmentOf } from "@/lib/chat/documents"
 import { isPrivateChat, ownerOf } from "@/lib/chat/id"
 import { PRIVATE_CHECK_EVERY, privateChatLeft } from "@/lib/chat/private-wipe"
 import { indexMessages } from "@/lib/chat/message-index"
@@ -105,27 +105,23 @@ const WIPE_AFTER = 2
 /** A Library request for a question's file: its message id and part. */
 const FILE_PATH = /\/files\/([^/]+)\/(\d{1,3})$/
 
-/** An inline image (the only kind a question keeps): its type and bytes. */
-const IMAGE_URL = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.*)$/s
-
 /** A question's part as a file: an image's bytes, or a document's text
  *  (what the chat kept of it), else 404. The browser may keep it for
  *  good: the Library's address changes with the file. */
 function fileResponse(found: UIMessage["parts"][number] | undefined) {
+  const attachment = found === undefined ? null : attachmentOf(found)
+  if (attachment === null) return new Response(null, { status: 404 })
   const headers = {
     "Cache-Control": "private, max-age=31536000, immutable",
     "X-Content-Type-Options": "nosniff",
   }
-  if (found !== undefined && isDocument(found))
-    return new Response(found.data.text, {
+  if (attachment.kind === "document")
+    return new Response(attachment.text, {
       headers: { ...headers, "Content-Type": "text/plain; charset=utf-8" },
     })
-  const image = found?.type === "file" ? IMAGE_URL.exec(found.url) : null
-  if (image === null) return new Response(null, { status: 404 })
-  const [, type = "", base64 = ""] = image
   // Node's Buffer (nodejs_compat) decodes natively, inside the 10 ms.
-  return new Response(Buffer.from(base64, "base64"), {
-    headers: { ...headers, "Content-Type": type },
+  return new Response(Buffer.from(attachment.data, "base64"), {
+    headers: { ...headers, "Content-Type": attachment.mediaType },
   })
 }
 

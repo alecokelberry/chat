@@ -36,8 +36,7 @@ import { ReplyActions } from "@/components/chat/reply-actions"
 import { Sources } from "@/components/chat/sources"
 import { Button } from "@/components/ui/button"
 import { ReplyStep } from "@/components/ui/reply-step"
-import { imagesOf } from "@/lib/chat/attachments"
-import { documentsOf } from "@/lib/chat/documents"
+import { attachmentsOf } from "@/lib/chat/documents"
 import { answeredBy, thoughtFor } from "@/lib/chat/reply-metadata"
 import {
   searchedLabel,
@@ -211,8 +210,7 @@ const QuestionMessage = memo(function QuestionMessage({
   return (
     <Question
       text={textOf(message)}
-      images={imagesOf(message)}
-      documents={documentsOf(message)}
+      attachments={attachmentsOf(message)}
       busy={busy}
       model={model}
       onModelChange={onModelChange}
