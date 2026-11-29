@@ -16,6 +16,8 @@ test("a long chat shows its last reply before the older turns, then all of them"
   for (let i = 1; i <= TURNS; i++) {
     await send(page, `Question ${i}`)
     await expect(replies(page)).toHaveCount(i)
+    // The stream has ended and the reply is saved, so the reload below sees every turn.
+    await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
   }
   const url = page.url()
 
