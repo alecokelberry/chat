@@ -62,11 +62,10 @@ const WHOLE_REPLY = new RegExp(
     "$"
 )
 
-// Tests that open a reply mid-way send "(slow)", which streams for about ten
-// seconds, not two: a reload or a second tab takes as long as the runner is
-// slow, and a reply that ended meanwhile would fail them for no bug. Waiting
-// for such a reply's end gets twenty, not the usual five.
-const SLOW_END = { timeout: 20_000 }
+// Tests that open a reply mid-way send "(slow)": the mock holds that reply
+// after four words until the chat gets another connection (the reload or the
+// second tab below), then finishes at a word every 60 ms (src/lib/ai/mock.ts),
+// so the reply is mid-way when the test acts, however slow the runner is.
 
 // Mid-reply: the text so far is there and Stop is showing, and more text
 // arrives than was there at first, before the end.
@@ -90,7 +89,7 @@ test("a reload mid-reply shows the text so far, then keeps streaming", async ({
 
   await page.reload()
   await expectStillStreaming(page)
-  await expect(reply).toHaveText(WHOLE_REPLY, SLOW_END)
+  await expect(reply).toHaveText(WHOLE_REPLY)
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
 
   // And it was saved whole, once.
@@ -115,8 +114,7 @@ test("a second tab on the chat shows the same reply streaming", async ({
   await expectStillStreaming(page)
   for (const tab of [page, other]) {
     await expect(tab.getByRole("article", { name: "Reply" })).toHaveText(
-      WHOLE_REPLY,
-      SLOW_END
+      WHOLE_REPLY
     )
   }
 })

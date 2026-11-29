@@ -75,7 +75,7 @@ import {
 import type { UIMessage } from "ai"
 import { Buffer } from "node:buffer"
 
-import { nameChat, replyError, streamReply } from "@/lib/ai"
+import { nameChat, releaseHeldReply, replyError, streamReply } from "@/lib/ai"
 import { lastModel } from "@/lib/ai/models"
 import { devBuild } from "@/lib/dev/dev-build"
 import { recordUsage } from "@/lib/chat/usage"
@@ -156,6 +156,8 @@ export class ChatAgent extends AIChatAgent<Env> {
     // Idempotent: a reconnect, or a second tab, keeps the one alarm.
     if (this.isPrivate)
       await this.scheduleEvery(PRIVATE_CHECK_EVERY, "endIfLeft")
+    // A held mock reply goes on once the chat has another connection.
+    releaseHeldReply(this.name)
     return super.onConnect(connection, ctx)
   }
 
@@ -312,7 +314,8 @@ export class ChatAgent extends AIChatAgent<Env> {
             console.error("Couldn't count the reply's usage", error)
           })
         )
-      }
+      },
+      this.name
     )
     let thinking: number | undefined
     return result.toUIMessageStreamResponse({
