@@ -168,6 +168,51 @@ test.describe("on a phone", () => {
     expect(log?.y).toBeGreaterThanOrEqual(top)
   })
 
+  test("focusing a field hides it from iOS's pan for one frame", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await send(page, "Hello")
+    await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+      "Done."
+    )
+    // iOS pans the page to show a covered field, which dropped the chat and put Search off screen (#398). Chromium
+    // can't pan, so this checks what iOS measures: the field above the screen as it takes focus, back a frame later.
+    const field = page.getByRole("textbox", { name: "Message" })
+    const { before, during, after } = await field.evaluate(async (el) => {
+      el.blur()
+      const bottom = () => el.getBoundingClientRect().bottom
+      const before = bottom()
+      el.focus()
+      const during = bottom()
+      await new Promise(requestAnimationFrame)
+      return { before, during, after: bottom() }
+    })
+    expect(before).toBeGreaterThan(0)
+    expect(during).toBeLessThan(0)
+    expect(after).toBe(before)
+  })
+
+  test("a page panned by a drag with the keyboard up goes back", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const field = page.getByRole("textbox", { name: "Message" })
+    await field.tap()
+    await expect(field).toBeFocused()
+    // What iOS leaves after a drag in the field: the page scrolled, so Search would open above the screen. Scroll
+    // before the mark: with no keyboard here, a scroll clears it.
+    await page.evaluate(async () => {
+      document.body.style.minHeight = "200vh"
+      await new Promise((resolve) => {
+        window.addEventListener("scroll", resolve, { once: true })
+        window.scrollTo(0, 172)
+      })
+      document.documentElement.dataset.keyboardFit = ""
+    })
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0)
+  })
+
   test("a long press on a chat row doesn't select its title", async ({
     page,
   }) => {

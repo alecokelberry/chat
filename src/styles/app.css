@@ -367,6 +367,8 @@
   :root[data-keyboard-fit] & {
     height: var(--keyboard-fit-height);
     translate: 0 var(--keyboard-fit-top);
+    /* A drag outside the thread pans the whole page while the keyboard is up. */
+    touch-action: pinch-zoom;
   }
 }
 

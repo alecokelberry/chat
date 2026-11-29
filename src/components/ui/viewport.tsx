@@ -1,9 +1,35 @@
 // Viewport: follows what's on screen with ui-sdk's bindViewport. <html> gets --visual-viewport-height (it shrinks above the iPhone keyboard) and data-keyboard.
 // It also sets data-keyboard-fit with --keyboard-fit-top/-height for the app shell (lib/keyboard-fit.ts decides). ui-sdk ships bindViewport only from its root entry. Rendered once, by the root document.
+// On a phone it also keeps iOS from panning the page when a field in the shell takes focus (keepPageStill).
 import { bindViewport } from "@ui-sdk/core"
 import { useEffect } from "react"
 
 import { keyboardFit } from "@/lib/keyboard-fit"
+
+/** iOS measures a field as it takes focus, and pans the page (header, Search and all) if the keyboard would cover it.
+ *  For that one frame a field in the shell sits above the screen, where nothing covers it; the shell then shrinks to the room left. */
+function keepPageStill(event: FocusEvent) {
+  const field = event.target
+  if (
+    !(field instanceof HTMLTextAreaElement) ||
+    field.closest(".keyboard-fit") === null ||
+    !matchMedia("(pointer: coarse)").matches
+  )
+    return
+  field.style.setProperty("translate", "0 -200dvh")
+  requestAnimationFrame(() => field.style.removeProperty("translate"))
+}
+
+/** A drag that starts in the field can still pan the page while the keyboard is up, and Search would open above the screen.
+ *  Once the drag settles, the page goes back; the shell follows the pan, so nothing appears to move. */
+function undoPan() {
+  if (
+    document.documentElement.hasAttribute("data-keyboard-fit") &&
+    window.visualViewport?.scale === 1 &&
+    document.activeElement?.closest(".keyboard-fit")
+  )
+    window.scrollTo(0, 0)
+}
 
 export function Viewport() {
   useEffect(() => {
@@ -28,16 +54,23 @@ export function Viewport() {
     }
     const stop = bindViewport(root, {
       onChange: (viewport) => {
+        const opened = keyboard === 0 && viewport.keyboard > 0
         keyboard = viewport.keyboard
         fit()
+        // The page stays still, so a question being edited is brought above the keyboard here.
+        if (opened) document.activeElement?.scrollIntoView({ block: "nearest" })
       },
     })
     // ui-sdk fires only when its own numbers change; the pan shows up in these first (Safari's scrollY leads offsetTop by ~0.4 s).
+    document.addEventListener("focusin", keepPageStill)
+    document.addEventListener("scrollend", undoPan)
     visual?.addEventListener("resize", fit)
     visual?.addEventListener("scroll", fit)
     window.addEventListener("scroll", fit, { passive: true })
     return () => {
       stop()
+      document.removeEventListener("focusin", keepPageStill)
+      document.removeEventListener("scrollend", undoPan)
       visual?.removeEventListener("resize", fit)
       visual?.removeEventListener("scroll", fit)
       window.removeEventListener("scroll", fit)
