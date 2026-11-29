@@ -36,8 +36,14 @@ const budgets = {
   "a saved chat": 684,
 }
 
-/** A string only the Better Auth client's script holds (its passkey calls). */
-const AUTH_CLIENT = "/passkey/generate-authenticate-options"
+/** Strings only the sign-in code's scripts hold, one per package the client
+ *  is made of: Better Auth's core, its passkey plugin and
+ *  `@simplewebauthn/browser`. */
+const AUTH_CLIENT = [
+  "/get-session",
+  "/passkey/generate-authenticate-options",
+  "navigator.credentials.get",
+]
 
 const viewport = { width: 390, height: 844 }
 
@@ -69,7 +75,11 @@ async function firstLoadBytes(
       if (response.status() >= 300 && response.status() < 400) return
       const body = response.body()
       sizes.push(body.then((bytes) => gzipSync(bytes, { level: 6 }).length))
-      authClient.push(body.then((bytes) => bytes.includes(AUTH_CLIENT)))
+      authClient.push(
+        body.then((bytes) =>
+          AUTH_CLIENT.some((marker) => bytes.includes(marker))
+        )
+      )
     })
     await page.goto(url)
     await page.waitForLoadState("networkidle")
