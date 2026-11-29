@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "tsconfigFile": "stryker-no-tsconfig.json",
+  "incremental": true,
+  "reporters": ["clear-text", "progress"],
+  "thresholds": {
+    "break": 65
+  },
+  "ignoreStatic": true,
+  "ignorePatterns": [
+    ".claude",
+    ".github",
+    ".githooks",
+    "e2e",
+    "docs",
+    "dist",
+    "public",
+    "reports",
+    ".stryker-tmp",
+    "blob-report",
+    "playwright-report",
+    "test-results",
+    "backups"
+  ],
+  "vitest": {
+    "configFile": "vitest.stryker.config.ts"
+  }
+}

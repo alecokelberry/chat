@@ -11,6 +11,8 @@
 #   e2e 3/3 ────────┤
 #   burn-in ────────┤  PRs only: each spec file the PR adds or changes, 3
 #                   │  more times, so a new flake fails here, not later
+#   mutation ───────┤  PRs only: plants bugs in the src/lib logic the PR
+#                   │  changes and reports which the unit tests miss
 #                   └─► verify: passes only if every job above passed
 #
 # The ruleset on main requires `verify` alone, so jobs can be added or
@@ -123,6 +125,25 @@ jobs:
           retention-days: 3
           if-no-files-found: ignore
 
+  # Stryker plants bugs (a flipped `<`, a deleted line) in the src/lib logic
+  # this PR touches, and the unit tests have to fail for each one. It reports
+  # the scores and doesn't fail the PR (an old low score would block any PR
+  # touching that file); the full `pnpm mutate` holds the break score. A PR
+  # that touches no such file only pays for the install. See scripts/mutate.mjs.
+  mutation:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: pnpm mutate --since "$BASE"
+
   report:
     needs: e2e
     if: ${{ !cancelled() && needs.e2e.result == 'failure' }}
@@ -149,7 +170,7 @@ jobs:
   # failed or was cancelled, so that it fails instead of being skipped (a
   # skipped required check would count as passing).
   verify:
-    needs: [check, unit, e2e, burn-in]
+    needs: [check, unit, e2e, burn-in, mutation]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2

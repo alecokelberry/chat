@@ -1,6 +1,10 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/routes/**/*.tsx"],
+  "entry": [
+    "src/routes/**/*.tsx",
+    "vitest.stryker.config.ts",
+    "vitest.stryker-seed.ts"
+  ],
   "ignore": [".claude/**"],
   "ignoreDependencies": ["@shikijs/langs-precompiled"],
   "ignoreBinaries": ["perl"]

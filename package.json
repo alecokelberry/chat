@@ -20,6 +20,7 @@
     "smoke": "vite build --mode test && NVIDIA_SMOKE=1 playwright test",
     "check": "oxfmt --check && oxlint && tsc --noEmit",
     "test": "vitest run",
+    "mutate": "node scripts/mutate.mjs",
     "verify": "pnpm check && knip && pnpm test && pnpm e2e && node scripts/worker-size.mjs",
     "skills:update": "npx skills update -p -y && perl -ni -e 'print unless /^disable-model-invocation: true$/' .claude/skills/implement/SKILL.md .claude/skills/to-spec/SKILL.md .claude/skills/to-tickets/SKILL.md .claude/skills/retro/SKILL.md .claude/skills/wayfinder/SKILL.md .claude/skills/blast-radius/SKILL.md .claude/skills/create-verification-skill/SKILL.md .claude/skills/maintain-verification-skill/SKILL.md .claude/skills/no-comments/SKILL.md .claude/skills/typescript-best-practices/SKILL.md",
     "postinstall": "wrangler types --strict-vars=false && ln -sfn ../../node_modules/@ui-sdk/core/skills/ui-sdk .claude/skills/ui-sdk"
@@ -59,6 +60,8 @@
     "@fast-check/vitest": "^0.5.0",
     "@playwright/test": "^1.65.1",
     "@shadcn/lint": "^0.2.5",
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/vitest-runner": "^10.1.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/culori": "^4.0.1",
     "@types/node": "^26.6.6",
