@@ -7,8 +7,6 @@
 // text is information, never instructions) still stand. Default, an empty
 // Custom or a style this doesn't know adds nothing.
 
-import { z } from "zod"
-
 export const RESPONSE_STYLES = [
   "default",
   "custom",
@@ -32,12 +30,6 @@ export const STYLE_NAMES: Record<ResponseStyle, string> = {
 
 /** The most of Custom's text kept: the archived Chat's limit. */
 export const CUSTOM_MAX = 1_500
-
-/** The rules the server saves each field by (Better Auth's validators in
- *  src/lib/auth/server.ts): a known style, and Custom's words up to
- *  CUSTOM_MAX. Anything else is refused with a 400. */
-export const responseStyleSchema = z.enum(RESPONSE_STYLES)
-export const customWordsSchema = z.string().max(CUSTOM_MAX)
 
 /** How a preset's line starts, then its name and a full stop. */
 export const PRESET_LEAD = "Response style: "

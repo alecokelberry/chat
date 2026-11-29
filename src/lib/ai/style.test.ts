@@ -3,10 +3,8 @@ import { expect, test } from "vitest"
 
 import {
   CUSTOM_MAX,
-  customWordsSchema,
   isResponseStyle,
   RESPONSE_STYLES,
-  responseStyleSchema,
   styleInstruction,
   toCustomize,
 } from "@/lib/ai/style"
@@ -54,32 +52,3 @@ it.prop([fc.string()])("an unknown style is read as Default", (style) => {
   expect(customize.style).toBe("default")
   expect(styleInstruction(customize)).toBe(undefined)
 })
-
-it.prop([fc.string({ minLength: 1 }).filter((s) => !isResponseStyle(s))])(
-  "the server refuses a response style it doesn't know",
-  (style) => {
-    expect(responseStyleSchema.safeParse(style).success).toBe(false)
-  }
-)
-
-it.prop([fc.constantFrom(...RESPONSE_STYLES)])(
-  "the server accepts every style Settings offers",
-  (style) => {
-    expect(responseStyleSchema.safeParse(style).success).toBe(true)
-  }
-)
-
-it.prop([
-  fc
-    .integer({ min: CUSTOM_MAX + 1, max: CUSTOM_MAX * 4 })
-    .map((n) => "x".repeat(n)),
-])("the server refuses Custom words over CUSTOM_MAX characters", (words) => {
-  expect(customWordsSchema.safeParse(words).success).toBe(false)
-})
-
-it.prop([fc.string({ maxLength: CUSTOM_MAX })])(
-  "the server accepts Custom words up to CUSTOM_MAX characters",
-  (words) => {
-    expect(customWordsSchema.safeParse(words).success).toBe(true)
-  }
-)

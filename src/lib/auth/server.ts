@@ -18,7 +18,10 @@ import { tanstackStartCookies } from "better-auth/tanstack-start"
 import { passkey } from "@better-auth/passkey"
 import { z } from "zod"
 
-import { customWordsSchema, responseStyleSchema } from "@/lib/ai/style"
+import {
+  customWordsSchema,
+  responseStyleSchema,
+} from "@/lib/auth/customize-rules"
 
 /** The live address, and what every Preview's address ends with
  *  (<branch>-chat.alecokelberry.workers.dev). */
