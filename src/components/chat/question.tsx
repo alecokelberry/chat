@@ -18,9 +18,7 @@ import {
 } from "react"
 import { CheckIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react"
 
-import type { FileUIPart } from "ai"
-
-import type { DocumentData } from "@/lib/chat/documents"
+import type { Attachment } from "@/lib/chat/documents"
 import {
   AttachmentsInput,
   AttachmentTiles,
@@ -37,8 +35,7 @@ import { cn } from "@/lib/utils"
 
 export function Question({
   text,
-  images,
-  documents,
+  attachments,
   busy,
   model,
   onModelChange,
@@ -46,8 +43,7 @@ export function Question({
 }: {
   text: string
   /** The images and documents sent with it, shown above the bubble. */
-  images: FileUIPart[]
-  documents: DocumentData[]
+  attachments: Attachment[]
   /** A reply is streaming: editing waits for it. */
   busy: boolean
   /** The model an edit asks, and a way to switch to one that sees. */
@@ -70,13 +66,19 @@ export function Question({
     return (
       <EditQuestion
         text={text}
-        initial={[
-          ...images,
-          ...documents.map((data) => ({
-            type: "data-document" as const,
-            data,
-          })),
-        ]}
+        initial={attachments.map((attachment): AttachmentPart =>
+          attachment.kind === "image"
+            ? attachment.part
+            : {
+                type: "data-document",
+                data: {
+                  name: attachment.name,
+                  mediaType: attachment.mediaType,
+                  text: attachment.text,
+                  cut: attachment.cut,
+                },
+              }
+        )}
         busy={busy}
         model={model}
         onModelChange={onModelChange}
@@ -87,7 +89,7 @@ export function Question({
 
   return (
     <div data-slot="message" className="group/message flex flex-col gap-2.5">
-      <QuestionAttachments images={images} documents={documents} />
+      <QuestionAttachments attachments={attachments} />
       {text !== "" && <QuestionBubble>{text}</QuestionBubble>}
       <MessageToolbar aria-label="Question actions" reveal="hover" align="end">
         <MessageAction

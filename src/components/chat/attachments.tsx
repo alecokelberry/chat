@@ -14,7 +14,6 @@
 // With images attached and a model that can't see them (Ultra, Lightning),
 // Send waits and a line under the composer offers "Switch to Super".
 import { useRef, useState } from "react"
-import type { FileUIPart } from "ai"
 import { ImageOffIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -45,7 +44,11 @@ import {
   MAX_FILE_BYTES,
   MAX_FILES,
 } from "@/lib/chat/attachments"
-import type { DocumentData } from "@/lib/chat/documents"
+import type {
+  Attachment,
+  DocumentData,
+  ImageAttachment,
+} from "@/lib/chat/documents"
 
 type FileRejection = Parameters<
   NonNullable<React.ComponentProps<typeof FileInput>["onReject"]>
@@ -252,14 +255,14 @@ export function AttachmentTiles({
 /** A question's attachments above its bubble: its images as thumbnails,
  *  each opening full size, then its documents as chips. */
 export function QuestionAttachments({
-  images,
-  documents,
+  attachments,
 }: {
-  images: FileUIPart[]
-  documents: DocumentData[]
+  attachments: Attachment[]
 }) {
-  const [open, setOpen] = useState<FileUIPart | null>(null)
-  if (images.length === 0 && documents.length === 0) return null
+  const [open, setOpen] = useState<ImageAttachment | null>(null)
+  const images = attachments.filter((a) => a.kind === "image")
+  const documents = attachments.filter((a) => a.kind === "document")
+  if (attachments.length === 0) return null
   return (
     <>
       <ul
@@ -267,14 +270,14 @@ export function QuestionAttachments({
         className="flex flex-wrap items-end justify-end gap-2"
       >
         {images.map((image, index) => (
-          <li key={`${index}-${image.filename}`}>
+          <li key={`${index}-${image.name}`}>
             <Button
               variant="outline"
               size="thumbnail"
-              aria-label={`View ${image.filename ?? "image"}`}
+              aria-label={`View ${image.name}`}
               onClick={() => setOpen(image)}
             >
-              <Thumbnail url={image.url} />
+              <Thumbnail url={image.part.url} />
             </Button>
           </li>
         ))}
@@ -285,7 +288,7 @@ export function QuestionAttachments({
         ))}
       </ul>
       <ImageViewer
-        image={open && { url: open.url, name: open.filename ?? "Image" }}
+        image={open && { url: open.part.url, name: open.name }}
         onClose={() => setOpen(null)}
       />
     </>

@@ -21,7 +21,7 @@ import {
 } from "drizzle-orm/sqlite-core"
 import type { UIMessage } from "ai"
 
-import { isDocument } from "@/lib/chat/documents"
+import { attachmentOf } from "@/lib/chat/documents"
 import {
   ATTACHMENT_KINDS,
   LIBRARY_PAGE,
@@ -82,26 +82,25 @@ export type AttachmentRow = {
 const NAME_MAX = 255
 
 /** The bytes a base64 data URL holds, near enough for a size. */
-const dataBytes = (url: string) =>
-  Math.floor(((url.length - url.indexOf(",") - 1) * 3) / 4)
+const dataBytes = (data: string) => Math.floor((data.length * 3) / 4)
 
 /** A question part's row, or null for a part that isn't an attachment. */
 function rowOf(
   part: UIMessage["parts"][number]
 ): Pick<AttachmentRow, "name" | "kind" | "size"> | null {
-  if (part.type === "file" && part.mediaType.startsWith("image/"))
+  const attachment = attachmentOf(part)
+  if (attachment === null) return null
+  if (attachment.kind === "image")
     return {
-      name: (part.filename ?? "Image").slice(0, NAME_MAX),
+      name: attachment.name.slice(0, NAME_MAX),
       kind: "image",
-      size: dataBytes(part.url),
+      size: dataBytes(attachment.data),
     }
-  if (isDocument(part))
-    return {
-      name: part.data.name.slice(0, NAME_MAX),
-      kind: part.data.mediaType === "application/pdf" ? "pdf" : "text",
-      size: part.data.text.length,
-    }
-  return null
+  return {
+    name: attachment.name.slice(0, NAME_MAX),
+    kind: attachment.mediaType === "application/pdf" ? "pdf" : "text",
+    size: attachment.text.length,
+  }
 }
 
 /** When the send of the question at `index` reached the server: its

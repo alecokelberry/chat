@@ -29,8 +29,7 @@ import {
   type UIMessage,
 } from "ai"
 
-import { isImagePart } from "@/lib/chat/attachments"
-import { documentPrompt, isDocument } from "@/lib/chat/documents"
+import { attachmentOf, documentPrompt, isDocument } from "@/lib/chat/documents"
 
 /** The most of a chat, in characters, that goes to the model: about
  *  37,000 tokens, which keeps a reply quick and leaves the model's window
@@ -66,7 +65,7 @@ export async function modelMessages(
 /** A message's images as the model takes them: inline, for a model
  *  that sees images, or "[image: name]" in each one's place for one that
  *  doesn't, so a chat with images goes on after a switch to Ultra. Only
- *  inline images (data URLs, src/lib/chat/attachments.ts) count: any other
+ *  inline images (src/lib/chat/documents.ts) count: any other
  *  file part, like a link the AI SDK would fetch from the server, is
  *  dropped. */
 function imagesFor(message: UIMessage, seesImages: boolean): UIMessage {
@@ -74,9 +73,10 @@ function imagesFor(message: UIMessage, seesImages: boolean): UIMessage {
     ...message,
     parts: message.parts.flatMap((part): UIMessage["parts"] => {
       if (part.type !== "file") return [part]
-      if (!isImagePart(part)) return []
+      const attachment = attachmentOf(part)
+      if (attachment?.kind !== "image") return []
       if (seesImages) return [part]
-      return [{ type: "text", text: `[image: ${part.filename ?? "image"}]` }]
+      return [{ type: "text", text: `[image: ${attachment.name}]` }]
     }),
   }
 }
@@ -87,7 +87,7 @@ type Part = UIMessage["parts"][number]
 function partSize(part: Part): number {
   if (part.type === "text") return part.text.length
   if (isDocument(part)) return documentPrompt(part.data).length
-  if (isImagePart(part)) return IMAGE_COST
+  if (attachmentOf(part)?.kind === "image") return IMAGE_COST
   return 0
 }
 
