@@ -321,6 +321,8 @@ test("offline, Send waits and a line says so; the draft stays, and online again 
   await signInAsDev(page)
   await send(page, "Before the network drops")
   await expect(replies(page).last()).toContainText("Done.")
+  // The reply's code highlighter loads lazily; going offline mid-load made CI's burn-in see a failed import.
+  await page.waitForLoadState("networkidle")
 
   const field = page.getByRole("textbox", { name: "Message" })
   await field.fill("Typed while offline")
