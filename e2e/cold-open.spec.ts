@@ -2,14 +2,18 @@ import type { Browser, Page } from "@playwright/test"
 
 import { expect, replies, send, signInAsDev, test, unique } from "./session"
 
-// A saved chat opened cold: its messages and reply chunk start downloading before hydration (docs/decisions.md).
-// Resource timings say when each began; a page script notes when hydration ended.
+// A saved chat opened cold (a link, a reload, the Home Screen app): its
+// messages and the reply chunk start downloading before the page has
+// hydrated, not one step after another (docs/decisions.md). The page's own
+// resource timings say when each began; a script on the page notes when
+// hydration ended (the agent bridge sees the controls).
 
 const MESSAGES = /\/api\/chats\/[0-9a-f-]{36}\/get-messages/
 const viewport = { width: 390, height: 844 }
 
 test.use({ viewport })
 
+/** Opens `path` in a fresh context (cold cache) signed in as `page`. */
 async function coldOpen(browser: Browser, page: Page, path: string) {
   const context = await browser.newContext({
     storageState: await page.context().storageState(),
@@ -35,6 +39,7 @@ async function coldOpen(browser: Browser, page: Page, path: string) {
   return { context, cold, fetches }
 }
 
+/** When each matching resource began, and when hydration ended, in ms. */
 const startsOf = (cold: Page, pattern: string) =>
   cold.evaluate((source) => {
     const re = new RegExp(source)

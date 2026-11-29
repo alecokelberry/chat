@@ -14,11 +14,15 @@ import {
   unique,
 } from "./session"
 
-// Switching chats (src/lib/chat/messages-cache.ts): chats load on pointer intent and show from memory at once.
-// Holds back the socket and network rather than timing.
+// Switching chats (src/lib/chat/messages-cache.ts): a chat's messages start
+// loading when the pointer lands on a link to it, recently opened chats stay
+// in memory, and the chat screen shows what it has at once instead of
+// waiting for its socket. These tests prove the wait is gone by holding
+// things back (the socket, the network), not by timing.
 
 const MESSAGES = /\/api\/chats\/[0-9a-f-]{36}\/get-messages/
 
+/** Starts a chat with `text`, answered, and returns its path. */
 async function startChat(page: Page, text: string) {
   await send(page, text)
   await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
@@ -27,6 +31,7 @@ async function startChat(page: Page, text: string) {
   return new URL(page.url()).pathname
 }
 
+/** A new chat's page (a full load, so the app has no chat in memory). */
 async function freshHome(page: Page) {
   await page.goto("/")
   await hydrated(page)
@@ -35,6 +40,7 @@ async function freshHome(page: Page) {
 const row = (page: Page, path: string) =>
   sidebar(page).locator(`a[href="${path}"]`)
 
+/** Counts the get-messages requests the page makes for each chat. */
 function countFetches(page: Page) {
   const counts = new Map<string, number>()
   page.on("request", (request) => {
@@ -54,6 +60,7 @@ test("a chat opens from the list with its socket held closed", async ({
   const text = unique("Held socket")
   const path = await startChat(page, text)
   await freshHome(page)
+  // Nothing answers on any chat's socket from here on.
   await page.routeWebSocket(/\/api\/chats\//, () => {})
   await row(page, path).click()
   await expect(questions(page)).toHaveText([text])
@@ -77,6 +84,7 @@ test("hovering a chat's row loads its messages before any click", async ({
 })
 
 test.describe("with the network held", () => {
+  // Each held request logs a failed load.
   test.use({ allowedProblems: [/ERR_FAILED/] })
 
   test("going back to a chat opened a moment ago shows it", async ({
@@ -92,6 +100,7 @@ test.describe("with the network held", () => {
     await expect(questions(page)).toHaveText([first])
     await row(page, secondPath).click()
     await expect(page).toHaveURL(secondPath)
+    // Hold the network: the chat must come from memory.
     await page.route(MESSAGES, (route) => route.abort())
     await row(page, firstPath).click()
     await expect(questions(page)).toHaveText([first])
@@ -128,6 +137,7 @@ test("a reply another tab added shows up after a fast open", async ({
   await page.getByRole("link", { name: "New chat" }).first().click()
   await expect(greeting(page)).toBeVisible()
 
+  // The other tab asks one more question in the first chat.
   const other = await context.newPage()
   await other.goto(path)
   await hydrated(other)
@@ -135,6 +145,7 @@ test("a reply another tab added shows up after a fast open", async ({
   await send(other, more)
   await expect(replies(other)).toHaveCount(2)
 
+  // This one still holds the old chat in memory; the socket sync wins.
   await row(page, path).click()
   await expect(questions(page).last()).toHaveText(more)
   await expect(replies(page)).toHaveCount(2)
