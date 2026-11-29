@@ -253,7 +253,6 @@ export async function mockRead(
       { once: true }
     )
   })
-  if (url.includes("unreadable")) throw new Error("Keenable couldn't read it")
   return { url, title: MOCK_PAGE_TITLE, content: MOCK_PAGE, truncated: false }
 }
 
