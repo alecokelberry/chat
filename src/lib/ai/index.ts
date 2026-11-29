@@ -14,7 +14,7 @@ import {
 } from "ai"
 
 import { modelMessages } from "@/lib/ai/history"
-import { mockModel } from "@/lib/ai/mock"
+import { mockModel, releaseHeld } from "@/lib/ai/mock"
 import { styleInstruction, type Customize } from "@/lib/ai/style"
 import { lastModel, lastTimeZone, LIGHTNING } from "@/lib/ai/models"
 import { READ_LIMIT, readPage } from "@/lib/ai/read-page"
@@ -24,17 +24,22 @@ import { failWhenSilent, SilentModelError } from "@/lib/ai/silence"
 import { knownAddresses } from "@/lib/ai/web-address"
 import { isDocument } from "@/lib/chat/documents"
 
+/** Lets a held mock reply go on (src/lib/ai/mock.ts); only the mock holds. */
+export function releaseHeldReply(chat: string) {
+  if (env.MOCK_MODEL === "1") releaseHeld(chat)
+}
+
 const SILENCE_LIMIT_MS = env.MOCK_MODEL === "1" ? 1_500 : 30_000
 
-function model(id: string) {
+function model(id: string, chat = "") {
   return wrapLanguageModel({
-    model: baseModel(id),
+    model: baseModel(id, chat),
     middleware: failWhenSilent(SILENCE_LIMIT_MS),
   })
 }
 
-function baseModel(id: string) {
-  if (env.MOCK_MODEL === "1") return mockModel(id)
+function baseModel(id: string, chat: string) {
+  if (env.MOCK_MODEL === "1") return mockModel(id, chat)
   const nvidia = createOpenAICompatible({
     name: "nvidia",
     // AI_GATEWAY_URL is the gateway's NVIDIA route, ending in
@@ -51,12 +56,13 @@ export async function streamReply(
   messages: UIMessage[],
   abortSignal: AbortSignal | undefined,
   customize: Customize,
-  onUsage: (usage: ReplyTokens) => void
+  onUsage: (usage: ReplyTokens) => void,
+  chat: string
 ) {
   const chosen = lastModel(messages)
   const known = knownAddresses(ownWords(messages))
   return streamText({
-    model: model(chosen.id),
+    model: model(chosen.id, chat),
     instructions: instructions(new Date(), lastTimeZone(messages), customize),
     messages: await modelMessages(messages, chosen.seesImages),
     tools: { webSearch: webSearch(known), readPage: readPage(known) },

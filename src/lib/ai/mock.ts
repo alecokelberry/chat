@@ -1,6 +1,9 @@
 // The mock model: stands in for NVIDIA when MOCK_MODEL is "1", so tests never call NVIDIA. It streams a fixed
 // reply word by word; trigger words in the message ("(paced)", "(slow)", "burst", "markdown", "search", "read <address>",
 // "(busy N)", "(silent N)", "(stalls)" and so on, see PACES and the matchers below) pick the behavior a test needs.
+// "(slow)" is a reply held mid-way: it streams HELD_WORDS words, then waits until the chat gets another connection
+// (a reload or a second tab: ChatAgent.onConnect calls releaseHeld), then finishes at HELD_PACE_MS a word. A test
+// sees the reply mid-stream for as long as it likes, with no timer to race; the hold is released by the abort too.
 import { APICallError, simulateReadableStream } from "ai"
 import { MockLanguageModelV4 } from "ai/test"
 
@@ -59,12 +62,70 @@ export const BURSTS = [
 
 const PACES: [marker: string, ms: number][] = [
   ["burst", 600],
-  ["(slow)", 250],
   ["(paced)", 60],
 ]
 
 const paceOf = (message: string) =>
   PACES.find(([marker]) => message.includes(marker))?.[1]
+
+const HELD = "(slow)"
+const HELD_WORDS = 4
+const HELD_PACE_MS = 100
+const HELD_BEAT_MS = 500
+
+/** Each held reply's release, by chat (the agent's name). */
+const holds = new Map<string, () => void>()
+
+/** Lets the chat's held reply go on; nothing if none is held. */
+export function releaseHeld(chat: string) {
+  holds.get(chat)?.()
+}
+
+/** The chunks as they come, but after `after` of them waits for
+ *  releaseHeld(chat) (or an abort), then goes on at HELD_PACE_MS a chunk.
+ *  While it waits it sends a raw chunk every so often, which the silence
+ *  limit (src/lib/ai/silence.ts) counts as the model still talking and the
+ *  reply ignores. */
+function holdAfter(
+  chunks: LanguageModelV4StreamPart[],
+  after: number,
+  chat: string,
+  abortSignal: AbortSignal | undefined
+) {
+  let next = 0
+  const hold: { released: boolean; wake: () => void } = {
+    released: false,
+    wake: () => {},
+  }
+  // The wait above can end with a release, which the compiler can't see.
+  const stillHeld = () => !hold.released
+  const release = () => {
+    hold.released = true
+    hold.wake()
+  }
+  abortSignal?.addEventListener("abort", release, { once: true })
+  return new ReadableStream<LanguageModelV4StreamPart>({
+    async pull(controller) {
+      if (next === after && !hold.released) {
+        holds.set(chat, release)
+        await new Promise<void>((resolve) => {
+          hold.wake = resolve
+          setTimeout(resolve, HELD_BEAT_MS)
+        })
+        if (!stillHeld()) {
+          controller.enqueue({ type: "raw", rawValue: "held" })
+          return
+        }
+      }
+      if (next > after)
+        await new Promise((resolve) => setTimeout(resolve, HELD_PACE_MS))
+      holds.delete(chat)
+      const chunk = chunks[next++]
+      if (chunk === undefined) controller.close()
+      else controller.enqueue(chunk)
+    },
+  })
+}
 
 const wordDelay = (message: string) => paceOf(message) ?? 0
 
@@ -418,7 +479,7 @@ const toolCall = (
 
 const TITLE = "Talking to the mock model"
 
-export function mockModel(modelId: string): MockLanguageModelV4 {
+export function mockModel(modelId: string, chat: string): MockLanguageModelV4 {
   return new MockLanguageModelV4({
     modelId,
     doGenerate: async () => ({
@@ -449,48 +510,53 @@ export function mockModel(modelId: string): MockLanguageModelV4 {
               replyTo(message, modelId, thinking, asked, styleOf(prompt))
           )
       const thoughts = thinking ? wordsOf(REASONING) : []
-      return {
-        stream: simulateReadableStream({
-          initialDelayInMs: firstWordDelay(message),
-          chunkDelayInMs: wordDelay(message),
-          chunks: [
-            ...(thinking
-              ? [
-                  { type: "reasoning-start" as const, id: "thinking" },
-                  ...thoughts.map((delta) => ({
-                    type: "reasoning-delta" as const,
-                    id: "thinking",
-                    delta,
-                  })),
-                  { type: "reasoning-end" as const, id: "thinking" },
-                ]
-              : []),
-            { type: "text-start", id: "reply" },
-            ...words.map((delta) => ({
-              type: "text-delta" as const,
-              id: "reply",
-              delta,
-            })),
-            { type: "text-end", id: "reply" },
-            {
-              type: "finish",
-              finishReason: { unified: "stop", raw: undefined },
-              usage: {
-                inputTokens: {
-                  total: 0,
-                  noCache: 0,
-                  cacheRead: undefined,
-                  cacheWrite: undefined,
-                },
-                outputTokens: {
-                  total: thoughts.length + words.length,
-                  text: words.length,
-                  reasoning: thoughts.length,
-                },
-              },
+      const chunks: LanguageModelV4StreamPart[] = [
+        ...(thinking
+          ? [
+              { type: "reasoning-start" as const, id: "thinking" },
+              ...thoughts.map((delta) => ({
+                type: "reasoning-delta" as const,
+                id: "thinking",
+                delta,
+              })),
+              { type: "reasoning-end" as const, id: "thinking" },
+            ]
+          : []),
+        { type: "text-start", id: "reply" },
+        ...words.map((delta) => ({
+          type: "text-delta" as const,
+          id: "reply",
+          delta,
+        })),
+        { type: "text-end", id: "reply" },
+        {
+          type: "finish",
+          finishReason: { unified: "stop", raw: undefined },
+          usage: {
+            inputTokens: {
+              total: 0,
+              noCache: 0,
+              cacheRead: undefined,
+              cacheWrite: undefined,
             },
-          ],
-        }),
+            outputTokens: {
+              total: thoughts.length + words.length,
+              text: words.length,
+              reasoning: thoughts.length,
+            },
+          },
+        },
+      ]
+      const heldAt =
+        chunks.findIndex((c) => c.type === "text-start") + 1 + HELD_WORDS
+      return {
+        stream: message.includes(HELD)
+          ? holdAfter(chunks, heldAt, chat, abortSignal)
+          : simulateReadableStream({
+              initialDelayInMs: firstWordDelay(message),
+              chunkDelayInMs: wordDelay(message),
+              chunks,
+            }),
       }
     },
   })
