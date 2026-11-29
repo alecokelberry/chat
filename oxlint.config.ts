@@ -58,6 +58,12 @@ const shapeRules: DummyRuleMap = {
 
 // One icon per meaning: a chat and a private chat come from
 // components/ui/chat-icons, never lucide's own, or they drift (DESIGN.md).
+const uiSdkOnlyViaComponents = {
+  group: ["@ui-sdk/**"],
+  message:
+    "Use components/ui, not ui-sdk directly. Add or extend a component there (DESIGN.md).",
+}
+
 const chatIconsOnly = {
   name: "lucide-react",
   importNames: [
@@ -117,13 +123,7 @@ export default defineConfig({
       "error",
       {
         paths: [chatIconsOnly],
-        patterns: [
-          {
-            group: ["@ui-sdk/**"],
-            message:
-              "Use components/ui, not ui-sdk directly. Add or extend a component there (DESIGN.md).",
-          },
-        ],
+        patterns: [uiSdkOnlyViaComponents],
       },
     ],
     "ui/no-raw-button": "error",
@@ -154,13 +154,7 @@ export default defineConfig({
         "no-restricted-imports": [
           "error",
           {
-            patterns: [
-              {
-                group: ["@ui-sdk/**"],
-                message:
-                  "Use components/ui, not ui-sdk directly. Add or extend a component there (DESIGN.md).",
-              },
-            ],
+            patterns: [uiSdkOnlyViaComponents],
             paths: [
               {
                 name: "@playwright/test",
@@ -204,13 +198,7 @@ export default defineConfig({
         "no-restricted-imports": [
           "error",
           {
-            patterns: [
-              {
-                group: ["@ui-sdk/**"],
-                message:
-                  "Use components/ui, not ui-sdk directly. Add or extend a component there (DESIGN.md).",
-              },
-            ],
+            patterns: [uiSdkOnlyViaComponents],
           },
         ],
       },

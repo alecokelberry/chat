@@ -558,14 +558,8 @@
 @utility duration-pane {
   transition-duration: var(--duration-pane);
 }
-@utility duration-base {
-  transition-duration: var(--duration-base);
-}
 @utility duration-menu {
   transition-duration: var(--duration-menu);
-}
-@utility duration-spin {
-  transition-duration: var(--duration-spin);
 }
 @utility duration-sidebar {
   transition-duration: var(--duration-sidebar);
