@@ -17,13 +17,21 @@ const NAV_KEYS = new Set([
 export function FocusModality() {
   useEffect(() => {
     const root = document.documentElement
-    const onPointer = (event: PointerEvent) =>
-      root.setAttribute("data-pointer", event.pointerType || "mouse")
-    const onMove = (event: PointerEvent) => {
-      const last = root.getAttribute("data-pointer")
-      if (last !== null && last !== (event.pointerType || "mouse"))
-        onPointer(event)
+    // Written only when the type changes: a write restyles the whole page, which a long chat feels on every tap.
+    const onPointer = (event: PointerEvent) => {
+      const type = event.pointerType || "mouse"
+      if (root.getAttribute("data-pointer") !== type)
+        root.setAttribute("data-pointer", type)
     }
+    const onMove = (event: PointerEvent) => {
+      if (root.hasAttribute("data-pointer")) onPointer(event)
+    }
+    // A phone starts marked touch: the first tap would otherwise flip the mark and restyle the whole page right as it lands.
+    if (
+      !root.hasAttribute("data-pointer") &&
+      matchMedia("(hover: none) and (pointer: coarse)").matches
+    )
+      root.setAttribute("data-pointer", "touch")
     const onKey = (event: KeyboardEvent) => {
       const typing =
         event.target instanceof HTMLElement &&
