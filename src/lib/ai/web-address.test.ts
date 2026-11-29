@@ -48,6 +48,16 @@ const publicName = fc
   )
   .map(([label, tld]) => `${label}.${tld}`)
 
+/** What may sit around a written address in a message or a page. */
+const around = fc.constantFrom(
+  (url: string) => url,
+  (url: string) => `see ${url} now`,
+  (url: string) => `see ${url}.`,
+  (url: string) => `(${url}), and`,
+  (url: string) => `[a page](${url})`,
+  (url: string) => `"${url}"\nnext line`
+)
+
 describe("refusalFor", () => {
   it.prop([scheme, privateHost, path])(
     "refuses any private or local IPv4 address, however it's written",
@@ -169,16 +179,6 @@ describe("appearsIn", () => {
       fc.constantFrom(..."aZ9%/=&#_-~".split(""))
     )
     .map(([more, one]) => more + one)
-  /** What may sit around a written address in a message or a page. */
-  const around = fc.constantFrom(
-    (url: string) => url,
-    (url: string) => `see ${url} now`,
-    (url: string) => `see ${url}.`,
-    (url: string) => `(${url}), and`,
-    (url: string) => `[a page](${url})`,
-    (url: string) => `"${url}"\nnext line`
-  )
-
   it.prop([address, around])(
     "finds an address written out whole",
     (url, wrap) => {
@@ -232,20 +232,50 @@ describe("writtenIn", () => {
 })
 
 describe("knownAddresses", () => {
-  test("opens a link a page gives only on that page's site", () => {
-    const known = knownAddresses(["read https://example.org/a"])
-    known.add(
-      "see https://example.org/b and https://other.example.net/c",
-      "example.org"
-    )
-    expect(known.has("https://example.org/a")).toBe(true)
-    expect(known.has("https://example.org/b")).toBe(true)
-    expect(known.has("https://other.example.net/c")).toBe(false)
-  })
+  const address = fc.tuple(scheme, publicName, path)
+  /** Where a link's host stands against the page's own host. */
+  const sameSite = fc.constantFrom(
+    (host: string) => host,
+    (host: string) => `www.${host}`
+  )
+  const otherSite = fc.constantFrom(
+    (host: string) => `sub.${host}`,
+    (host: string) => `${host}.example.net`,
+    (host: string) => `not-${host}`,
+    (host: string) => `${host.replace(/\.[^.]+$/, "")}.invalid.test`,
+    () => "unrelated.example.net"
+  )
 
-  test("opens a search result's own address on any site", () => {
-    const known = knownAddresses([])
-    known.add("https://other.example.net/c")
-    expect(known.has("https://other.example.net/c")).toBe(true)
-  })
+  it.prop([address, sameSite, path, around])(
+    "opens a link a page gives on that page's own site",
+    ([s, host, p], onSite, linkPath, wrap) => {
+      const page = `${s}://${host}${p}`
+      const link = `${s}://${onSite(host)}${linkPath}`
+      const known = knownAddresses([])
+      known.add(wrap(link), siteOf(page) ?? undefined)
+      expect(known.has(link)).toBe(true)
+    }
+  )
+
+  it.prop([address, otherSite, path, around])(
+    "never opens a link a page gives on any other site",
+    ([s, host, p], elsewhere, linkPath, wrap) => {
+      const page = `${s}://${host}${p}`
+      const link = `${s}://${elsewhere(host)}${linkPath}`
+      expect(siteOf(link)).not.toBe(siteOf(page))
+      const known = knownAddresses([])
+      known.add(wrap(link), siteOf(page) ?? undefined)
+      expect(known.has(link)).toBe(false)
+    }
+  )
+
+  it.prop([address, around])(
+    "opens a search result's own address on any site",
+    ([s, host, p], wrap) => {
+      const known = knownAddresses([])
+      const link = `${s}://${host}${p}`
+      known.add(wrap(link))
+      expect(known.has(link)).toBe(true)
+    }
+  )
 })

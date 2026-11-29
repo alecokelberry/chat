@@ -1,3 +1,4 @@
+import { fc, it } from "@fast-check/vitest"
 import { wrapLanguageModel } from "ai"
 import { MockLanguageModelV4 } from "ai/test"
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
@@ -72,38 +73,6 @@ describe("failWhenSilent", () => {
     await expect(result).resolves.toHaveProperty("stream")
   })
 
-  test("ends a stream that goes quiet partway with an error part", async () => {
-    const { model, open, word } = controlledModel()
-    open()
-    const { stream } = await call(model)
-    word("Hello")
-    const parts = readAll(stream)
-    await vi.advanceTimersByTimeAsync(LIMIT)
-    const sent = await parts
-    expect(sent[0]).toMatchObject({ delta: "Hello" })
-    expect(sent.at(-1)).toEqual({
-      type: "error",
-      error: expect.any(SilentModelError),
-    })
-  })
-
-  test("lets a slow but steady stream finish: each word restarts the wait", async () => {
-    const { model, open, word, end } = controlledModel()
-    open()
-    const { stream } = await call(model)
-    const parts = readAll(stream)
-    for (const delta of ["one", "two", "three", "four"]) {
-      await vi.advanceTimersByTimeAsync(LIMIT - 1)
-      word(delta)
-    }
-    end()
-    expect(await parts).toEqual(
-      ["one", "two", "three", "four"].map((delta) =>
-        expect.objectContaining({ delta })
-      )
-    )
-  })
-
   test("raises no silence after Stop", async () => {
     const { model, open, end } = controlledModel()
     open()
@@ -115,4 +84,56 @@ describe("failWhenSilent", () => {
     end()
     expect(await parts).toEqual([])
   })
+
+  /** A reply streamed word by word, each word after its pause, until a
+   *  pause reaches the limit (the silence error ends it) or the words run
+   *  out. What the person is sent, in order. */
+  async function play(pauses: number[]) {
+    const { model, open, word, end } = controlledModel()
+    open()
+    const { stream } = await call(model)
+    const parts = readAll(stream)
+    for (const [index, pause] of pauses.entries()) {
+      await vi.advanceTimersByTimeAsync(pause)
+      if (pause >= LIMIT) return parts
+      word(`word ${index}`)
+    }
+    end()
+    return parts
+  }
+
+  const words = (count: number) =>
+    Array.from({ length: count }, (_, index) =>
+      expect.objectContaining({ delta: `word ${index}` })
+    )
+
+  /** A pause that doesn't end the reply: up to a millisecond short. */
+  const shortPause = fc.oneof(
+    fc.integer({ min: 0, max: LIMIT - 1 }),
+    fc.constantFrom(0, 1, LIMIT - 1)
+  )
+  /** A pause that does: the limit exactly, one past it, up to minutes. */
+  const longPause = fc.oneof(
+    fc.integer({ min: LIMIT, max: 10 * 60_000 }),
+    fc.constantFrom(LIMIT, LIMIT + 1)
+  )
+
+  it.prop([fc.array(shortPause, { maxLength: 12 })])(
+    "finishes with every word when no pause reaches the limit",
+    async (pauses) => {
+      expect(await play(pauses)).toEqual(words(pauses.length))
+    }
+  )
+
+  it.prop([fc.array(shortPause, { maxLength: 12 }), longPause])(
+    "ends at the first pause that reaches the limit, keeping the words before it",
+    async (before, pause) => {
+      const sent = await play([...before, pause])
+      expect(sent.slice(0, -1)).toEqual(words(before.length))
+      expect(sent.at(-1)).toEqual({
+        type: "error",
+        error: expect.any(SilentModelError),
+      })
+    }
+  )
 })
