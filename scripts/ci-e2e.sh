@@ -24,4 +24,5 @@ if [ "$(cat "$RUNNER_TEMP/browser.done")" != 0 ]; then
   exit 1
 fi
 
+echo "Build, database and browser ready after ${SECONDS} s; starting Playwright."
 E2E_DB_READY=1 exec pnpm exec playwright test "$@"
