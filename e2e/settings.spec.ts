@@ -462,20 +462,27 @@ test.describe("on a computer", () => {
     test.use({ allowedProblems: [/status of 400/] })
 
     // The rules themselves (every length and style) are Vitest properties
-    // in src/lib/ai/style.test.ts; this proves the server applies them.
-    test("the server refuses a response style it doesn't know", async ({
+    // in src/lib/auth/customize-rules.test.ts; this proves the server
+    // attaches them to both fields.
+    test("the server refuses a style it doesn't know and Custom words over the limit", async ({
       page,
     }) => {
       await signInAsDev(page)
-      const status = await page.evaluate(async () => {
-        const response = await fetch("/api/auth/update-user", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ responseStyle: "pirate" }),
-        })
-        return response.status
+      const statuses = await page.evaluate(async () => {
+        const post = async (body: object) =>
+          (
+            await fetch("/api/auth/update-user", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify(body),
+            })
+          ).status
+        return [
+          await post({ responseStyle: "pirate" }),
+          await post({ customInstructions: "x".repeat(1_501) }),
+        ]
       })
-      expect(status).toBe(400)
+      expect(statuses).toEqual([400, 400])
     })
   })
 

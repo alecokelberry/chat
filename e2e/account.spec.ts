@@ -109,6 +109,30 @@ test.describe("on a computer", () => {
     await expect.poll(background).toBe(LIGHT)
   })
 
+  test("a saved theme colors the status bar before the app's scripts run", async ({
+    page,
+  }) => {
+    // The phone is light; Dark is picked with the sign-in switch, so it's
+    // saved the way ui-sdk saves it. After a reload with the app's own
+    // scripts emptied, only the head's inline script can set the color.
+    await page.goto("/sign-in")
+    // A tap before React hydrates the switch is lost.
+    await hydrated(page)
+    await page.getByRole("button", { name: "Dark theme" }).click()
+    await expect(page.locator("html")).toHaveAttribute(
+      "data-color-scheme",
+      "dark"
+    )
+    await page.route("**/*.js", (route) =>
+      route.fulfill({ contentType: "text/javascript", body: "" })
+    )
+    await page.reload()
+    const statusBar = page.locator('meta[name="theme-color"]')
+    await expect(statusBar).toHaveCount(2)
+    await expect(statusBar.first()).toHaveAttribute("content", "#1e1d1d")
+    await expect(statusBar.last()).toHaveAttribute("content", "#1e1d1d")
+  })
+
   test("the server writes the saved theme's status bar color, with no scripts", async ({
     browser,
   }) => {
@@ -432,6 +456,9 @@ test.describe("on a phone", () => {
       "dark"
     )
     await expect.poll(() => statusBar(page)).toBe(DARK)
+    // The next launch starts dark too: theme-color is what it reads first.
+    const statusBarTag = page.locator('meta[name="theme-color"]')
+    await expect(statusBarTag.first()).toHaveAttribute("content", "#1e1d1d")
     // The drawer and menu were out of the top layer but still shown for
     // the one frame the strip showed, then back, focus where the tap left
     // it.

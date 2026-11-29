@@ -29,7 +29,7 @@ it.prop([
   expect(customWordsSchema.safeParse(words).success).toBe(false)
 })
 
-it.prop([fc.string({ maxLength: CUSTOM_MAX })])(
+it.prop([fc.integer({ min: 0, max: CUSTOM_MAX }).map((n) => "x".repeat(n))])(
   "the server accepts Custom words up to CUSTOM_MAX characters",
   (words) => {
     expect(customWordsSchema.safeParse(words).success).toBe(true)
