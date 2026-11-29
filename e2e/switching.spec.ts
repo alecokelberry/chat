@@ -1,0 +1,182 @@
+import type { Page } from "@playwright/test"
+
+import {
+  expect,
+  hydrated,
+  questions,
+  replies,
+  send,
+  settled,
+  sidebar,
+  signInAsDev,
+  test,
+  unique,
+} from "./session"
+
+// Switching chats (src/lib/chat/messages-cache.ts): a chat's messages start
+// loading when the pointer lands on a link to it, recently opened chats stay
+// in memory, and the chat screen shows what it has at once instead of
+// waiting for its socket. These tests prove the wait is gone by holding
+// things back (the socket, the network), not by timing.
+
+const MESSAGES = /\/api\/chats\/[0-9a-f-]{36}\/get-messages/
+
+/** Starts a chat with `text`, answered, and returns its path. */
+async function startChat(page: Page, text: string) {
+  await send(page, text)
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
+  await expect(replies(page)).toContainText("Done.")
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  return new URL(page.url()).pathname
+}
+
+/** A new chat's page (a full load, so the app has no chat in memory). */
+async function freshHome(page: Page) {
+  await page.goto("/")
+  await hydrated(page)
+}
+
+const row = (page: Page, path: string) =>
+  sidebar(page).locator(`a[href="${path}"]`)
+
+/** Counts the get-messages requests the page makes for each chat. */
+function countFetches(page: Page) {
+  const counts = new Map<string, number>()
+  page.on("request", (request) => {
+    const id = MESSAGES.exec(request.url())?.[0]
+    if (id !== undefined) counts.set(id, (counts.get(id) ?? 0) + 1)
+  })
+  return (path: string) =>
+    [...counts]
+      .filter(([url]) => url.includes(path.split("/").at(-1) ?? "?"))
+      .reduce((sum, [, n]) => sum + n, 0)
+}
+
+test("a chat opens from the list with its socket held closed", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const text = unique("Held socket")
+  const path = await startChat(page, text)
+  await freshHome(page)
+  // Nothing answers on any chat's socket from here on.
+  await page.routeWebSocket(/\/api\/chats\//, () => {})
+  await row(page, path).click()
+  await expect(questions(page)).toHaveText([text])
+  await expect(replies(page)).toContainText("Done.")
+})
+
+test("hovering a chat's row loads its messages before any click", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const path = await startChat(page, unique("Hover first"))
+  await freshHome(page)
+  const fetched = countFetches(page)
+  await row(page, path).hover()
+  await expect.poll(() => fetched(path)).toBe(1)
+  await expect(page).toHaveURL(/\/$/)
+  await row(page, path).click()
+  await expect(replies(page)).toContainText("Done.")
+  await settled(page)
+  expect(fetched(path)).toBe(1)
+})
+
+test.describe("with the network held", () => {
+  // Each held request logs a failed load.
+  test.use({ allowedProblems: [/ERR_FAILED/] })
+
+  test("going back to a chat opened a moment ago shows it", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const first = unique("Back and forth one")
+    const firstPath = await startChat(page, first)
+    await page.getByRole("link", { name: "New chat" }).first().click()
+    const secondPath = await startChat(page, unique("Back and forth two"))
+    await row(page, firstPath).click()
+    await expect(questions(page)).toHaveText([first])
+    await row(page, secondPath).click()
+    await expect(page).toHaveURL(secondPath)
+    // Hold the network: the chat must come from memory.
+    await page.route(MESSAGES, (route) => route.abort())
+    await row(page, firstPath).click()
+    await expect(questions(page)).toHaveText([first])
+    await expect(replies(page)).toContainText("Done.")
+  })
+})
+
+test("a reply another tab added shows up after a fast open", async ({
+  page,
+  context,
+}) => {
+  await signInAsDev(page)
+  const path = await startChat(page, unique("Two tabs"))
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await startChat(page, unique("Elsewhere"))
+  await row(page, path).click()
+  await expect(replies(page)).toHaveCount(1)
+  await page.getByRole("link", { name: "New chat" }).first().click()
+
+  // The other tab asks one more question in the first chat.
+  const other = await context.newPage()
+  await other.goto(path)
+  await hydrated(other)
+  const more = unique("Added in the other tab")
+  await send(other, more)
+  await expect(replies(other)).toHaveCount(2)
+
+  // This one still holds the old chat in memory; the socket sync wins.
+  await row(page, path).click()
+  await expect(questions(page).last()).toHaveText(more)
+  await expect(replies(page)).toHaveCount(2)
+})
+
+test("a reply still streaming when its chat opens keeps streaming", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, unique("Resume me (paced)"))
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
+  const path = new URL(page.url()).pathname
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await row(page, path).click()
+  await expect(replies(page)).toContainText("Done.")
+})
+
+test("a deleted chat is gone, not shown from memory", async ({ page }) => {
+  await signInAsDev(page)
+  const path = await startChat(page, unique("Delete from memory"))
+  await page.getByRole("button", { name: "Chat actions" }).click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await page.evaluate(() => window.toast.dismiss())
+  await expect(row(page, path)).toHaveCount(0)
+  await page.goto(path)
+  await expect(page.getByRole("heading", { name: /not found/i })).toBeVisible()
+  await expect(questions(page)).toHaveCount(0)
+})
+
+test("after an Edit, going back to the chat shows the new version", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const path = await startChat(page, unique("Before the edit"))
+  await questions(page).first().hover()
+  await page
+    .getByRole("toolbar", { name: "Question actions" })
+    .first()
+    .getByRole("button", { name: "Edit message" })
+    .click()
+  const field = page.getByRole("textbox", { name: "Edit question" })
+  const edited = unique("After the edit")
+  await field.fill(edited)
+  await page.keyboard.press("Enter")
+  await expect(questions(page)).toHaveText([edited])
+  await expect(replies(page)).toContainText("Done.")
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await row(page, path).click()
+  await expect(questions(page)).toHaveText([edited])
+})
