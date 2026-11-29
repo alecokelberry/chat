@@ -12,7 +12,7 @@ import { expect, replies, send, signInAsDev, test, unique } from "./session"
 
 // Reading a page in a reply (src/lib/ai/read-page.ts, thread.tsx,
 // sources.tsx), on the mock model: a message with "read <address>" makes
-// it read that page, and mockRead answers after a second with a canned
+// it read that page, and mockRead answers after a second ("(hold)": when the chat gets another connection) with a canned
 // page that tries to give orders; "(read N)" asks for N reads, "(obey)"
 // follows the page's hidden orders and "(follow)" its link
 // (src/lib/ai/mock.ts). Nothing here reaches Keenable.
@@ -24,10 +24,12 @@ test("a pasted link is read, and listed as a source", async ({ page }) => {
     dialogs.push(dialog.message())
     void dialog.dismiss()
   })
-  await send(page, unique("Please read https://example.org/article"))
+  // "(hold)" keeps the read going until the chat gets another connection.
+  await send(page, unique("Please read https://example.org/article (hold)"))
   await expect(
     page.getByRole("button", { name: "Reading the page…" })
   ).toBeVisible()
+  await page.reload()
   const step = page.getByRole("button", { name: "Read · 1 site" })
   await expect(step).toBeVisible()
   await expect(replies(page)).toHaveText(READ_REPLY)

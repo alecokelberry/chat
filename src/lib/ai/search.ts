@@ -5,7 +5,7 @@ import { tool } from "ai"
 import { z } from "zod"
 
 import { guarded, keenable } from "@/lib/ai/keenable"
-import { mockSearch } from "@/lib/ai/mock"
+import { mockSearch, type ToolAsk } from "@/lib/ai/mock"
 import { siteOf, type KnownAddresses } from "@/lib/ai/web-address"
 
 export const SEARCH_LIMIT = 3
@@ -63,7 +63,7 @@ async function search(query: string, abortSignal: AbortSignal | undefined) {
   return toResults(KeenableResults.parse(json).results)
 }
 
-export const webSearch = (known: KnownAddresses) => {
+export const webSearch = (known: KnownAddresses, asked: ToolAsk) => {
   let left = SEARCH_LIMIT
   return tool({
     description:
@@ -91,7 +91,7 @@ export const webSearch = (known: KnownAddresses) => {
         async () => {
           const results: SearchResult[] =
             env.MOCK_MODEL === "1"
-              ? await mockSearch(query, abortSignal)
+              ? await mockSearch(query, abortSignal, asked)
               : await search(query, abortSignal)
           for (const { url, site, title, snippet } of results) {
             known.add(url)

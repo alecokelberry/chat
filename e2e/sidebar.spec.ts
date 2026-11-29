@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test"
 
+import { CHATS_CHANGED } from "../src/lib/chat/events"
 import {
   deleteChatAt,
   closeDeleteToast,
@@ -446,16 +447,30 @@ test("the header's … menu pins and renames in the pill", async ({ page }) => {
   await page.keyboard.press("Escape")
 })
 
-test("renaming the open chat loads the list once, as one call", async ({
+test("renaming the open chat loads the list once, apart from a late echo", async ({
   page,
 }) => {
+  // What the page does, in order: the rename's write (POST), a load of the
+  // list (GET) and the chat's "list changed" message (echo).
+  const events: ("write" | "load" | "loaded" | "echo")[] = []
+  page.on("websocket", (socket) =>
+    socket.on("framereceived", ({ payload }) => {
+      if (payload === CHATS_CHANGED) events.push("echo")
+    })
+  )
   await startChat(page, "Count my loads")
-  const loads: string[] = []
   page.on("request", (request) => {
     // The layout's call (getApp) is the only GET server function this page
     // makes: no Settings, Search or other page that has its own is opened.
-    if (request.method() === "GET" && request.url().includes("/_serverFn/"))
-      loads.push(request.url())
+    if (!request.url().includes("/_serverFn/")) return
+    events.push(request.method() === "GET" ? "load" : "write")
+  })
+  page.on("response", (response) => {
+    if (
+      response.request().method() === "GET" &&
+      response.url().includes("/_serverFn/")
+    )
+      events.push("loaded")
   })
   await page.getByRole("button", { name: "Chat actions" }).click()
   await menu(page).getByRole("menuitem", { name: "Rename" }).click()
@@ -463,8 +478,24 @@ test("renaming the open chat loads the list once, as one call", async ({
   await page.keyboard.type(name)
   await page.keyboard.press("Enter")
   await expect(openRow(page).getByRole("link")).toHaveText(name)
+  // The write tells the chat's tab, whose message may land after the load.
+  const sinceWrite = () => {
+    const at = events.indexOf("write")
+    return at < 0 ? [] : events.slice(at)
+  }
+  await expect.poll(sinceWrite).toContain("echo")
+  await expect.poll(sinceWrite).toContain("loaded")
   await settled(page)
-  expect(loads).toHaveLength(1)
+  // The first load answers the write. Another can only answer an echo that
+  // arrived after it (one that came earlier is the write's own, held back
+  // until the load is done), so two loads from one rename are the bug.
+  const after = sinceWrite()
+  const lateEchoes = after
+    .slice(after.indexOf("loaded"))
+    .filter((e) => e === "echo")
+  expect(after.filter((e) => e === "load").length).toBeLessThanOrEqual(
+    1 + lateEchoes.length
+  )
 })
 
 // Delete (chat-list.tsx): the row goes at once and a toast offers Undo;

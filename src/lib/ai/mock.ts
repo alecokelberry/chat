@@ -1,6 +1,7 @@
 // The mock model: stands in for NVIDIA when MOCK_MODEL is "1", so tests never call NVIDIA. It streams a fixed
 // reply word by word; trigger words in the message ("(paced)", "(slow)", "burst", "markdown", "search", "read <address>",
 // "(busy N)", "(silent N)", "(stalls)" and so on, see PACES and the matchers below) pick the behavior a test needs.
+// "(hold)" holds a search or page read the same way, until released.
 // "(slow)" is a reply held mid-way: it streams HELD_WORDS words, then waits until the chat gets another connection
 // (a reload or a second tab: ChatAgent.onConnect calls releaseHeld), then finishes at HELD_PACE_MS a word. A test
 // sees the reply mid-stream for as long as it likes, with no timer to race; the hold is released by the abort too.
@@ -261,21 +262,43 @@ export const SEARCH_RESULTS = [
   snippet: `What ${result.site} says, in a sentence or two.`,
 }))
 
-export async function mockSearch(
-  query: string,
+/** What a mock tool step needs to hold: the chat and the question that started it. */
+export type ToolAsk = { chat: string; message: string }
+
+const HOLD_TOOL = "(hold)"
+
+/** A tool step's wait: `ms`, or with "(hold)" in the question until releaseHeld(chat) (a reload or second tab) or an abort, so a test sees the step as long as it likes. */
+function toolWait(
+  ms: number,
+  { chat, message }: ToolAsk,
   abortSignal: AbortSignal | undefined
 ) {
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, 1500)
+  return new Promise<void>((resolve, reject) => {
+    const held = message.includes(HOLD_TOOL)
+    const timer = held ? undefined : setTimeout(resolve, ms)
+    if (held)
+      holds.set(chat, () => {
+        holds.delete(chat)
+        resolve()
+      })
     abortSignal?.addEventListener(
       "abort",
       () => {
         clearTimeout(timer)
+        if (held) holds.delete(chat)
         reject(abortSignal.reason)
       },
       { once: true }
     )
   })
+}
+
+export async function mockSearch(
+  query: string,
+  abortSignal: AbortSignal | undefined,
+  asked: ToolAsk
+) {
+  await toolWait(1500, asked, abortSignal)
   if (query.includes("(search down)")) throw new Error("Keenable is down")
   return SEARCH_RESULTS
 }
@@ -301,19 +324,10 @@ export const READ_FAILED_REPLY =
 
 export async function mockRead(
   url: string,
-  abortSignal: AbortSignal | undefined
+  abortSignal: AbortSignal | undefined,
+  asked: ToolAsk
 ) {
-  await new Promise<void>((resolve, reject) => {
-    const timer = setTimeout(resolve, 1000)
-    abortSignal?.addEventListener(
-      "abort",
-      () => {
-        clearTimeout(timer)
-        reject(abortSignal.reason)
-      },
-      { once: true }
-    )
-  })
+  await toolWait(1000, asked, abortSignal)
   return { url, title: MOCK_PAGE_TITLE, content: MOCK_PAGE, truncated: false }
 }
 

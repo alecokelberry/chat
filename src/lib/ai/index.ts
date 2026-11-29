@@ -60,12 +60,23 @@ export async function streamReply(
   chat: string
 ) {
   const chosen = lastModel(messages)
-  const known = knownAddresses(ownWords(messages))
+  const words = ownWords(messages)
+  const known = knownAddresses(words)
+  // What the mock's tool steps look at to hold (src/lib/ai/mock.ts).
+  const asked = {
+    chat,
+    message: ownWords(messages.filter((m) => m.role === "user").slice(-1)).join(
+      " "
+    ),
+  }
   return streamText({
     model: model(chosen.id, chat),
     instructions: instructions(new Date(), lastTimeZone(messages), customize),
     messages: await modelMessages(messages, chosen.seesImages),
-    tools: { webSearch: webSearch(known), readPage: readPage(known) },
+    tools: {
+      webSearch: webSearch(known, asked),
+      readPage: readPage(known, asked),
+    },
     stopWhen: isStepCount(SEARCH_LIMIT + READ_LIMIT + 1),
     prepareStep: ({ steps }) => ({ activeTools: toolsLeft(steps) }),
     abortSignal,

@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers"
 import { tool } from "ai"
 import { z } from "zod"
 
-import { mockRead } from "@/lib/ai/mock"
+import { mockRead, type ToolAsk } from "@/lib/ai/mock"
 import { guarded, keenable, WebToolError } from "@/lib/ai/keenable"
 import {
   refusalFor,
@@ -62,10 +62,14 @@ function pageOf(
   }
 }
 
-async function read(url: string, abortSignal: AbortSignal | undefined) {
+async function read(
+  url: string,
+  abortSignal: AbortSignal | undefined,
+  asked: ToolAsk
+) {
   const page =
     env.MOCK_MODEL === "1"
-      ? await mockRead(url, abortSignal)
+      ? await mockRead(url, abortSignal, asked)
       : await fetchPage(url, abortSignal)
   return {
     url: page.url,
@@ -77,7 +81,7 @@ async function read(url: string, abortSignal: AbortSignal | undefined) {
   }
 }
 
-export const readPage = (known: KnownAddresses) => {
+export const readPage = (known: KnownAddresses, asked: ToolAsk) => {
   let left = READ_LIMIT
   return tool({
     description:
@@ -102,7 +106,7 @@ export const readPage = (known: KnownAddresses) => {
         },
         abortSignal,
         async () => {
-          const page = await read(url, abortSignal)
+          const page = await read(url, abortSignal, asked)
           known.add(page.url)
           known.add(page.content, page.site)
           return page

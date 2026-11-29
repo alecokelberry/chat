@@ -113,7 +113,9 @@ export function ChatListProvider({
           drop()
           toast.error(failed)
         }
-        await router.invalidate()
+        // Held until the list has loaded, so the change's own broadcast
+        // landing meanwhile doesn't start a second load.
+        await router.invalidate({ sync: true })
       } finally {
         writing.current -= 1
       }

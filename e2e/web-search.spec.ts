@@ -10,7 +10,7 @@ import { expect, replies, send, signInAsDev, test, unique } from "./session"
 
 // Web search in a reply (src/lib/ai/search.ts, thread.tsx, sources.tsx), on
 // the mock model: a message that says "search" makes it search first, with
-// canned results after a second and a half; "(search N)" asks for N
+// canned results after a second and a half ("(hold)" keeps a search going until the chat gets another connection); "(search N)" asks for N
 // searches, and "(search down)" makes the search fail (src/lib/ai/mock.ts).
 // Nothing here reaches Keenable.
 
@@ -18,11 +18,13 @@ test("a question that says search shows the step, then its sources, kept on relo
   page,
 }) => {
   await signInAsDev(page)
-  const question = unique("Please search for the news")
+  const question = unique("Please search for the news (hold)")
   await send(page, question)
+  // "(hold)" keeps the search going until the chat gets another connection.
   const searching = page.getByRole("button", { name: "Searching the web…" })
   await expect(searching).toBeVisible()
   await expect(searching).toHaveAttribute("aria-expanded", "false")
+  await page.reload()
   const searched = page.getByRole("button", { name: "Searched · 5 sites" })
   await expect(searched).toBeVisible()
   await expect(replies(page)).toHaveText(SEARCHED_REPLY)
@@ -76,7 +78,7 @@ test("a failed search still gets a reply, saying it couldn't search", async ({
 
 test("Stop during a search stops it", async ({ page }) => {
   await signInAsDev(page)
-  await send(page, unique("Please search for the news"))
+  await send(page, unique("Please search for the news (hold)"))
   await expect(
     page.getByRole("button", { name: "Searching the web…" })
   ).toBeVisible()
@@ -84,14 +86,11 @@ test("Stop during a search stops it", async ({ page }) => {
   await expect(
     page.getByRole("button", { name: "Search stopped" })
   ).toBeVisible()
-  // The mock's results come a second and a half after a search starts. A
-  // second search, started after Stop, finishing proves the stopped one's
-  // time has passed, with nothing to show for it.
+  // A second search, started after Stop, finishing leaves one reply and one set of sources, the second question's.
   await send(page, unique("Then search for the weather"))
   await expect(
     page.getByRole("button", { name: "Searched · 5 sites" })
   ).toBeVisible()
-  // One reply and one set of sources, both the second question's.
   await expect(replies(page)).toHaveText([SEARCHED_REPLY])
   await expect(page.getByRole("button", { name: /sources?$/ })).toHaveCount(1)
 })
