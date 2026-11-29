@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test"
 
-import { expect, send, signInAsDev, test } from "./session"
+import { expect, send, settled, signInAsDev, test } from "./session"
 
 // The chat screen's feel, as the archived Chat had it: where a new chat's
 // greeting sits, what a tap does to the composer on a phone, the waiting
@@ -191,6 +191,38 @@ test.describe("on a phone", () => {
     expect(before).toBeGreaterThan(0)
     expect(during).toBeLessThan(0)
     expect(after).toBe(before)
+  })
+
+  test("a question being edited rises above the keyboard", async ({ page }) => {
+    await signInAsDev(page)
+    await send(page, "markdown")
+    await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+      "Done."
+    )
+    await page.getByRole("button", { name: "Edit" }).tap()
+    const field = page.getByRole("textbox", { name: "Edit question" })
+    await expect(field).toBeFocused()
+    // The field is out of sight for the frame it takes focus; the keyboard opens after that.
+    await settled(page)
+    // Scrolled low on the screen, where the keyboard opens over it: Chromium has none, so this shrinks what
+    // ui-sdk's bindViewport measures.
+    const height = 300
+    await field.evaluate((el, height) => {
+      const log = el.closest("[role=log]")
+      const thread = log?.firstElementChild
+      if (log && thread instanceof HTMLElement) {
+        thread.style.paddingTop = "420px"
+        log.scrollTop = 0
+      }
+      const visual = window.visualViewport
+      if (visual === null) throw new Error("No visual viewport")
+      Object.defineProperty(visual, "height", { value: height })
+      visual.dispatchEvent(new Event("resize"))
+    }, height)
+    await expect(page.locator("html")).toHaveAttribute("data-keyboard-fit")
+    await expect
+      .poll(() => field.evaluate((el) => el.getBoundingClientRect().bottom))
+      .toBeLessThan(height)
   })
 
   test("a page panned by a drag with the keyboard up goes back", async ({
