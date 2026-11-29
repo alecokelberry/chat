@@ -10,10 +10,10 @@ The open GitHub issues are the plan. Before changing how something works, read i
 - **Env** comes per request through `import { env } from "cloudflare:workers"` (fine at startup too), never `process.env` at module scope.
 - **Secrets** live only in Wrangler secrets, GitHub Actions secrets and a local `.dev.vars`. The repo is public: never print, log or commit one.
 - **Migrations** only add; a drop ships a deploy later (`CODING_STANDARDS.md` › Migrations).
-- **AI** goes only through `src/lib/ai`. Tests use the mock model, never NVIDIA.
+- **AI** goes only through `src/lib/ai`. Tests use the mock model, never NVIDIA; before a deploy that touches chat, `pnpm smoke` sends one real message (README › Tests).
 - **UI** is built on ui-sdk (the `ui-sdk` skill) and follows `DESIGN.md`. Check it at 1440 and 390, light and dark, and list or thread changes against `?data=worst` at 390 (dev only).
 - **Docs first:** before writing against a fast-moving package, read its version-matched docs in `node_modules` (`@ui-sdk/react/docs/llms.txt`, `@tanstack/*/skills`, `agents/docs`, `ai/docs`).
-- A new part gets a comment at its top saying what it is and how it works, in a few lines.
+- A new part gets a comment at its top saying what it is and how it works, in a few lines; `no-comments` keeps this note and trims the rest.
 
 ## How work flows
 
