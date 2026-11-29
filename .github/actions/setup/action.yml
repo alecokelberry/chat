@@ -23,7 +23,7 @@ runs:
       run: |
         VERSION=$(grep -m1 -oE "'@playwright/test@[0-9.]+'" pnpm-lock.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+')
         rm -f "$RUNNER_TEMP/browser.done"
-        setsid bash -c 'npx --yes playwright@"$1" install --only-shell chromium; echo $? > "$2/browser.done"' _ "$VERSION" "$RUNNER_TEMP" > "$RUNNER_TEMP/browser.log" 2>&1 < /dev/null &
+        setsid bash -c 'npx --yes playwright@"$1" install --only-shell chromium; echo $? > "$2/browser.tmp"; mv "$2/browser.tmp" "$2/browser.done"' _ "$VERSION" "$RUNNER_TEMP" > "$RUNNER_TEMP/browser.log" 2>&1 < /dev/null &
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: .nvmrc
