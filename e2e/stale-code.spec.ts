@@ -1,6 +1,13 @@
 import type { Page } from "@playwright/test"
 
-import { expect, greeting, hydrated, signInAsDev, test } from "./session"
+import {
+  expect,
+  greeting,
+  hydrated,
+  settled,
+  signInAsDev,
+  test,
+} from "./session"
 
 // A tab left open across a deploy asks for lazy chunks the new build replaced (src/lib/stale-code.ts).
 // The Settings chunk stands in: the app loads it when idle, so a 404 there is what an old tab sees.
@@ -47,8 +54,8 @@ test("a chunk that stays missing reloads once, not in a loop", async ({
   await signInAsDev(page)
   await expect(greeting(page)).toBeVisible()
   await expect.poll(loads).toBeGreaterThanOrEqual(2)
-  const settled = loads()
-  await page.waitForLoadState("networkidle")
+  const before = loads()
+  await settled(page)
   await expect(greeting(page)).toBeVisible()
-  expect(loads()).toBe(settled)
+  expect(loads()).toBe(before)
 })

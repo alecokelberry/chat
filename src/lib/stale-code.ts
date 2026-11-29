@@ -52,7 +52,6 @@ let installed = false
 export function listenForStaleCode() {
   if (installed || typeof window === "undefined") return
   installed = true
-  window.addEventListener("vite:preloadError", (event) => {
-    if (reloadOnce()) event.preventDefault()
-  })
+  // No preventDefault: the import keeps rejecting, so its caller sees one clear error until the reload lands.
+  window.addEventListener("vite:preloadError", () => void reloadOnce())
 }
