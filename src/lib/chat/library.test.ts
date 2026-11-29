@@ -15,6 +15,7 @@ import {
   type LibraryQuery,
 } from "@/lib/chat/library-items"
 import { syncChatIndex } from "@/lib/chat/message-index"
+import { unindexedChats } from "@/lib/chat/store"
 import { testD1 } from "@/lib/chat/test-d1"
 
 // Runs against a real SQLite (D1 is SQLite) with the app's migrations, via test-d1.ts.
@@ -362,4 +363,15 @@ test("a PDF saves as the text the chat kept", async () => {
   expect(downloadName({ name: "Plan.pdf", kind: "pdf" })).toBe("Plan.pdf.txt")
   expect(downloadName({ name: "notes.md", kind: "text" })).toBe("notes.md")
   expect(downloadName({ name: "a.jpg", kind: "image" })).toBe("a.jpg")
+})
+
+test("a chat from before the Library is unindexed until it's indexed whole, then its files list", async () => {
+  sqlite.exec("update chat set indexed = 0 where userId = 'u' and id = 'c'")
+  expect(await unindexedChats(d1, "u", 10)).toEqual([{ userId: "u", id: "c" }])
+  expect(await list()).toEqual([])
+
+  await index([question("q", [doc("old-notes.pdf")]), reply("r", 10_000)])
+
+  expect(await unindexedChats(d1, "u", 10)).toEqual([])
+  expect((await list()).map((item) => item.name)).toEqual(["old-notes.pdf"])
 })

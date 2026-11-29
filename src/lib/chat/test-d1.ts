@@ -19,6 +19,11 @@ export function testD1() {
       sqlite.prepare(sql).run(...params.filter(isInput))
       return { success: true }
     },
+    raw: async () => {
+      const prepared = sqlite.prepare(sql)
+      prepared.setReturnArrays(true)
+      return prepared.all(...params.filter(isInput))
+    },
     all: async () => ({
       results: sqlite.prepare(sql).all(...params.filter(isInput)),
     }),
