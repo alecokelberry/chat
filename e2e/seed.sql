@@ -2,9 +2,8 @@
 -- local D1 before the test server starts (playwright.config.ts): writing
 -- them while it runs locks the database under the other tests. The
 -- accounts are made here so the rows have owners; Dev's sign-in and the
--- owner's /setup find them (Dev by email, the owner as the oldest other
--- account, whatever its email, as live: Dev is older, so setup must skip
--- it). The 1,000 chats are the owner's, so
+-- owner's /setup find them (Dev by email, the owner by OWNER_USER_ID,
+-- e2e-owner, in playwright.config.ts). The 1,000 chats are the owner's, so
 -- the tests that chat as Dev don't render them on every page.
 -- Dev and its numbered twins, one per e2e worker (dev+N@chat.test, all
 -- named Dev; e2e/session.ts signs worker N in as dev+N), so parallel tests
