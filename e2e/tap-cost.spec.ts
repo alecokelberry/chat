@@ -43,6 +43,14 @@ test("taps write data-pointer once per pointer type, and past turns skip renderi
     })
   expect(mode).toBe("auto")
 
+  // A real change of pointer type still writes it.
+  await page.evaluate(() =>
+    document.body.dispatchEvent(
+      new PointerEvent("pointerdown", { pointerType: "touch", bubbles: true })
+    )
+  )
+  await expect(page.locator("html")).toHaveAttribute("data-pointer", "touch")
+
   // Keyboard still shows focus rings: Tab clears the pointer mark.
   await page.keyboard.press("Tab")
   await expect(page.locator("html")).not.toHaveAttribute("data-pointer")
