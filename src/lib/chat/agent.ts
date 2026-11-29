@@ -53,11 +53,12 @@
 // its page: it never touches the chat list, Lightning's title, Search's
 // index or the Library's, though its replies still count in Usage. Once a
 // browser connects, a durable alarm checks every minute
-// (PRIVATE_CHECK_EVERY): with no socket open and none closed in
-// the last half minute (PRIVATE_GRACE, a time kept in storage, so it outlives an
-// eviction), the agent wipes itself (destroy). The half minute lets a
-// dropped socket reconnect without losing the chat; the alarm, rather than the close alone, means a close the agent
-// never hears (an evicted object) still ends it within a couple of minutes.
+// (PRIVATE_CHECK_EVERY): with no socket open and none closed in the last
+// half minute (PRIVATE_GRACE; the close time is kept in storage, so it
+// outlives an eviction), the agent wipes itself (destroy). The half minute
+// lets a dropped socket reconnect without losing the chat; the alarm,
+// rather than the close alone, means a close the agent never hears (an
+// evicted object) still ends it within a couple of minutes.
 //
 // Each reply's metadata records who answered and how long it took, from
 // the send to the last word, or to Stop or a failure, and how long the
