@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test"
 
 import {
+  deleteChatAt,
   closeDeleteToast,
   expect,
   expectNoHeldStart,
@@ -481,13 +482,7 @@ const rowFor = (page: Page, path: string) =>
  *  makes a chat it keeps deletes it, since the agent test sees only the
  *  first 100 controls. */
 async function deleteForGood(page: Page, path: string) {
-  await rowFor(page, path).hover()
-  await sidebar(page)
-    .getByRole("listitem")
-    .filter({ has: page.locator(`a[href="${path}"]`) })
-    .getByRole("button", { name: /^Actions for / })
-    .click()
-  await menu(page).getByRole("menuitem", { name: "Delete" }).click()
+  await deleteChatAt(page, path)
   await expect(toasts(page)).toContainText("Chat deleted")
   // The row's … went with it, so focus goes to the page.
   await expect(page.locator("#main")).toBeFocused()

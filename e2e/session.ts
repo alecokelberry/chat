@@ -340,3 +340,13 @@ export const savedMessages = (page: Page, id: string) =>
     const messages: unknown[] = await response.json()
     return messages.length
   }, id)
+
+/** Starts deleting the chat at `path` from its row: hover, its …, Delete. The toast it leaves is the caller's. */
+export async function deleteChatAt(page: Page, path: string) {
+  const row = sidebar(page)
+    .getByRole("listitem")
+    .filter({ has: page.locator(`a[href="${path}"]`) })
+  await row.hover()
+  await row.getByRole("button", { name: /^Actions for / }).click()
+  await page.getByRole("menu").getByRole("menuitem", { name: "Delete" }).click()
+}

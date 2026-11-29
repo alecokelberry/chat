@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs"
 import type { Page } from "@playwright/test"
 
 import {
+  deleteChatAt,
   expect,
   pick,
   questions,
@@ -308,14 +309,7 @@ test("a deleted chat's files leave the Library at once, and Undo brings them bac
   await openLibrary(page)
   await expect(row(page, notes)).toContainText("PDF")
 
-  const chat = sidebar(page)
-    .getByRole("listitem")
-    .filter({ has: page.locator(`a[href="${path}"]`) })
-  const remove = async () => {
-    await chat.hover()
-    await chat.getByRole("button", { name: /^Actions for / }).click()
-    await page.getByRole("menuitem", { name: "Delete" }).click()
-  }
+  const remove = () => deleteChatAt(page, path)
   await remove()
   await expect(row(page, notes)).toHaveCount(0)
   await page.getByRole("button", { name: "Undo" }).click()
