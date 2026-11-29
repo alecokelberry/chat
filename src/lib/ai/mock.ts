@@ -70,7 +70,7 @@ const paceOf = (message: string) =>
 
 const HELD = "(slow)"
 const HELD_WORDS = 4
-const HELD_PACE_MS = 60
+const HELD_PACE_MS = 100
 const HELD_BEAT_MS = 500
 
 /** Each held reply's release, by chat (the agent's name). */
@@ -93,8 +93,12 @@ function holdAfter(
   abortSignal: AbortSignal | undefined
 ) {
   let next = 0
-  const hold = { released: false, wake: () => {} }
-  const released = () => hold.released
+  const hold: { released: boolean; wake: () => void } = {
+    released: false,
+    wake: () => {},
+  }
+  // The wait above can end with a release, which the compiler can't see.
+  const stillHeld = () => !hold.released
   const release = () => {
     hold.released = true
     hold.wake()
@@ -102,13 +106,13 @@ function holdAfter(
   abortSignal?.addEventListener("abort", release, { once: true })
   return new ReadableStream<LanguageModelV4StreamPart>({
     async pull(controller) {
-      if (next === after && !released()) {
+      if (next === after && !hold.released) {
         holds.set(chat, release)
         await new Promise<void>((resolve) => {
           hold.wake = resolve
           setTimeout(resolve, HELD_BEAT_MS)
         })
-        if (!released()) {
+        if (!stillHeld()) {
           controller.enqueue({ type: "raw", rawValue: "held" })
           return
         }

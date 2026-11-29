@@ -62,9 +62,8 @@ const WHOLE_REPLY = new RegExp(
     "$"
 )
 
-// Tests that open a reply mid-way send "(slow)": the mock holds that reply
-// after four words until the chat gets another connection (the reload or the
-// second tab below), then finishes at a word every 60 ms (src/lib/ai/mock.ts),
+// Tests that open a reply mid-way send "(slow)": the mock holds that reply until
+// the chat gets another connection, the reload or second tab below (src/lib/ai/mock.ts),
 // so the reply is mid-way when the test acts, however slow the runner is.
 
 // Mid-reply: the text so far is there and Stop is showing, and more text
