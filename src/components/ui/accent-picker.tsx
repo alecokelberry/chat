@@ -1,11 +1,5 @@
-// Settings › Appearance's accent color (src/lib/accent.ts): ui-sdk's
-// ColorPicker holding the eight presets as a row of 28px swatches (a ring
-// around the chosen one), then a rainbow + that opens the full picker
-// for any other color: a saturation-and-brightness square, a hue slider
-// and a hex box, in a Popover (a sheet on a phone). The app shows each
-// step of a drag at once, in the readable pair the color becomes, and
-// saves it in this browser once the drag, key or typed color ends. The
-// choice follows the page across tabs.
+// Settings › Appearance's accent color (src/lib/accent.ts): ui-sdk's ColorPicker with eight presets and a full picker in a Popover.
+// A drag shows at once and saves in this browser when it ends.
 import * as React from "react"
 import { PlusIcon } from "lucide-react"
 import {
@@ -36,7 +30,6 @@ import {
 import { ACCENT_KEY } from "@/lib/theme"
 import { cn } from "@/lib/utils"
 
-/** The saved choice, kept in step with other tabs. */
 function useSavedAccent() {
   const text = React.useSyncExternalStore(
     subscribe,
@@ -62,8 +55,6 @@ function subscribe(listener: () => void) {
   }
 }
 
-/** Saves `pick` and tells this tab's readers; other tabs hear the
- *  storage event. */
 function save(pick: string) {
   saveAccent(pick)
   for (const listener of listeners) listener()
@@ -71,13 +62,11 @@ function save(pick: string) {
 
 const presetPicks = new Set<string>(PRESETS.map((preset) => preset.light))
 
-/** The ring the chosen swatch wears, 2px out from it. */
 const chosen =
   "outline-hidden outline-offset-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background data-selected:outline-2 data-selected:outline-solid data-selected:outline-foreground"
 
 function AccentPicker() {
   const saved = useSavedAccent()
-  // A drag shows here at once and saves when it ends.
   const [dragging, setDragging] = React.useState<string | null>(null)
   const value = dragging ?? saved?.pick ?? DEFAULT_ACCENT
   const custom = !presetPicks.has(value)
@@ -160,7 +149,6 @@ function AccentPicker() {
   )
 }
 
-/** A thumb on the square or the slider: the color, ringed in white. */
 const thumb =
   "size-5 -translate-1/2 rounded-full border-2 border-white bg-(--color-picker-color) shadow-popover focus-visible:ring-2 focus-visible:ring-ring outline-hidden"
 

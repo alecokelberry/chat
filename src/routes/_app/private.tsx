@@ -1,11 +1,5 @@
-// A private chat at /private (src/lib/chat/id.ts): a new chat's page with
-// Private on, then, from the first send, the chat itself on the same page,
-// on an agent that keeps nothing (src/lib/chat/agent.ts). Its id lives only
-// in this page's memory, so leaving any way (New Chat, another chat, a
-// reload) ends it for good: the socket closes and the agent wipes itself,
-// and a reload opens a fresh one. Once sent, Private goes, so a chat can't
-// switch halfway, and the header's pill says "Private chat" where a saved
-// chat's title would be, over the dashed composer.
+// A private chat at /private: a new chat's page with Private on, on an agent that keeps nothing. Its id lives only
+// in this page's memory, so leaving any way ends it for good.
 import { Suspense, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 

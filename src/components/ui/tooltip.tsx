@@ -1,11 +1,4 @@
-// Tooltip: ui-sdk's tooltip as Grok's popover-colored chip: 12px corners,
-// 14/20 text 12px in from each side, a hairline and soft drop, no arrow,
-// 6px off its trigger, 32px tall with or without keycaps. It opens after
-// 400ms, then at once while another was just open, and fades and zooms
-// from its trigger (popup-motion). TooltipShortcut shows the tooltip's
-// `shortcut` as Grok's keycaps ("Search ⌘ K"), 16px after the label: ui-sdk
-// formats the keys for the platform, ⌘ on a Mac and Ctrl elsewhere, and
-// gives the trigger aria-keyshortcuts; the keycaps are ui/kbd.tsx's.
+// Tooltip: ui-sdk's tooltip as Grok's popover chip. TooltipShortcut shows the `shortcut` as keycaps (ui/kbd.tsx); ui-sdk formats the keys and sets aria-keyshortcuts.
 import type * as React from "react"
 import {
   Tooltip as TooltipPrimitive,

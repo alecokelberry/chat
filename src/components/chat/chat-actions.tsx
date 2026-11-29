@@ -1,19 +1,5 @@
-// A chat's actions, the archived Chat's (Grok's), in each sidebar row's …
-// menu, each Search result's … and the open chat's header …: Pin or Unpin, Rename, then Open in
-// new tab (a real link, so it opens the way the browser opens links),
-// then Delete, in red, which an agent can't press (data-agent-confirm).
-//
-// The installed Home Screen app leaves Open in new tab out: there it opens
-// Safari, which keeps its own cookies apart from the app, so it's most
-// likely signed out.
-//
-// Pin, Rename and Delete go through the chat list (chat-list.tsx), which
-// shows them at once and saves them; Delete offers Undo first.
-//
-// RenameField is the title being renamed, in a row or the header's pill:
-// it opens focused with the title selected; Enter (Done on a phone's
-// keyboard), ✓ or leaving saves, Escape or ✕ cancels, and focus goes back
-// to the … that opened it. A blank or unchanged title saves nothing.
+// A chat's actions menu (Pin, Rename, Open in new tab, Delete) and RenameField, shared by the sidebar, Search and the header.
+// Open in new tab is left out of the installed Home Screen app, where it opens Safari with separate cookies.
 import { useEffect, useRef, type RefObject } from "react"
 import { Link } from "@tanstack/react-router"
 import {
@@ -36,8 +22,6 @@ import {
 import { TITLE_MAX } from "@/lib/chat/list"
 import { useStandalone } from "@/lib/media"
 
-/** The menu's items for `chat`, below its trigger with their end edges
- *  level. */
 export function ChatMenuContent({
   chat,
   onRename,
@@ -49,20 +33,13 @@ export function ChatMenuContent({
 }: {
   chat: ChatRef
   onRename: () => void
-  /** Called as Pin or Unpin is chosen. */
   onPin?: () => void
-  /** Where focus goes once Delete takes the … away: the page, or
-   *  Search's field. */
   deletedFocus?: () => HTMLElement | null
-  /** Where the menu renders, if not in place: Search's, outside its list. */
   container?: Element | null
   className?: string
-  /** How far past the trigger's end the menu's end sits. */
   alignOffset?: number
 }) {
   const list = useChatList()
-  // Delete takes the …  away with its row (or header), so focus goes to
-  // the page instead; the rest return it to the ….
   const deleting = useRef(false)
   return (
     <MenuContent
@@ -105,10 +82,6 @@ export function ChatMenuContent({
   )
 }
 
-/** The title being renamed: place it in a SidebarRowEdit, a
- *  HeaderTitleEdit or a CommandFieldEdit. It saves through the list and calls `onClose`; if
- *  focus was in the field, it goes back to `returnFocus` (the … that
- *  opened it), not to the page. */
 export function RenameField({
   chat,
   onClose,
@@ -127,13 +100,11 @@ export function RenameField({
     const focused = document.activeElement === field.current
     onClose()
     if (value !== null) rename(chat, value)
-    // After the field has gone and the … is back.
     if (focused) requestAnimationFrame(() => returnFocus.current?.focus())
   }
   useEffect(() => {
     field.current?.focus()
     field.current?.select()
-    // Selecting scrolls a long title to its end; show its start.
     if (field.current !== null) field.current.scrollLeft = 0
   }, [])
   return (
@@ -149,8 +120,6 @@ export function RenameField({
         onKeyDown={(event) => {
           if (event.key === "Enter") finish(event.currentTarget.value)
           if (event.key === "Escape") {
-            // Not on to the page around it (the drawer's own Escape is
-            // canceled in chat-sidebar.tsx).
             event.stopPropagation()
             finish(null)
           }
@@ -164,7 +133,6 @@ export function RenameField({
   )
 }
 
-/** Open in new tab, after a separator; nothing in the Home Screen app. */
 function OpenInNewTab({ id }: { id: string }) {
   if (useStandalone() === true) return null
   return (

@@ -84,7 +84,6 @@ describe("for any reply", () => {
   it.prop([
     fc.string({ unit: fc.constantFrom(..."ab $\\()[]|-:\n".split("")) }),
   ])("keeps a fenced block's lines exactly", (body) => {
-    // No backtick or tilde in the alphabet, so nothing closes the fence.
     const code = body
     const out = prepareMarkdown(`\`\`\`\n${code}\n\`\`\``)
     expect(out).toBe(`\`\`\`\n${code}\n\`\`\``)

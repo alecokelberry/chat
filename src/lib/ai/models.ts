@@ -1,12 +1,5 @@
-// The models Chat offers (docs/nvidia.md): each one's short name (the
-// picker's button), full name (its list), NVIDIA id, whether it can see
-// images (Super and Nano Omni can) and the chat template switch that turns
-// its thinking on or off. Super is the default with thinking off; Ultra
-// is the one that thinks hard. Shared by the server (src/lib/ai) and the
-// composer's picker, so it imports only a tiny data reader.
-// A message records the model it was sent with in its metadata, which is
-// how a chat remembers its last one, and the browser's time zone, which
-// the model is told (src/lib/ai/index.ts).
+// The models Chat offers (docs/nvidia.md): names, NVIDIA id, vision support and thinking switch.
+// Shared by the server and the composer's picker, so it imports only a tiny data reader.
 
 import { field } from "@/lib/field"
 
@@ -49,21 +42,16 @@ type Model = (typeof MODELS)[number]
 export type ModelKey = Model["key"]
 
 const [DEFAULT, , , LIGHTNING_MODEL] = MODELS
-/** The quickest: it names each chat after its first reply. */
 export const LIGHTNING = LIGHTNING_MODEL satisfies { key: "lightning" }
 
 export const DEFAULT_MODEL: ModelKey = DEFAULT.key
 
 type Messages = readonly { role: string; metadata?: unknown }[]
 
-/** A field of the last question's metadata, unchecked: metadata comes
- *  from the browser, so each reader below checks its own. */
 function lastAsked(messages: Messages, key: "model" | "timeZone"): unknown {
   return field(messages.findLast((m) => m.role === "user")?.metadata, key)
 }
 
-/** The time zone the last question was sent from, if it names a real
- *  one, else UTC. */
 export function lastTimeZone(messages: Messages): string {
   const zone = lastAsked(messages, "timeZone")
   if (typeof zone !== "string" || zone.length > 64) return "UTC"
@@ -76,11 +64,8 @@ export function lastTimeZone(messages: Messages): string {
   }
 }
 
-/** The model a chat goes on with: the one its last message was sent
- *  with, or Super for anything else. */
 export const lastModel = (messages: Messages): Model =>
   modelOf(lastAsked(messages, "model"))
 
-/** A model by its key, or Super for a key no model has. */
 export const modelOf = (key: unknown): Model =>
   MODELS.find((model) => model.key === key) ?? DEFAULT

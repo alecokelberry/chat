@@ -1,7 +1,5 @@
-// Adds the owner's first passkey: open /setup#<SETUP_CODE>, tap, and you're
-// signed in. A fragment stays in the browser, but the
-// passkey request that follows does carry the code, so treat it as spent
-// once used: replace it afterwards (README, "Deploying").
+// Adds the owner's first passkey: open /setup#<SETUP_CODE>. The passkey request that follows does carry the
+// code, so replace it once used (README, "Deploying").
 import { useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 

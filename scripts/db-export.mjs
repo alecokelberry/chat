@@ -1,24 +1,12 @@
-// Backs up the D1 database: `pnpm db:export` (live) or `pnpm db:export
-// --local`. Writes one .sql file of data only into backups/ (ignored, never
-// committed), named for its source and time. The live database can't
-// answer queries while a remote export runs (seconds at today's size).
-//
-// `wrangler d1 export` refuses a whole database that holds a virtual table
-// (Search's FTS5 index), so this asks D1 for its tables and exports each
-// real one by name. It leaves out, by rule rather than by name: virtual
-// tables and their shadow tables (named `<virtual table>_…`), SQLite's and
-// Cloudflare's own tables, and d1_migrations. The schema isn't in the file
-// either: a restore makes it with `wrangler d1 migrations apply`, and as
-// the rows go back in, the triggers rebuild Search's index (README.md).
+// Backs up the D1 database (`pnpm db:export`, or `--local`) as data-only .sql in backups/ (ignored).
+// `wrangler d1 export` refuses a database with a virtual table (Search's FTS5), so this exports each real table by name; a restore makes the schema with migrations.
 import { execFileSync } from "node:child_process"
 import { mkdirSync } from "node:fs"
 
 const DATABASE = "chat"
 const where = process.argv.includes("--local") === true ? "--local" : "--remote"
 
-// The export's own output is dropped, not captured: on a remote export it
-// holds a one-hour download link to the whole database, which a failed
-// download would otherwise print inside the thrown error.
+// The export's output is dropped: on a remote export it holds a one-hour download link to the whole database.
 const wrangler = (args, stdio = "pipe") =>
   execFileSync("pnpm", ["exec", "wrangler", ...args], {
     encoding: "utf8",

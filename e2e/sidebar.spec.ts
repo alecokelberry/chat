@@ -300,13 +300,21 @@ test("a pin stays put when a stale list load lands", async ({ page }) => {
     })
     return route.fulfill({ response })
   })
-  // A load of the list from before the pin.
-  await sidebar(page)
-    .getByRole("link", { name: "New Chat", exact: true })
-    .click()
-  await expect.poll(() => latest.size).toBeGreaterThan(0)
-  await page.goBack()
+  // A load of the list from before the pin: pin and unpin once, and the
+  // reload after the unpin is the answer a stale load replays.
+  await openRow(page).hover()
+  await rowMenu(page).click()
+  await menu(page).getByRole("menuitem", { name: "Pin" }).click()
+  await expect(
+    sidebar(page)
+      .getByRole("region", { name: "Pinned" })
+      .locator("a[aria-current=page]")
+  ).toBeVisible()
+  await rowMenu(page).click()
+  await menu(page).getByRole("menuitem", { name: "Unpin" }).click()
   await expect(openRow(page)).toBeVisible()
+  await settled(page)
+  await expect.poll(() => latest.size).toBeGreaterThan(0)
 
   await page.evaluate(() => {
     const seen: string[] = []

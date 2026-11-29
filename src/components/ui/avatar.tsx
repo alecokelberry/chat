@@ -1,7 +1,4 @@
-// Avatar: ui-sdk's avatar as a muted circle with the person's initials and
-// a hairline ring that darkens (lightens in dark) whatever is under it.
-// Every avatar here sits beside the person's name, so it's decorative:
-// hidden from screen readers and agents. Sized by where it sits.
+// Avatar: ui-sdk's avatar as a muted initials circle, decorative (hidden from screen readers and agents), sized by where it sits.
 import type * as React from "react"
 import {
   Avatar as AvatarPrimitive,

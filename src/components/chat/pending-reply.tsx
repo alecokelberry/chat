@@ -1,7 +1,4 @@
-// The waiting marker: from sending until the reply's first word, one quiet
-// line where the reply will start, so the screen never looks stuck. The
-// archived Chat's: the spinner, "Thinking" with a soft shimmer, and the
-// seconds so far once there's at least one.
+// The waiting marker from sending until the reply's first word: a spinner, a shimmering "Thinking" and the seconds so far.
 import { useEffect, useState } from "react"
 
 import { Spinner } from "@/components/ui/spinner"

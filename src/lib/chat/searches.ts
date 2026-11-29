@@ -1,24 +1,14 @@
-// What a reply's web searches and page reads show (thread.tsx,
-// sources.tsx), read from its webSearch and readPage tool parts
-// (src/lib/ai/search.ts, read-page.ts), which the agent saves with the
-// reply like any part. A page read counts as a search that found that one
-// page, so it joins the step and the sources the same way. A chat's messages are data, so each field is
-// checked, and a result's address is kept only if it's http(s): it
-// becomes a link.
+// What a reply's web searches and page reads show, read from its webSearch and readPage tool parts.
+// A chat's messages are data, so each field is checked and only http(s) addresses are kept.
 import { field } from "@/lib/field"
 
 export type Source = { title: string; url: string; site: string }
 
 export type Search = {
-  /** A web search, or one page read. */
   kind: "search" | "read"
-  /** What was searched for, or the address read. */
   query: string
-  /** Still waiting for its results. */
   running: boolean
-  /** Its results came back (perhaps none). */
   found: boolean
-  /** Why it failed, if it did. */
   error: string | undefined
   results: Source[]
 }
@@ -50,12 +40,10 @@ const KINDS: Record<string, Search["kind"]> = {
   "tool-readPage": "read",
 }
 
-/** A reply's searches and reads, in the order it made them. */
 export function searchesOf(message: { parts: readonly unknown[] }): Search[] {
   return message.parts.flatMap((part) => {
     const kind = KINDS[text(field(part, "type"))]
     if (kind === undefined) return []
-    // Past the cap, the model was told no: nothing was searched or read.
     if (field(field(part, "output"), "refused") !== undefined) return []
     const state = field(part, "state")
     const input = field(part, "input")
@@ -76,7 +64,6 @@ export function searchesOf(message: { parts: readonly unknown[] }): Search[] {
   })
 }
 
-/** Each site the searches found once, at its first result's address. */
 export function sourcesOf(searches: Search[]): Source[] {
   const bySite = new Map<string, Source>()
   for (const result of searches.flatMap((search) => search.results))
@@ -84,8 +71,6 @@ export function sourcesOf(searches: Search[]): Source[] {
   return [...bySite.values()]
 }
 
-/** The step's label: what runs while one does, then how many sites it
- *  found, or why it found none. A reply that only read pages says so. */
 export function searchedLabel(searches: Search[], running: boolean) {
   const reading = searches.every((search) => search.kind === "read")
   if (running)

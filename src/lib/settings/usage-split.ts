@@ -1,22 +1,13 @@
-// Settings › Usage's numbers: each model's share of all the tokens used,
-// from the per-model totals D1 sums (src/lib/chat/usage.ts). Models come
-// in the picker's order (src/lib/ai/models.ts), so a model keeps its
-// place and color however the shares change; a model no longer offered is
-// folded into Other, last. A model with no tokens draws nothing. Each
-// share is its own whole percent, rounded, so models that used the same
-// show the same; the shares may add up to 99 or 101, and one under half a
-// percent is 0 (the page shows it as under 1%).
+// Settings › Usage's numbers: each model's share of all tokens, in the picker's order, with models no
+// longer offered folded into Other, last. Shares are rounded whole percents and may add up to 99 or 101.
 import { MODELS } from "@/lib/ai/models"
 
 type UsagePart = {
-  /** The model's key, or "other". */
   key: string
   name: string
-  /** Its color, 1 to 5: its place in the picker's order, Other last. */
   slot: number
   tokens: number
   replies: number
-  /** Its share of the tokens, rounded to a whole percent. */
   percent: number
 }
 

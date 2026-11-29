@@ -3,7 +3,6 @@ import { expect, test } from "vitest"
 
 import { MATCH_END, MATCH_START, marksOf } from "@/lib/chat/match-marks"
 
-// Text as indexed: anything but the two marker characters.
 const plain = fc
   .string()
   .map((text) => text.replaceAll(MATCH_START, "").replaceAll(MATCH_END, ""))

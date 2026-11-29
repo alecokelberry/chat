@@ -1,14 +1,5 @@
-// Toasts: ui-sdk's OverlayHost, mounted once by the root document, renders
-// what toast() shows from anywhere. The archived Chat's look: always dark
-// (a .dark scope), 356px, 24px in from the bottom right; on a phone at the
-// top, 12px down like iOS's banners, clear of the composer, and swiped up
-// to go. A toast is --toast with a hairline ring, 12px corners, a 12px
-// title and a light action button (Undo). No close button: toasts time
-// out or swipe away. The stack's motion is `toast-stack` in app.css.
-// App code shows one with `toast()` from here.
-//
-// The region is hidden from agents (it drops its name while empty). Test
-// builds put toast() on window, so e2e can show one before a feature does.
+// Toasts: ui-sdk's OverlayHost, mounted once by the root document, renders what toast() shows; look in DESIGN.md.
+// Test builds put toast() on window so e2e can show one.
 import { OverlayHost } from "@ui-sdk/react/overlays"
 import {
   Toast,

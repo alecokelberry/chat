@@ -10,8 +10,7 @@ import {
   savedAccent,
 } from "@/lib/accent"
 
-// saveAccent's two edges, the browser's storage and <html>'s style, as
-// plain stand-ins: this runs in Node.
+// Stand-ins for the browser's storage and <html>'s style: this runs in Node.
 const storage = new Map<string, string>()
 vi.stubGlobal("localStorage", {
   setItem: (key: string, value: string) => storage.set(key, value),
@@ -23,7 +22,6 @@ vi.stubGlobal("document", {
 
 const HEX = /^#[0-9a-f]{6}$/
 
-/** Any sRGB color, spread across the whole cube (not clustered at 0). */
 const anyHex = fc
   .tuple(
     fc.integer({ min: 0, max: 255 }),

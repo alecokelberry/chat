@@ -1,9 +1,5 @@
-// The light/dark switch for pages with no account menu (sign-in, setup):
-// a 32px ghost circle with the spinning sun and moon (theme-icon.tsx). A
-// ui-sdk Toggle, pressed while dark shows; its name is the same in both
-// states, as ui-sdk asks, so screen readers announce the pressed state.
-// The icons swap by CSS, so nothing flashes before the page's scripts run;
-// only aria-pressed waits for them.
+// The light/dark switch for pages with no account menu (sign-in, setup): a ui-sdk Toggle with the sun and moon (theme-icon.tsx).
+// The icons swap by CSS so nothing flashes; only aria-pressed waits for the page's scripts.
 import { Toggle } from "@ui-sdk/react/toggle"
 
 import { buttonVariants } from "@/components/ui/button"

@@ -1,22 +1,5 @@
-// Web search, as a tool the model calls when a question needs current facts
-// (src/lib/ai/index.ts offers it to every model). It asks Keenable's search
-// API (docs.keenable.ai: 100,000 free searches a month, no card), keyed by
-// the KEENABLE_API_KEY secret, for five results and keeps each one's title,
-// address, site and a short snippet, so the chat's history stays small.
-// It runs in the chat's Durable Object, beside the model call, so its wait
-// and its JSON cost the Worker's 10 ms nothing.
-//
-// A search that fails (Keenable down, a bad key, or 10 s with no answer)
-// throws a short reason the model reads as the tool's error, so it says it
-// couldn't search and answers anyway; the step shows the same reason.
-// Keenable's 402 means the month's free searches are used up, and the
-// reason says so. Keenable's own status goes to the log, never the key.
-// Stop cancels a search in flight (the reply's abort signal). The tool is
-// built for each reply and counts its calls: past SEARCH_LIMIT, even calls
-// made at once in one step, it tells the model no without asking Keenable.
-// Each result joins the reply's KnownAddresses (src/lib/ai/web-address.ts).
-// With MOCK_MODEL "1" the mock's canned results answer instead
-// (src/lib/ai/mock.ts), so tests never go out.
+// The webSearch tool: Keenable's search API (docs.keenable.ai), five results trimmed to title, address,
+// site and snippet. Past SEARCH_LIMIT calls it refuses without asking Keenable; results join KnownAddresses.
 import { env } from "cloudflare:workers"
 import { tool } from "ai"
 import { z } from "zod"
@@ -25,7 +8,6 @@ import { guarded, keenable } from "@/lib/ai/keenable"
 import { mockSearch } from "@/lib/ai/mock"
 import { siteOf, type KnownAddresses } from "@/lib/ai/web-address"
 
-/** At most this many searches in one reply. */
 export const SEARCH_LIMIT = 3
 
 const RESULTS = 5
@@ -35,7 +17,6 @@ const TIMEOUT_MS = 10_000
 type SearchResult = {
   title: string
   url: string
-  /** The address's host, without "www.". */
   site: string
   snippet: string
 }
@@ -50,7 +31,6 @@ const KeenableResults = z.object({
   ),
 })
 
-/** Keenable's results, trimmed to what the model and the page need. */
 function toResults(
   results: z.infer<typeof KeenableResults>["results"]
 ): SearchResult[] {
@@ -83,10 +63,6 @@ async function search(query: string, abortSignal: AbortSignal | undefined) {
   return toResults(KeenableResults.parse(json).results)
 }
 
-/** The webSearch tool for one reply: past SEARCH_LIMIT calls, even ones
- *  made at once in a single step, it refuses without asking Keenable. A
- *  refusal is for the model only: the chat leaves it out
- *  (src/lib/chat/searches.ts). Its results join `known`. */
 export const webSearch = (known: KnownAddresses) => {
   let left = SEARCH_LIMIT
   return tool({

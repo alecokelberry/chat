@@ -1,16 +1,5 @@
-// Select: ui-sdk's select (keyboard, typeahead, focus and ARIA) with the
-// look of the archived Chat's menus, Grok's. The trigger is a 32px pill in
-// full ink whose chevron turns up while open; the list is a 240px popover
-// with 20px corners, 8px in, a hairline and two soft drops, that fades and
-// zooms in from the trigger (popup-motion), 4px away. Rows are 32px with
-// 12px corners and a muted check on the chosen one. On a phone it's a
-// sheet from the bottom instead (presentation "auto"), with 48px rows and
-// padding clear of the home indicator, on the screen's bottom edge, its
-// fill carried on below it for a drag up past its height (app.css). The sheet moves only by ui-sdk's own translate: no fade,
-// zoom, blur or shadow of ours animates while it slides, so it stays on
-// the compositor. As a popover it's `fixed` from
-// the first frame, since popups render in place and Safari painted one
-// inside the composer's row for a few frames.
+// Select: ui-sdk's select with Grok's look; a sheet from the bottom on a phone (presentation "auto").
+// As a popover it's `fixed` from the first frame: popups render in place and Safari painted one inside the composer's row for a few frames.
 import type * as React from "react"
 import {
   Select as SelectPrimitive,
@@ -34,7 +23,6 @@ function SelectTrigger({
   ...props
 }: Omit<React.ComponentProps<typeof SelectTriggerPrimitive>, "children"> & {
   children?: React.ReactNode
-  /** Settings' look: a hairline around the pill, as the outline Button. */
   outline?: boolean
 }) {
   return (

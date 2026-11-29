@@ -1,33 +1,5 @@
-// Search's dialog and list (search.tsx opens it; this loads apart so the
-// first load doesn't carry it): Grok's command palette, "Search or type an
-// action". The list is ui-sdk's Command over Chat's actions (New Chat, its
-// keys on the right, and Library) and the chat list the layout already has
-// (chat-list.tsx). The actions are New Chat, Library, Change theme, Open
-// settings, Feature tour, Toggle sidebar (not on a phone, which has a
-// drawer) and Sign out; New Chat and Library are links, the rest run from
-// onAction. With nothing typed it shows the actions, New Chat highlighted,
-// then under Chats the 50 most recently active, each with a
-// chat icon and how long ago on the right (1d, 2d). Tab moves the
-// highlight to the next section's first row, Shift+Tab back. Typing ranks
-// the actions and every chat by title with Command's fuzzy filter, a
-// matching action first, then the best titles, matched letters in bold,
-// rendering only the rows in view. From two letters, as typing pauses, chats whose
-// messages hold the words (src/lib/chat/message-index.ts) follow under
-// Messages, each with its matching line; title matches stay put while they
-// load, and a failure says so quietly under the list. Each open also has
-// a few chats from before the index index themselves (indexOlderChats).
-// Each result is a link to its chat, so Enter, a click or a tap opens it
-// (and a middle-click opens a tab); an agent's run goes there too. Opening
-// one closes Search, and so does Escape, at once, even with text typed.
-//
-// From md the dialog widens and previews the highlighted chat beside the
-// list (SearchPreview): its messages, read-only, loaded from its agent once
-// the highlight rests, the last one shown until the next arrives, so the
-// arrow keys don't flicker it. Each result has the sidebar's … beside it
-// (chat-actions.tsx): Pin, Rename (in the search field's place, since the
-// list may hold only options, as its menu renders outside it), Open in new
-// tab and Delete (the same Undo toast). Search's rows come from the same list,
-// so a rename or delete shows in both at once.
+// Search's dialog and list (search.tsx loads this apart): ui-sdk's Command over the actions and the chat list.
+// Typing adds message matches from the server; from md a preview of the highlighted chat sits beside the list.
 import {
   createContext,
   type ComponentType,
@@ -45,10 +17,8 @@ import {
   EllipsisIcon,
   LibraryIcon,
   LogOutIcon,
-  MessageCircleIcon,
   PanelLeftIcon,
   PencilIcon,
-  PlusIcon,
   SettingsIcon,
 } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
@@ -90,6 +60,8 @@ import {
   DialogTitle,
   type DialogController,
 } from "@/components/ui/dialog"
+import { ChatIcon } from "@/components/ui/chat-icons"
+import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
 import { Menu } from "@/components/ui/menu"
 import { useToggleTheme } from "@/components/ui/preferences"
@@ -115,19 +87,12 @@ const toItem = (chat: ChatSummary): CommandDataItem => ({
   label: chat.title ?? "New chat",
 })
 
-/** The most chats listed while nothing is typed: the most recently active. */
 const RECENT = 50
 
-/** The theme's sun and moon at a row's icon size; the row would stretch
- *  its span (a row's own spans fill the rest of it). */
 const ThemeActionIcon = () => (
   <ThemeIcon className="flex-none! [&_svg]:size-4.5" />
 )
 
-/** What Search can do besides opening a chat, first in the list, with
- *  its keys. New Chat goes to `to`, as a link; the others run from
- *  onAction (runAction). Toggle sidebar is for computers only: a phone
- *  has the drawer. */
 const ACTIONS: readonly {
   value: string
   label: string
@@ -135,7 +100,6 @@ const ACTIONS: readonly {
   shortcut?: string
   icon: ComponentType<{ "aria-hidden"?: boolean }>
   computerOnly?: true
-  /** What an agent is told before it runs this. */
   confirm?: string
 }[] = [
   {
@@ -143,7 +107,7 @@ const ACTIONS: readonly {
     label: "New Chat",
     to: "/",
     shortcut: NEW_CHAT_SHORTCUT,
-    icon: PlusIcon,
+    icon: NewChatGlyph,
   },
   {
     value: "action:library",
@@ -191,15 +155,11 @@ const ACTION_VALUES: ReadonlySet<string> = new Set(
   ACTIONS.map((action) => action.value)
 )
 
-/** What the shell gives Search for the actions that aren't links. */
 export type ActionTools = {
   settings: SettingsController
-  /** Collapses or expands the computer's sidebar. */
   toggleSidebar: () => void
 }
 
-/** The dialog `controller` opens, `content` its panel, for ⌘K to close
- *  it from inside. */
 export function SearchPanel({
   controller,
   content,
@@ -208,21 +168,16 @@ export function SearchPanel({
 }: {
   controller: DialogController
   content: RefObject<HTMLDivElement | null>
-  /** A chat was picked: the phone's drawer under Search closes too. */
   onPick?: () => void
   tools: ActionTools
 }) {
-  // While the sheet slides up and the keyboard rises under it, iOS draws
-  // the field's caret where the field was, not where it is, so it jumped
-  // on Alec's iPhone: it shows once both have settled. Focus still comes
-  // at once, to raise the keyboard.
+  // iOS draws the caret where the field was while the sheet slides and the keyboard rises: show it once both settle.
   const [settled, setSettled] = useState(false)
   return (
     <Dialog
       controller={controller}
       onOpenChangeComplete={(open) => {
         if (!open) return setSettled(false)
-        // Unless it closed again in the meantime.
         void viewportSettled().then(() => setSettled(controller.isOpen()))
       }}
     >
@@ -239,8 +194,6 @@ export function SearchPanel({
   )
 }
 
-/** Resolves once the visual viewport has stopped resizing (the phone's
- *  keyboard has finished rising) for 120 ms, or after 800 ms at most. */
 function viewportSettled() {
   return new Promise<void>((resolve) => {
     const viewport = window.visualViewport
@@ -261,37 +214,27 @@ function viewportSettled() {
   })
 }
 
-/** Message matches' values: the chat's id after this, apart from its
- *  title row's. */
 const WORDS = "words:"
 
-/** The chat a result's value names. */
 const chatIdOf = (value: string) =>
   value.startsWith(WORDS) ? value.slice(WORDS.length) : value
 
-/** What a result's row needs for its actions: the chats by id, and how
- *  to start renaming one. Focus goes back to the field after. */
 type RowState = {
   chats: ReadonlyMap<string, ChatSummary>
   setRenaming: (id: string | null) => void
   field: RefObject<HTMLInputElement | null>
-  /** Where a row's menu renders: in the dialog, outside the listbox,
-   *  which may hold only options. */
   menus: HTMLElement | null
-  /** Shows a chat in the preview. */
   preview: (id: string) => void
 }
 
 const RowContext = createContext<RowState | null>(null)
 
-/** While its row is highlighted, shows chat `id` in the preview. */
 function Previewed({ id }: { id: string }) {
   const state = use(RowContext)
   useEffect(() => state?.preview(id), [state, id])
   return null
 }
 
-/** A result `option` with its … beside it. */
 function ChatRow({ id, children }: { id: string; children: ReactNode }) {
   const state = use(RowContext)
   const chat = state?.chats.get(id)
@@ -316,11 +259,8 @@ function ChatRow({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-/** How long the highlight rests on a chat before its preview loads. */
 const PREVIEW_AFTER = 120
 
-/** The highlighted chat's messages, read-only, from md. The last chat's
- *  stay until the next one's arrive; one that fails to load says so. */
 function SearchPreview({ id }: { id: string | null }) {
   const { chats } = useChatList()
   const cache = useRef(new Map<string, UIMessage[]>())
@@ -372,7 +312,6 @@ function SearchPreview({ id }: { id: string | null }) {
   )
 }
 
-/** A message match, ready to show: its chat's title and its line. */
 type WordsItem = CommandDataItem & { line: MatchSegment[] }
 
 function SearchChats({
@@ -384,22 +323,16 @@ function SearchChats({
   close: () => void
   onPick?: () => void
   tools: ActionTools
-  /** The sheet has finished sliding in: the caret can show. */
   settled: boolean
 }) {
   const { chats } = useChatList()
   const navigate = useNavigate()
   const field = useRef<HTMLInputElement>(null)
   const [command] = useState(createCommandController)
-  // The rows' values, section by section, as last rendered: what Tab
-  // moves between.
   const sections = useRef<string[][]>([])
-  // Each row says when it's highlighted (Previewed): ui-sdk places some
-  // highlights without onValueChange, like one on a match that arrives.
+  // ui-sdk places some highlights without onValueChange (a match that arrives), so each row says when it's highlighted.
   const [highlighted, setHighlighted] = useState<string | null>(null)
-  // The dialog first renders its content before it's in the page, and
-  // rows bound there never highlight once moved in (no highlight, hover or
-  // Enter until typing), so the recent rows wait for the first commit.
+  // Rows bound before the dialog's content is in the page never highlight once moved in, so the recent rows wait for the first commit.
   const [mounted, setMounted] = useState(false)
   // oxlint-disable-next-line react/set-state-in-effect -- the rows must bind after the dialog is in the page
   useEffect(() => setMounted(true), [])
@@ -416,9 +349,6 @@ function SearchChats({
       ),
     [phone]
   )
-  /** Runs an action that isn't a link. The ones that open something over
-   *  the page (Settings) or leave it (Sign out) keep a phone's drawer;
-   *  the tour, like a chat, closes it. */
   function runAction(value: string) {
     switch (value) {
       case "action:theme":
@@ -450,15 +380,11 @@ function SearchChats({
       {
         type: "group",
         label: "Chats",
-        // Pins first, as in the sidebar, then the most recently active.
         items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
       },
     ],
     [actionItems, chats]
   )
-  // Typed: titles ranked in one list, as long as every chat, so only the
-  // rows in view render; then message matches, from two letters, as
-  // typing pauses. Empty: the recent ones, in groups, all rendered.
   const [query, setQuery] = useState("")
   const typed = query.trim() !== ""
   const found = useAsyncOptions(
@@ -467,8 +393,6 @@ function SearchChats({
     { minLength: 2 }
   )
   const { list, view, reveal } = useCommandWindow()
-  // Each open has a few chats from before the index index themselves;
-  // words already typed are searched again once they have.
   const typedRef = useRef(query)
   typedRef.current = query
   const { reload } = found
@@ -480,8 +404,6 @@ function SearchChats({
       () => undefined
     )
   }, [reload])
-  // A chat a title already matches isn't repeated; nor is one the list no
-  // longer has (deleted since, or not in ?data=worst's made-up list).
   const words = useMemo<WordsItem[]>(() => {
     const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
     return found.items.flatMap(({ id, snippet }) => {
@@ -502,7 +424,6 @@ function SearchChats({
       ),
     [words]
   )
-  /** Tab: the next section's first row (Shift+Tab, the one before). */
   const toSection = (step: 1 | -1) => {
     const next = nextSection(sections.current, command.getValue(), step)
     if (next !== undefined) command.setValue(next)
@@ -523,8 +444,6 @@ function SearchChats({
           close()
           return
         }
-        // A click, a tap or Enter follows the result's link itself; a run
-        // with neither (an agent's) goes there from here.
         if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) {
           void (action?.to === undefined
             ? navigate({ to: "/c/$id", params: { id: chatIdOf(value) } })
@@ -563,7 +482,6 @@ function SearchChats({
           </>
         }
         onKeyDown={(event) => {
-          // At once, not after clearing the text first.
           if (event.key === "Escape") {
             event.preventDefault()
             close()
@@ -653,7 +571,6 @@ function SearchChats({
               }
             </CommandStatus>
           </div>
-          {/* Not on a phone, where nothing would show it. */}
           {phone === false && <SearchPreview id={highlighted} />}
         </div>
         <div ref={setMenus} />
@@ -670,8 +587,6 @@ const isGroup = (
 ): entry is Extract<CommandData[number], { type: "group" }> =>
   typeof entry !== "string" && "type" in entry && entry.type === "group"
 
-/** The actions, then the recent chats under Chats, while nothing is
- *  typed. The actions' label is for screen readers: Grok shows none. */
 function Groups({ items }: { items: CommandData }) {
   let index = 0
   return items.map((entry) =>
@@ -696,8 +611,6 @@ function Groups({ items }: { items: CommandData }) {
   )
 }
 
-/** An action: a link to where it goes, its icon, its label (matched
- *  letters in bold while typed) and its keys on the right. */
 function ActionResult({
   item,
   index,
@@ -731,8 +644,6 @@ function ActionResult({
   )
 }
 
-/** A chat: a link to it, its title's matched letters in bold (`query`
- *  while typed). `index` is its place in the ranked results. */
 function Result({
   item,
   index,
@@ -758,7 +669,7 @@ function Result({
         {(row) => (
           <>
             {row.highlighted && <Previewed id={item.value} />}
-            <MessageCircleIcon aria-hidden />
+            <ChatIcon aria-hidden />
             {query === undefined ? (
               <CommandItemText />
             ) : (
@@ -776,8 +687,6 @@ function Result({
   )
 }
 
-/** A chat its messages matched: a link to it, its title, and under it
- *  the matching line, the words in bold. */
 function WordsResult({
   item,
   index,
@@ -800,7 +709,7 @@ function WordsResult({
         {(state) => (
           <>
             {state.highlighted && <Previewed id={id} />}
-            <MessageCircleIcon aria-hidden />
+            <ChatIcon aria-hidden />
             <CommandItemLines label={item.label} line={line} />
           </>
         )}

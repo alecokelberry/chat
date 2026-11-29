@@ -1,8 +1,4 @@
-// HeaderTitle: the open chat's title, as the archived Chat (and Grok)
-// shows it: a raised pill (popover, the tooltip's hairline and soft
-// drops, a touch see-through) 40px tall at 14px, one line that truncates.
-// The page's heading, not a control: Rename in the chat's … menu swaps it
-// for HeaderTitleEdit, the same pill holding the field and its ✕ ✓.
+// HeaderTitle: the open chat's title as a raised pill; Rename swaps it for HeaderTitleEdit, the same pill holding the field and its ✕ ✓.
 import type * as React from "react"
 
 import { cn } from "@/lib/utils"
@@ -27,9 +23,6 @@ function HeaderTitle({
   )
 }
 
-/** The pill while the title is renamed: 320px wide (or the room there
- *  is), the field centered, its ✕ ✓ at the end. It takes taps back from
- *  the header, which lets them through to the page. */
 function HeaderTitleEdit({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

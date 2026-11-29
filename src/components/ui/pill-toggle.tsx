@@ -1,10 +1,5 @@
-// PillToggle: ui-sdk's toggle button (Enter and Space, aria-pressed), on
-// its own, drawn as Grok's header pill: a 32px ghost pill, an 18px glyph
-// then its words, muted until pressed, when it fills with the quiet wash
-// in full ink, as Grok's Private does. Its name stays the same pressed or
-// not, as ui-sdk asks, so a screen reader announces the state instead. Its
-// own file, apart from ui/toggle.tsx's group, so a new chat's first load
-// doesn't carry the Library's toggle group.
+// PillToggle: ui-sdk's toggle button drawn as Grok's header pill. Its name stays the same pressed or not, as ui-sdk asks.
+// Its own file, so a new chat's first load doesn't carry the Library's toggle group.
 import type * as React from "react"
 import { Toggle as TogglePrimitive } from "@ui-sdk/react/toggle"
 

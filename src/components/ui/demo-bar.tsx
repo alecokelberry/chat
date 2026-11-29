@@ -1,9 +1,5 @@
-// The dev-only bar for ?data= (src/lib/dev/worst-case.ts): fixed at the
-// bottom centre of the screen, above the composer, it names the data on and flips between the
-// states in a ui-sdk SegmentedControl; ✕ goes back to the real data. Plain
-// on purpose: it's chrome, not part of the design under test, and sits
-// above the composer and the toasts. Only the signed-in layout renders it,
-// and only while a state is on (src/routes/_app/route.tsx).
+// The dev-only bar for ?data= (src/lib/dev/worst-case.ts): names the data on, flips between states, ✕ returns to real data.
+// Only the signed-in layout renders it (src/routes/_app/route.tsx).
 import {
   SegmentedControl,
   SegmentedControlIndicator,

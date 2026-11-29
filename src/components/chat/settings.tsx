@@ -1,18 +1,5 @@
-// Settings: one window for the account's settings, opened by the account
-// menu's Settings through a controller whose payload names the section to
-// open at.
-// A dialog with the nav on the left on a computer (ui-sdk Tabs, vertical),
-// a sheet on a touch phone, where the sections come first and a tap
-// slides to one, with Back at its top. The search box at the top of the
-// nav keeps the sections whose name or settings hold what's typed
-// (src/lib/settings/sections.ts), and the first of them shows; with none,
-// it says so. Each section's page is its own component below: Account
-// (who's signed in, Sign Out), Appearance (the theme, the accent color, code wrapping) and
-// Customize (the response style, src/lib/ai/style.ts) and Usage (each
-// model's share of the tokens used, all time: src/lib/chat/usage.ts). The
-// look is src/components/ui/settings.tsx and src/components/ui/usage.tsx.
-// It loads on its own, after first load, through the dialog in
-// src/components/chat/settings-dialog.tsx.
+// Settings: one window for Account, Appearance, Customize and Usage; a dialog with a vertical Tabs nav on a computer, a sheet on a phone.
+// Its look is ui/settings.tsx and ui/usage.tsx; settings-dialog.tsx loads it as its own chunk.
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
 import {
@@ -85,10 +72,8 @@ const ICONS: Record<SectionId, React.ReactNode> = {
   usage: <ChartNoAxesColumnIcon aria-hidden />,
 }
 
-/** What a section's page may need. */
 export type PageProps = { account: Account; customize: Customize }
 
-/** Each section's page. */
 const PAGES: Record<SectionId, (props: PageProps) => React.ReactNode> = {
   account: ({ account }) => <AccountPage account={account} />,
   appearance: () => <AppearancePage />,
@@ -96,8 +81,6 @@ const PAGES: Record<SectionId, (props: PageProps) => React.ReactNode> = {
   usage: () => <UsagePage />,
 }
 
-/** The nav and the page. It mounts each time Settings opens, so the
- *  search starts empty and the page is the one asked for. */
 export function Settings({
   pages,
   first,
@@ -106,17 +89,13 @@ export function Settings({
   first: SectionId
 }) {
   const [query, setQuery] = useState("")
-  // With a mouse, typing searches at once. The dialog may have opened
-  // before this loaded, when its own first focus found nothing to land on.
   const search = useRef<HTMLInputElement>(null)
   useEffect(() => {
     if (matchMedia("(pointer: fine)").matches) search.current?.focus()
   }, [])
   const [chosen, setChosen] = useState<SectionId>(first)
-  // On a phone: whether a section's page shows instead of the nav.
   const [page, setPage] = useState(false)
   const found = findSections(query)
-  // A section the search hides gives way to the first that's left.
   const ids = found.map((section) => section.id)
   const shown = ids.includes(chosen) ? chosen : ids[0]
   return (
@@ -168,7 +147,6 @@ export function Settings({
   )
 }
 
-/** Who's signed in, and Sign Out. */
 function AccountPage({ account }: { account: Account }) {
   const signOut = useSignOut()
   return (
@@ -195,9 +173,6 @@ function AccountPage({ account }: { account: Account }) {
   )
 }
 
-/** The theme, with the same sun-and-moon button the sign-in page has (the
- *  account menu's Theme does the same), the accent color, and whether
- *  code wraps. */
 function AppearancePage() {
   const [wrap, setWrap] = useCodeWrap()
   return (
@@ -222,25 +197,14 @@ function AppearancePage() {
   )
 }
 
-/** How long Custom's text rests before it's saved. */
 const SAVE_AFTER_MS = 600
 
-/** The response style, and Custom's own words, saved to the account as
- *  they change (a pick at once, the words once typing rests, or as the box
- *  loses focus or Settings closes), so every device's next message follows
- *  them. It opens with what D1 holds now, since the session it starts from
- *  may be a few minutes old. A failed save says so and goes back to what's
- *  saved: the style shows it again, and the words try again on the next
- *  rest, blur or close. */
 function CustomizePage({ saved }: { saved: Customize }) {
   const router = useRouter()
   const [style, setStyle] = useState<ResponseStyle>(saved.style)
   const [custom, setCustom] = useState(saved.custom)
-  // What the account holds, as last read or sent.
   const stored = useRef(saved)
-  // The words as typed, for a save when Settings closes.
   const typed = useRef(saved.custom)
-  // Whether a change was made here, which a late fresh read mustn't undo.
   const touched = useRef(false)
 
   useEffect(() => {
@@ -253,7 +217,6 @@ function CustomizePage({ saved }: { saved: Customize }) {
         setStyle(now.style)
         setCustom(now.custom)
       })
-      // Keeps the session's copy, which is only a few minutes old.
       .catch(() => undefined)
     return () => {
       open = false
@@ -269,7 +232,6 @@ function CustomizePage({ saved }: { saved: Customize }) {
         customInstructions: fields.custom,
       })
       .then(({ error }) => error === null)
-      // A network failure rejects instead.
       .catch(() => false)
     if (!saved) {
       toast.error("Couldn't save your response style")
@@ -282,7 +244,6 @@ function CustomizePage({ saved }: { saved: Customize }) {
       }
       return
     }
-    // The layout's copy (the session) follows, for the next open.
     void router.invalidate()
   }
 
@@ -292,13 +253,11 @@ function CustomizePage({ saved }: { saved: Customize }) {
   }
   const saveTypedLater = useEffectEvent(saveTyped)
 
-  // Once typing rests.
   useEffect(() => {
     const timer = setTimeout(saveTypedLater, SAVE_AFTER_MS)
     return () => clearTimeout(timer)
   }, [custom])
 
-  // When Settings closes mid-rest.
   useEffect(() => () => saveTypedLater(), [])
 
   return (
@@ -363,10 +322,8 @@ function CustomizePage({ saved }: { saved: Customize }) {
   )
 }
 
-/** Whole numbers in the reader's own style: 12,345. */
 const whole = (value: number) => value.toLocaleString()
 
-/** A big number, short: 12,345 below ten thousand, then 48.2K, 1.3M. */
 const short = (value: number) =>
   value < 10_000
     ? whole(value)
@@ -375,16 +332,12 @@ const short = (value: number) =>
         maximumFractionDigits: 1,
       })
 
-/** A share: 12%, or under 1% for one that rounds to none. */
 const percent = (value: number) => (value === 0 ? "under 1%" : `${value}%`)
 
 const plural = (value: number, one: string, many: string) =>
   `${whole(value)} ${value === 1 ? one : many}`
 
-/** Each model's share of the tokens used, all time, read as the page
- *  opens: the total, the bar, and a legend row per model used. */
 function UsagePage() {
-  // undefined while it loads, null if it couldn't.
   const [usage, setUsage] = useState<UsageSplit | null | undefined>()
   useEffect(() => {
     let current = true

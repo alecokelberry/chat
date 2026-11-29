@@ -1,38 +1,11 @@
-// A reply's markdown, with highlighted code and math, rendered in the
-// browser only: thread.tsx loads this module lazily and never on the
-// server, so the Worker carries none of it (10 ms of CPU, 3 MB).
-//
-// Streamdown (by the AI SDK's makers) renders it: it splits a streaming
-// reply into blocks and re-parses only the last, and closes what's still
-// half-written (an open fence, bold, a formula) so raw syntax never
-// flashes. Its code plugin highlights with Shiki, loading each language
-// the first time it's used; its math plugin renders with KaTeX, and loads
-// (with its CSS, reply-math.ts) the first time a reply has math: a saved
-// chat without any doesn't download it. A reply that's still arriving
-// shows what comes before its first formula until the plugin is there,
-// and a finished one waits for it, so raw TeX never shows.
-// prepareMarkdown first rewrites math to the form remark-math reads and
-// names each fence's language for its label.
-//
-// Its own Tailwind classes are switched off: they carry the prefix "sd",
-// which this app's Tailwind never generates, so nothing but our prose
-// styles (styles/prose.css, on its data-streamdown hooks) reaches the page.
-// Its controls (copy, download, link check) are off too: Chat's controls
-// are ui-sdk parts, plugged in through its component overrides
-// (code-block.tsx, table-actions.tsx).
-//
-// A streaming reply is paced in the browser (useSmoothText): an even flow
-// of whole words, with a breathing caret at the end (stream-caret in
-// styles/app.css) until it has all shown. Streamdown's own word fade-in
-// isn't used: it lays out each burst at once and fades its words in, so
-// lines still jump in bursts and its caret would sit past the shown
-// words.
+// A reply's markdown, code and math, rendered in the browser only: thread.tsx loads it lazily, so the Worker carries none of it.
+// Streamdown's own classes (prefix "sd") are switched off: styles/prose.css and the ui-sdk overrides (code-block.tsx, table-actions.tsx) style it.
 import { use, useEffect, useMemo, useState } from "react"
-import { createCodePlugin } from "@streamdown/code"
 import { Streamdown } from "streamdown"
 
 import { Code } from "@/components/chat/code-block"
 import { Table } from "@/components/chat/table-actions"
+import { createCodePlugin } from "@/lib/chat/code-plugin"
 import { prepareMarkdown } from "@/lib/chat/markdown"
 import { useSmoothText } from "@/lib/chat/smooth-text"
 import { whenIdle } from "@/lib/idle"
@@ -44,16 +17,7 @@ const code = createCodePlugin({
 const plugins = { code }
 const components = { code: Code, table: Table }
 
-// Shiki (its module, engine and both themes) and TypeScript's highlighter,
-// the most common language, start while idle, so a first TypeScript block
-// doesn't build them mid-reply. The warm-up tokenizes a short sample, not
-// an empty string: Shiki's regex engine compiles each grammar rule the
-// first time a line reaches it, and that compiling, not the download, was
-// most of the first block's freeze. The sample touches the rules most code
-// does (keywords, types, strings, numbers, comments, calls, arrows,
-// templates). Another language still builds its own highlighter on first
-// use (@streamdown/code keeps one per language), but the shared downloads
-// are done.
+// The warm-up tokenizes a real sample: Shiki compiles each grammar rule on first use, which was most of the first block's freeze.
 const WARM_UP = `// Warm-up sample
 import { useState } from "react"
 export interface User { id: number; name?: string }
@@ -81,12 +45,10 @@ type Plugins = {
 let withMath: Plugins | undefined
 let loading: Promise<Plugins> | undefined
 
-/** The plugins with math, loading it once. */
 function loadMath() {
   loading ??= import("@/components/chat/reply-math").then(
     ({ math }) => (withMath = { code, math }),
     (error: unknown) => {
-      // Offline, or a chunk a deploy replaced: the next render tries again.
       loading = undefined
       throw error
     }
@@ -94,12 +56,8 @@ function loadMath() {
   return loading
 }
 
-/** prepareMarkdown writes all math as `$$`. */
 const hasMath = (markdown: string) => markdown.includes("$$")
 
-/** The plugins for `markdown`, and what of it can show now: with math the
- *  plugin isn't loaded for yet, a streaming reply stops before its first
- *  formula and a finished one waits (Suspense, in thread.tsx). */
 function usePlugins(markdown: string, live: boolean) {
   const needed = hasMath(markdown)
   const [, loaded] = useState(0)
@@ -125,14 +83,10 @@ export default function Reply({
   stopped,
 }: {
   text: string
-  /** Still arriving: paced, and half-written markdown is closed or held
-   *  back. */
   streaming: boolean
-  /** Cut off by Stop: what arrived shows at once. */
   stopped: boolean
 }) {
   const shown = useSmoothText(text, { streaming, stopped })
-  // Stopped: settled at once, though the stream takes a moment to close.
   const live = !stopped && (streaming || !shown.done)
   const prepared = useMemo(
     () => prepareMarkdown(shown.text, live),

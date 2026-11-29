@@ -1,23 +1,6 @@
-// The Library: every image and document attached to a question, across
-// all the signed-in user's chats, laid out like Grok's Library page: its
-// heading, tabs (All, Images, Files), a search box, a Grid/List switch and
-// an options button (Order: Newest or Oldest), then the files under the
-// sidebar's day groups (src/lib/chat/groups.ts) in the browser's own time
-// zone, so the list renders only in the browser. The tab and what's typed
-// live in the address (?tab=&q=), so back and reload keep them; the view
-// and order are remembered on the device (src/lib/library-view.ts), so
-// the server renders them with no flash. The list comes from the
-// attachment index (getLibrary, src/lib/chat/library.ts) a page at a
-// time, the next page loading as the end of the list scrolls into view.
-// The Grid shows each image as a square (from its chat's agent, fileUrl)
-// and each document as a tile with its icon, name and kind; the List
-// shows a row with a thumbnail, its name and kind, and how long ago it
-// was sent. Either opens the chat it came from. A chat being deleted
-// takes its files with it at once, and Undo brings them back, as in the
-// sidebar's list. As the page opens it has a few chats the index doesn't
-// hold yet index themselves, as Search does, and loads the list again if
-// any did, so older chats fill in. In dev, ?data=worst|empty|one swaps
-// the files for made-up extremes (src/lib/dev/worst-case.ts).
+// The Library: every image and document attached to a question, in Grok's layout, under the sidebar's day
+// groups. Tab and search live in the address (?tab=&q=); view and order in a cookie. Pages load as the list's
+// end scrolls into view.
 import {
   useEffect,
   useMemo,
@@ -91,7 +74,6 @@ const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
 
 export const Route = createFileRoute("/_app/library")({
   head: () => ({ meta: [{ title: pageTitle("Library") }] }),
-  // Only what differs from the default goes in the address.
   validateSearch: (search: Record<string, unknown>): LibrarySearch => ({
     tab: oneOf(LIBRARY_TABS.slice(1), search.tab),
     q:
@@ -103,7 +85,6 @@ export const Route = createFileRoute("/_app/library")({
     tab: search.tab ?? "all",
     name: search.q ?? "",
   }),
-  // The order comes from the saved look; a change saves it and loads again.
   loader: async ({ deps }) => {
     const query: Query = { ...deps, order: libraryLook().order }
     return { query, items: await getLibrary({ data: query }) }
@@ -111,7 +92,6 @@ export const Route = createFileRoute("/_app/library")({
   component: Library,
 })
 
-/** Each tab's name, and what it says with nothing to show. */
 const TABS: Record<
   LibraryTab,
   { label: string; empty: { title: string; body: string } }
@@ -141,12 +121,10 @@ const TABS: Record<
 
 const KIND = { image: "Image", pdf: "PDF", text: "Text" } as const
 
-/** How long typing pauses before the list asks for what was typed. */
 const TYPING_PAUSE = 250
 
 const noSubscribe = () => () => {}
 
-/** True in the browser once hydrated: the groups need its time zone. */
 const useInBrowser = () =>
   useSyncExternalStore(
     noSubscribe,
@@ -157,10 +135,6 @@ const useInBrowser = () =>
 function Library() {
   const { data } = useSearch({ from: "/_app" })
   const { query, items } = Route.useLoaderData()
-  // From the cookie as the page mounts (the request's on the server, the
-  // browser's own after), not the loader's data, which Back may serve
-  // from before a switch. Shown at once; the order needs the list loaded
-  // again.
   const [view, setView] = useState(() => libraryLook().view)
   // The pressed tab at once, as ui-sdk asks; its link then loads the list,
   // and Back or a link from elsewhere brings the address's tab back.
@@ -239,7 +213,6 @@ function Library() {
               />
             </div>
             <Files
-              // A new tab, name or order starts the list over.
               key={JSON.stringify(query)}
               first={shown}
               query={query}
@@ -253,8 +226,6 @@ function Library() {
   )
 }
 
-/** Grok's search box: a muted, rounded field with its glyph, filtering
- *  by file name as typing pauses. */
 function NameSearch({
   name,
   onChange,
@@ -263,8 +234,6 @@ function NameSearch({
   onChange: (name: string) => void
 }) {
   const [typed, setTyped] = useState(name)
-  // What the address last held or was sent: a name it gets from
-  // elsewhere (Back, or the sidebar's Library) replaces what's typed.
   const [sent, setSent] = useState(name)
   if (name !== sent) {
     setSent(name)
@@ -293,7 +262,6 @@ function NameSearch({
   )
 }
 
-/** Grid or List, shown at once. */
 function ViewSwitch({
   view,
   onView,
@@ -324,7 +292,6 @@ function ViewSwitch({
   )
 }
 
-/** Grok's view options button: the order. */
 function Options({
   order,
   onOrder,
@@ -358,7 +325,6 @@ function Options({
   )
 }
 
-/** Grok's empty card. */
 function Empty({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="mx-3 rounded-xl border border-border px-4 py-3">
@@ -377,8 +343,6 @@ function Nothing({ query }: { query: Query }) {
   return <Empty title={title}>{body}</Empty>
 }
 
-/** The list: `first`, the loader's page, then each next page as the end
- *  comes into view, while pages come back full and `more` allows. */
 function Files({
   first,
   query,
@@ -391,19 +355,15 @@ function Files({
   more: boolean
 }) {
   const inBrowser = useInBrowser()
-  // Only the files of chats in the list: a chat being deleted leaves it
-  // at once, with Undo in its toast, before the server deletes it.
   const { chats } = useChatList()
   const [loadedItems, setItems] = useState(first)
   const [done, setDone] = useState(!more || first.length < LIBRARY_PAGE)
-  // A reload of the list (older chats just indexed) starts it over.
   const [loaded, setLoaded] = useState(first)
   if (first !== loaded) {
     setLoaded(first)
     setItems(first)
     setDone(!more || first.length < LIBRARY_PAGE)
   }
-  // The image open in the viewer (its seq), or the document in the reader.
   const [viewing, setViewing] = useState<number | null>(null)
   const [reading, setReading] = useState<LibraryItem | null>(null)
   const end = useRef<HTMLDivElement>(null)
@@ -412,7 +372,6 @@ function Files({
     const last = loadedItems.at(-1)
     if (done || sentinel === null || last === undefined) return
     let loading = false
-    // A list started over (older chats just indexed) drops this page.
     let stale = false
     const observer = new IntersectionObserver(([entry]) => {
       if (entry?.isIntersecting !== true || loading) return
@@ -426,7 +385,6 @@ function Files({
           if (page.length < LIBRARY_PAGE) setDone(true)
         },
         (error: unknown) => {
-          // Tried again when the end comes back into view.
           console.error("Couldn't load more of the Library", error)
           loading = false
         }
@@ -440,13 +398,11 @@ function Files({
   }, [loadedItems, done, query])
   const listed = new Set(chats.map((chat) => chat.id))
   const items = loadedItems.filter((item) => listed.has(item.chatId))
-  // Files only of chats being deleted still leave later pages to load.
   if (items.length === 0 && done) return <Nothing query={query} />
   if (!inBrowser) return null
   const now = Date.now()
   const byDay = groupByDay(items, (item) => item.at, now)
   const groups = query.order === "oldest" ? byDay.toReversed() : byDay
-  // The viewer pages through the images as the page lists them.
   const images = groups
     .flatMap((group) => group.items)
     .filter((item) => item.kind === "image")
@@ -497,8 +453,6 @@ function Files({
   )
 }
 
-/** A file in the Grid: an image's square, or a document's tile with its
- *  icon, name and kind. An image's name is there for screen readers. */
 function Tile({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
   const [broken, setBroken] = useState(false)
   const image = item.kind === "image" && !broken
@@ -547,8 +501,6 @@ function Row({
   now: number
   onOpen: () => void
 }) {
-  // An image that won't load (its chat deleted since) shows the icon the
-  // thread shows for one, not the browser's broken image.
   const [broken, setBroken] = useState(false)
   return (
     <Button

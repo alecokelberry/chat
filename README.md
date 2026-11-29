@@ -52,7 +52,7 @@ Look here, in this order:
 2. **Logs**: the Worker's Observability tab holds every request's log lines and trace for 7 days (3 until Dec 1). Past 0.5 GB a day, shared with Issues, nothing is recorded until 00:00 UTC, so a gap in the logs can mean the cap was reached.
 3. **AI Gateway**: AI › AI Gateway › chat › Logs shows each NVIDIA request with its status, tokens and time, for a reply that failed or hung.
 4. **Workers Builds**: Workers & Pages › chat › Deployments › Builds holds each deploy's build log, for a deploy that failed.
-5. **The hourly check** (planned, #235): once it lands, its runs in GitHub's Actions tab show when live last answered.
+5. **The hourly check** (`.github/workflows/uptime.yml`): it loads the sign-in page every hour, and its runs in GitHub's Actions tab show when live last answered. A failed run emails you.
 
 ## Backups
 

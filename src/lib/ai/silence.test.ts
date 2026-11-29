@@ -4,16 +4,11 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest"
 
 import { failWhenSilent, SilentModelError } from "@/lib/ai/silence"
 
-// The silence limit through the AI SDK's own seam: a mock model wrapped
-// with the middleware, as src/lib/ai wraps NVIDIA's, on fake timers, so
-// a minute of silence takes no time.
+// The middleware wrapped round a mock model, on fake timers.
 const LIMIT = 30_000
 
 type Part = { type: "text-delta"; id: string; delta: string }
 
-/** A model whose call answers when `open` is called, with a stream the
- *  test writes to and ends, even after Stop, as a provider that's slow to
- *  notice the abort does. */
 function controlledModel() {
   let open = () => {}
   let stream!: ReadableStreamDefaultController<Part>
@@ -42,7 +37,6 @@ function call(model: MockLanguageModelV4, abortSignal?: AbortSignal) {
   }).doStream({ prompt: [], abortSignal })
 }
 
-/** Everything the stream sends until it ends. */
 async function readAll(stream: ReadableStream<unknown>) {
   const parts: unknown[] = []
   for await (const part of stream) parts.push(part)

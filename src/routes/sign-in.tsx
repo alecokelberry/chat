@@ -1,7 +1,4 @@
-// Sign-in: one tap, your passkey (src/lib/auth). The device is asked only
-// for passkeys the server knows, so one left from an older database isn't
-// offered. On this machine with DEV_SIGN_IN, a second
-// button signs in as Dev. Signed in already, it goes straight on to Chat.
+// Sign-in: one tap, your passkey. With DEV_SIGN_IN on this machine, a second button signs in as Dev.
 import { useState } from "react"
 import { createFileRoute, redirect } from "@tanstack/react-router"
 
