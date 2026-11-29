@@ -35,7 +35,7 @@ import { Button } from "@/components/ui/button"
 import { HeaderTitle, HeaderTitleEdit } from "@/components/ui/header-title"
 import { Menu, MenuTrigger } from "@/components/ui/menu"
 import { CHAT_ID } from "@/lib/chat/id"
-import { preload } from "@/lib/chat/messages-cache"
+import { isLoaded, messagesUrl, preload } from "@/lib/chat/messages-cache"
 import { pageTitle } from "@/lib/utils"
 
 declare module "@tanstack/react-router" {
@@ -51,9 +51,22 @@ export const Route = createFileRoute("/_app/c/$id")({
     // touching a link to this chat starts its messages loading.
     const chat = context.chats.find((listed) => listed.id === params.id)
     if (chat !== undefined) preload(chat.id)
-    return { title: chat?.title ?? null }
+    return { title: chat?.title ?? null, listed: chat !== undefined }
   },
   head: ({ params, loaderData }) => ({
+    // Messages download beside the page's code (decisions.md); not for an
+    // unlisted id, and not once a navigation's cache fetch is under way.
+    links:
+      loaderData?.listed === true && !isLoaded(params.id)
+        ? [
+            {
+              rel: "preload",
+              as: "fetch",
+              href: messagesUrl(params.id),
+              crossOrigin: "anonymous",
+            },
+          ]
+        : [],
     meta: [
       {
         title: CHAT_ID.test(params.id)
