@@ -6,7 +6,9 @@
 // A chat that isn't in that list, and wasn't started in this tab, shows
 // Not found: a deleted chat's link, or an id nothing has.
 // The tab is titled after the chat, from the list the layout loaded, so it
-// follows a rename or the model naming it once the list loads again. Once
+// follows a rename or the model naming it once the list loads again. The
+// loader starts the chat's messages loading (src/lib/chat/messages-cache.ts),
+// which the router also runs when a link to it is hovered or touched. Once
 // the chat has a title (from the sidebar's list), it sits in a pill at the
 // top: over the thread, which fades out under it, on a computer, and in the
 // header row beside the sidebar button on a phone. At the header's end, the
@@ -33,6 +35,7 @@ import { Button } from "@/components/ui/button"
 import { HeaderTitle, HeaderTitleEdit } from "@/components/ui/header-title"
 import { Menu, MenuTrigger } from "@/components/ui/menu"
 import { CHAT_ID } from "@/lib/chat/id"
+import { preload } from "@/lib/chat/messages-cache"
 import { pageTitle } from "@/lib/utils"
 
 declare module "@tanstack/react-router" {
@@ -43,9 +46,13 @@ declare module "@tanstack/react-router" {
 
 export const Route = createFileRoute("/_app/c/$id")({
   ssr: "data-only",
-  loader: ({ params, context }) => ({
-    title: context.chats.find((chat) => chat.id === params.id)?.title ?? null,
-  }),
+  loader: ({ params, context }) => {
+    // In the browser only (preload checks), and on intent too: hovering or
+    // touching a link to this chat starts its messages loading.
+    const chat = context.chats.find((listed) => listed.id === params.id)
+    if (chat !== undefined) preload(chat.id)
+    return { title: chat?.title ?? null }
+  },
   head: ({ params, loaderData }) => ({
     meta: [
       {
