@@ -8,6 +8,8 @@ export const BASE_URL = `http://localhost:${PORT}`
 export const E2E_SETUP_CODE = "e2e-setup-code"
 const ci = (process.env.CI ?? "") !== ""
 const smoke = process.env.NVIDIA_SMOKE === "1"
+// CI (scripts/ci-e2e.sh) makes the database beside the build, so the server only has to start.
+const dbReady = process.env.E2E_DB_READY === "1"
 
 export default defineConfig({
   testDir: "./e2e",
@@ -24,7 +26,7 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   ...(smoke ? { grep: /@nvidia/ } : { grepInvert: /@nvidia/ }),
   webServer: {
-    command: `rm -rf .wrangler/state dist/server/.dev.vars && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql && vite preview --host localhost --port ${PORT} --strictPort`,
+    command: `${dbReady ? "rm -rf dist/server/.dev.vars" : "rm -rf .wrangler/state dist/server/.dev.vars && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql"} && vite preview --host localhost --port ${PORT} --strictPort`,
     url: `${BASE_URL}/sign-in`,
     reuseExistingServer: false,
     env: {
