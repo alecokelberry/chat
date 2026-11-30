@@ -11,7 +11,13 @@ let scope = "full"
 if (EVENT_NAME === "pull_request") {
   const changed = execFileSync(
     "git",
-    ["diff", "--name-only", "--diff-filter=ACDMRT", `${BASE}...HEAD`],
+    [
+      "diff",
+      "--name-only",
+      "--no-renames",
+      "--diff-filter=ACDMRT",
+      `${BASE}...HEAD`,
+    ],
     { encoding: "utf8" }
   )
     .split("\n")
