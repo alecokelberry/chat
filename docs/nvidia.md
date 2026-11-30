@@ -41,3 +41,5 @@ Measured 2026-11-21 with real calls (first token streamed, thinking off). Chat's
 - The model map records how each model thinks: `enable_thinking` or `thinking`. Effort-only models (GLM, gpt-oss) have no off switch, so the app doesn't offer them.
 - Reasoning uses the `max_tokens` budget: keep it generous or the answer never starts.
 - Unverified: GLM's `clear_thinking: true`, Nemotron Ultra's `force_nonempty_content: true` for tool calls with thinking on, and any quality ranking (none were benchmarked).
+
+<!-- demo -->
