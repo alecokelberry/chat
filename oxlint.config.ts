@@ -127,6 +127,7 @@ export default defineConfig({
       },
     ],
     "ui/no-raw-button": "error",
+    "ui/no-bare-field": "error",
     "ui/no-hand-rolled-role": "error",
     "ui/button-icon-data-icon": "error",
     "ui/type-scale": "error",
@@ -207,6 +208,7 @@ export default defineConfig({
       files: ["src/components/ui/**"],
       rules: {
         "ui/no-raw-button": "off",
+        "ui/no-bare-field": "off",
         "ui/button-icon-data-icon": "off",
         "no-restricted-imports": [
           "error",

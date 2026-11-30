@@ -298,7 +298,14 @@ declare global {
 }
 
 type AgentBridge = {
-  snapshot: () => { ref: string; label?: string; offPage?: boolean }[]
+  snapshot: () => {
+    ref: string
+    component: string
+    label?: string
+    offPage?: boolean
+    confirm?: string
+    buttons?: string[]
+  }[]
   act: (plan: {
     steps: { ref: string; action: string; args: unknown[] }[]
   }) => Promise<{ ok: boolean; error?: { message: string } }>
