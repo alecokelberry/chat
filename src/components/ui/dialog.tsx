@@ -58,8 +58,8 @@ function DialogContent({
           !full &&
             "data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-x-4 data-[presentation=dialog]:top-dialog-top data-[presentation=dialog]:mx-auto data-[presentation=dialog]:max-h-dialog-height data-[presentation=dialog]:max-w-dialog data-[presentation=dialog]:rounded-overlay data-[presentation=dialog]:shadow-dialog",
           fit
-            ? "data-[presentation=sheet]:max-h-dialog-height"
-            : "data-[presentation=sheet]:sheet-tall",
+            ? "data-[presentation=sheet]:sheet-fit"
+            : "data-[presentation=sheet]:sheet-tall data-[presentation=sheet]:max-h-(--available-height)",
           wide &&
             "md:data-[presentation=dialog]:h-dialog-height md:data-[presentation=dialog]:max-w-dialog-wide",
           "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-overlay data-[presentation=sheet]:border-b-0 data-[presentation=sheet]:pt-2 data-[presentation=sheet]:sheet-bleed",

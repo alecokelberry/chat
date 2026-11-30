@@ -203,11 +203,11 @@ importers:
         specifier: ^1.169.5
         version: 1.169.5(esbuild@0.28.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(rolldown@1.2.19)(supports-color@10.2.2)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))
       '@ui-sdk/core':
-        specifier: 0.1.0-beta.19
-        version: 0.1.0-beta.19(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7)
+        specifier: 0.1.0-beta.20
+        version: 0.1.0-beta.20(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7)
       '@ui-sdk/react':
-        specifier: 0.1.0-beta.19
-        version: 0.1.0-beta.19(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.19(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: 0.1.0-beta.20
+        version: 0.1.0-beta.20(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.20(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       agents:
         specifier: ^0.33.0
         version: 0.33.0(@ai-sdk/provider@4.0.39)(@ai-sdk/react@4.0.181(react@19.3.1)(zod@4.6.7))(@babel/core@8.0.10)(@babel/runtime@7.29.14)(@modelcontextprotocol/client@2.4.0)(ai@7.0.177(zod@4.6.7))(react@19.3.1)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(tsx@4.23.15)(yaml@2.9.1))(zod@4.6.7)
@@ -2895,14 +2895,14 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@ui-sdk/core@0.1.0-beta.19':
-    resolution: {integrity: sha512-4OoLU8aRmNcY5m1ncJXxk7hfLI3qnhOUBD37ksaMKlEsjj7qMbqEe+NO4rijhJii3U/xrS4Iar4ZiA+GtvANZg==}
+  '@ui-sdk/core@0.1.0-beta.20':
+    resolution: {integrity: sha512-LuC5Ks+chWV5vEpjZFPWsYVnngIkZQFUC3HHGNVdRQyLVKfSZv/Hd7zotzRa0pnoN2BWcNk33ipe2G7dZYzZxg==}
 
-  '@ui-sdk/react@0.1.0-beta.19':
-    resolution: {integrity: sha512-+2qHX6IaP4Akkj4Scq4FFmvuq7WPN/hSTx8/qWh9lBwuG1ovlVIDiBA7bFLGcJHazklv0boKqWaT2hTWLfIJdA==}
+  '@ui-sdk/react@0.1.0-beta.20':
+    resolution: {integrity: sha512-5Wko7qSDgKwbg40ynHDCt1VgYo1nZlmHOj+VSJruTOyJqRnvJ3sHUV21Bz6epsgAh0BapCGjpIoc3qdQviJ4ig==}
     peerDependencies:
       '@types/react': '>=19.2.10'
-      '@ui-sdk/core': ^0.1.0-beta.19
+      '@ui-sdk/core': ^0.1.0-beta.20
       react: '>=19'
       react-dom: '>=19'
     peerDependenciesMeta:
@@ -6903,11 +6903,11 @@ snapshots:
   '@typescript/typescript-win32-x64@7.0.2':
     optional: true
 
-  '@ui-sdk/core@0.1.0-beta.19(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7)': {}
+  '@ui-sdk/core@0.1.0-beta.20(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7)': {}
 
-  '@ui-sdk/react@0.1.0-beta.19(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.19(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@ui-sdk/react@0.1.0-beta.20(@types/react@19.3.0)(@ui-sdk/core@0.1.0-beta.20(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      '@ui-sdk/core': 0.1.0-beta.19(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7)
+      '@ui-sdk/core': 0.1.0-beta.20(patch_hash=c217455faf29c2ffe25d439eae6e07773b568f43956613f05755e9ef046e7ce7)
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
     optionalDependencies:
