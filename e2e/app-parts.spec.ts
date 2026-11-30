@@ -136,17 +136,35 @@ test.describe("on a computer", () => {
     await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
   })
 
-  test("an agent sees Skip to content but not the toast area", async ({
+  test("an agent sees no toast area while empty, and a toast's Undo while one shows", async ({
     page,
   }) => {
     await signInAsDev(page)
-    await showToast(page, "Chat deleted", 5000)
-    await expect(region(page)).toBeVisible()
-    const labels = await page.evaluate(() =>
-      window.agent.snapshot().map((entry) => entry.label)
+    const entries = () =>
+      page.evaluate(() =>
+        window.agent
+          .snapshot()
+          .filter((entry) => entry.offPage !== true)
+          .map((entry) => ({ label: entry.label, buttons: entry.buttons }))
+      )
+    const before = await entries()
+    expect(before.map((entry) => entry.label)).toContain("Skip to content")
+    // Nothing unnamed: an empty region is left out, not listed bare.
+    expect(before.filter((entry) => (entry.label ?? "") === "")).toEqual([])
+
+    await page.evaluate(() =>
+      window.toast("Chat deleted", {
+        duration: 5000,
+        action: { label: "Undo", onAction: () => undefined },
+      })
     )
-    expect(labels).toContain("Skip to content")
-    expect(labels).not.toContain("Notifications")
+    await expect(region(page)).toBeVisible()
+    const during = await entries()
+    expect(during.filter((entry) => (entry.label ?? "") === "")).toEqual([])
+    expect(during).toContainEqual({
+      label: "Chat deleted",
+      buttons: ["Undo"],
+    })
   })
 })
 

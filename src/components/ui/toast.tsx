@@ -1,5 +1,5 @@
 // Toasts: ui-sdk's OverlayHost, mounted once by the root document, renders what toast() shows; look in DESIGN.md.
-// Test builds put toast() on window so e2e can show one.
+// Test builds put toast() on window so e2e can show one. Agents see the region while a toast shows (so they can press Undo); empty, it's left out.
 import { OverlayHost } from "@ui-sdk/react/overlays"
 import {
   Toast,
@@ -15,10 +15,6 @@ if (import.meta.env.MODE === "test" && typeof window !== "undefined") {
   Object.assign(window, { toast })
 }
 
-// OverlayHost's types list only ToastRegion's own props; the region still
-// puts any other attribute on its element.
-const hiddenFromAgents = { "data-agent-hidden": "" }
-
 function Toasts() {
   const phone = usePhone()
   return (
@@ -27,7 +23,6 @@ function Toasts() {
         side: phone === true ? "top" : "bottom",
         align: "end",
         className: "dark toast-region outline-hidden",
-        ...hiddenFromAgents,
         children: (item) => (
           <Toast className="toast-stack rounded-xl bg-toast text-foreground shadow-elevated ring-1 ring-border outline-hidden ring-inset focus-visible:ring-2 focus-visible:ring-ring">
             <div className="flex items-center gap-3 px-3 py-2.5">

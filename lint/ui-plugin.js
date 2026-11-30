@@ -18,6 +18,12 @@ export default {
       "JSXAttribute[name.name='role'][value.value=/^(listbox|menu|menubar|menuitem|menuitemcheckbox|menuitemradio|option|checkbox|tooltip|dialog|alertdialog|tablist|tab|tabpanel|separator|switch|slider|radiogroup|toolbar|tree|combobox)$/]",
       "ui-sdk ships this role as a component: use it instead of hand-rolling (the ui-sdk skill's component table)."
     ),
+    // The ui-sdk skill (references/agent-ready.md, checklist 2): the agent
+    // bridge lists only ui-sdk components, so a bare field is invisible to it.
+    "no-bare-field": selectorRule(
+      ":matches(JSXOpeningElement[name.name=/^(input|textarea|select)$/], JSXOpeningElement[name.name='FieldControl'])",
+      "A bare field is invisible to agents: use Input, Textarea, NumberInput or Select inside a Field (ui-sdk skill, agent-ready checklist)."
+    ),
     // DESIGN.md › Which ui-sdk part: anything pressable is a Button.
     "no-raw-button": selectorRule(
       "JSXOpeningElement[name.name='button']",
