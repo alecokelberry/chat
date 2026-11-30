@@ -29,9 +29,10 @@ const KB = 1024
 // at idle (the chat screen needs it next anyway), in a chunk of its own so
 // the first paint doesn't wait on it. Both came down Nov 29 when sign-out
 // loaded the Better Auth client (with its passkey code) only when it runs:
-// a new chat 379 to 365 KB, a saved chat 666 to 651.
+// a new chat 379 to 365 KB, a saved chat 666 to 651. Sign-in's rose to 264
+// Nov 30 for ui-sdk beta.20 (measured 262.8, under 1 KB more).
 const budgets = {
-  "sign-in": 262,
+  "sign-in": 264,
   "a new chat": 383,
   "a saved chat": 684,
 }
