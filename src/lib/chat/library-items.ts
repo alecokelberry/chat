@@ -32,9 +32,6 @@ export type LibraryQuery = {
 
 export const LIBRARY_PAGE = 60
 
-export const stepAround = (at: number, step: number, length: number) =>
-  length === 0 ? 0 : (((at + step) % length) + length) % length
-
 export const downloadName = (item: Pick<LibraryItem, "name" | "kind">) =>
   item.kind === "pdf" ? `${item.name}.txt` : item.name
 
