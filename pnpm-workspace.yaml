@@ -16,7 +16,7 @@ allowBuilds:
 # loader's API is unchanged. Dev-only: drizzle-kit never ships in the Worker.
 overrides:
   "@esbuild-kit/core-utils>esbuild": "^0.25.0"
-# ui-sdk issue #1085, still open in beta.19 (e2e/session.ts expectNoHeldStart
+# ui-sdk issue #1085, still open in beta.20 (e2e/session.ts expectNoHeldStart
 # fails without this): a sheet's held open start time, which WebKit keeps, so
 # an iPhone shows nothing for a second.
 patchedDependencies:
