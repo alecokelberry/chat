@@ -3,6 +3,8 @@
 # The checks run side by side, so a PR waits for the slowest one, not all
 # of them in a row:
 #
+#   changes ────────┐  what the PR touches (src/lib/dev/ci-scope.ts): a
+#                   │  docs-only PR skips unit, e2e, burn-in and mutation
 #   check ──────────┐  format, lint, types, knip, audit, build, worker size,
 #                   │  D1 backup
 #   unit ───────────┤  Vitest (pnpm test)
@@ -36,6 +38,27 @@ permissions:
   contents: read
 
 jobs:
+  # Sorts the PR's changed files into none (docs only), client or full. A push
+  # to main and a manual run are always full. The log says which and why.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: node scripts/ci-scope.mjs
+
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -56,6 +79,8 @@ jobs:
       - run: pnpm exec wrangler d1 migrations apply chat --local && pnpm db:export --local
 
   unit:
+    needs: changes
+    if: needs.changes.outputs.scope != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -66,6 +91,8 @@ jobs:
       - run: pnpm test
 
   e2e:
+    needs: changes
+    if: needs.changes.outputs.scope != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
@@ -92,7 +119,8 @@ jobs:
   # own --only-changed would also rerun every spec that imports a changed
   # file (e2e/session.ts reaches them all), so the list comes from git.
   burn-in:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.scope != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -133,7 +161,8 @@ jobs:
   # touching that file); the full `pnpm mutate` holds the break score. A PR
   # that touches no such file only pays for the install. See scripts/mutate.mjs.
   mutation:
-    if: github.event_name == 'pull_request'
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.scope != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -170,9 +199,10 @@ jobs:
 
   # The one check the ruleset requires. It runs even when a job above
   # failed or was cancelled, so that it fails instead of being skipped (a
-  # skipped required check would count as passing).
+  # skipped required check would count as passing). A job skipped on purpose
+  # (a docs-only PR) counts as passing; a failed `changes` does not.
   verify:
-    needs: [check, unit, e2e, burn-in, mutation]
+    needs: [changes, check, unit, e2e, burn-in, mutation]
     if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
