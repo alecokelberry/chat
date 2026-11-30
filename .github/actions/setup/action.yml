@@ -1,24 +1,41 @@
-# What every verify job starts with (.github/workflows/verify.yml), after
-# checkout: pnpm, the Node in .nvmrc with pnpm's store cached, the locked
-# install, and, for the jobs that need it, Playwright's Chromium. The
-# browser isn't cached: Playwright's docs say restoring it takes about as
-# long as downloading it, and its Linux libraries can't be cached at all.
+# What every verify job starts with, after checkout: Node, pnpm, the locked
+# install and, for the Playwright jobs, Chromium. Why it is built this way is
+# in docs/decisions.md (Nov 29, CI setup).
 name: setup
-description: pnpm, Node, the install and optionally Playwright's Chromium
+description: Node, pnpm, the install and optionally Playwright's Chromium
 inputs:
   browser:
-    description: Also install Playwright's Chromium and its Linux libraries
+    description: Also download Playwright's headless Chromium in the background
+    default: "false"
+  types:
+    description: Also make the gitignored generated types (only the type check needs them)
     default: "false"
 runs:
   using: composite
   steps:
-    - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+    - if: inputs.browser == 'true'
+      shell: bash
+      # setsid, and every fd redirected, so the step doesn't wait for it.
+      run: |
+        VERSION=$(grep -m1 -oE "'@playwright/test@[0-9.]+'" pnpm-lock.yaml | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' || true)
+        [ -n "$VERSION" ] || { echo "No @playwright/test version in pnpm-lock.yaml" >&2; exit 1; }
+        rm -f "$RUNNER_TEMP/browser.done"
+        setsid bash -c 'npx --yes playwright@"$1" install --only-shell chromium; echo $? > "$2/browser.tmp"; mv "$2/browser.tmp" "$2/browser.done"' _ "$VERSION" "$RUNNER_TEMP" > "$RUNNER_TEMP/browser.log" 2>&1 < /dev/null &
     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
       with:
         node-version-file: .nvmrc
-        cache: pnpm
     - shell: bash
-      run: pnpm install --frozen-lockfile
-    - if: inputs.browser == 'true'
+      run: npm install --global --silent "pnpm@$(node -p "require('./package.json').packageManager.split('@')[1]")"
+    - id: modules
+      uses: actions/cache@27d5ce7f107fe9357f9df03efb73ab90386fccae # v5.0.5
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', '.nvmrc') }}
+    - if: steps.modules.outputs.cache-hit != 'true'
       shell: bash
-      run: pnpm exec playwright install --with-deps chromium
+      run: pnpm install --frozen-lockfile
+    # On a hit the install didn't run, so postinstall's types (gitignored, and
+    # needed only by the type check) are made on their own.
+    - if: steps.modules.outputs.cache-hit == 'true' && inputs.types == 'true'
+      shell: bash
+      run: pnpm run postinstall

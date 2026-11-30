@@ -92,7 +92,8 @@ test("a question sent while the older turns fill in lands last, in order", async
     const cdp = await context.newCDPSession(fresh)
     await cdp.send("Emulation.setCPUThrottlingRate", { rate: 12 })
     await fresh.goto(url)
-    await expect(replies(fresh).first()).toBeVisible()
+    // At 12x slower, hydrating beside the other workers on a CI runner can pass the default 10 s.
+    await expect(replies(fresh).first()).toBeVisible({ timeout: 30_000 })
     await send(fresh, "Question 7")
     await expect(replies(fresh)).toHaveCount(TURNS + 1)
     await expect(fresh.getByRole("button", { name: "Send" })).toBeVisible()

@@ -29,7 +29,7 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           browser: true
-      - run: pnpm e2e e2e/screenshots.spec.ts --update-snapshots=all
+      - run: scripts/ci-e2e.sh e2e/screenshots.spec.ts --update-snapshots=all
       - name: Commit the new baselines and start verify on them
         env:
           GH_TOKEN: ${{ github.token }}
