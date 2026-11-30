@@ -1,12 +1,13 @@
 # CI on GitHub's own runners (free and unlimited for a public repo).
 #
 # The checks run side by side, so a PR waits for the slowest one, not all
-# of them in a row:
+# of them in a row. `changes` and `check` start together; the rest wait for
+# `changes`, which takes seconds:
 #
 #   changes ────────┐  what the PR touches (src/lib/dev/ci-scope.ts): a
 #                   │  docs-only PR skips unit, e2e, burn-in and mutation
-#   check ──────────┐  format, lint, types, knip, audit, build, worker size,
-#                   │  D1 backup
+#   check ──────────┤  format, lint, types, knip, audit, build, worker size,
+#                   │  D1 backup (always runs)
 #   unit ───────────┤  Vitest (pnpm test)
 #   e2e 1/3 ────────┤  Playwright, a third of the tests each, on the
 #   e2e 2/3 ────────┤  mock model
@@ -15,7 +16,8 @@
 #                   │  more times, so a new flake fails here, not later
 #   mutation ───────┤  PRs only: plants bugs in the src/lib logic the PR
 #                   │  changes and reports which the unit tests miss
-#                   └─► verify: passes only if every job above passed
+#                   └─► verify: passes if no job above failed or was
+#                       cancelled (a job skipped on purpose passes)
 #
 # The ruleset on main requires `verify` alone, so jobs can be added or
 # split here without touching it. After Alec's go the PR's thread turns

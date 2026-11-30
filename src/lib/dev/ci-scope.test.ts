@@ -71,12 +71,55 @@ it.prop([
   expect(RANK[changeScope([...a, ...b])]).toBe(biggest)
 })
 
-it.prop([
-  fc.array(anyPath),
-  fc.stringMatching(/^zz-[a-z]{1,8}\/[a-z]{1,8}\.(ts|json|yml)$/),
-])(
+// Paths from every folder where a set could leak, minus the ones that really are docs or client.
+const folder = fc.constantFrom(
+  "",
+  "src/",
+  "src/lib/",
+  "src/routes/",
+  "src/components/chat/",
+  "e2e/",
+  "e2e/fixtures/",
+  "docs/",
+  ".github/workflows/",
+  ".claude/",
+  "migrations/",
+  "scripts/",
+  "public/",
+  "patches/"
+)
+const extension = fc.constantFrom(
+  ".ts",
+  ".tsx",
+  ".md",
+  ".json",
+  ".yml",
+  ".sql",
+  ".png"
+)
+const stray = fc
+  .tuple(folder, fc.stringMatching(/^[a-z]{1,8}$/), extension)
+  .map(([dir, name, ext]) => `${dir}${name}${ext}`)
+  .filter((path) => changeScope([path]) === "full")
+
+it.prop([fc.array(anyPath), stray])(
   "a path outside the known docs and client sets makes it full",
-  (paths, stray) => {
-    expect(changeScope([...paths, stray])).toBe("full")
+  (paths, one) => {
+    expect(changeScope([...paths, one])).toBe("full")
   }
 )
+
+test("a .md in public/ is served, so it is client, not docs", () => {
+  expect(changeScope(["public/x.md"])).toBe("client")
+})
+
+test("the places a set could leak into are full", () => {
+  for (const path of [
+    "src/lib/x.ts",
+    "e2e/fixtures/x.md",
+    ".github/x.md",
+    "src/x.md",
+  ]) {
+    expect(changeScope([path])).toBe("full")
+  }
+})

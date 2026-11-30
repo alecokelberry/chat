@@ -10,8 +10,10 @@ const CODE_FOLDERS = [
   "scripts/",
   "patches/",
   "lint/",
+  "public/",
   ".github/",
 ]
+const E2E = "e2e/"
 const DOC_FILES = new Set(["LICENSE", "skills-lock.json"])
 const CLIENT_FOLDERS = [
   "src/components/",
@@ -37,9 +39,9 @@ function isDoc(path: string): boolean {
 function isClient(path: string): boolean {
   if (startsWithAny(path, CLIENT_FOLDERS)) return true
   return (
-    path.startsWith("e2e/") &&
+    path.startsWith(E2E) &&
     path.endsWith(".spec.ts") &&
-    !path.slice(4).includes("/")
+    !path.slice(E2E.length).includes("/")
   )
 }
 
