@@ -30,9 +30,10 @@ const KB = 1024
 // the first paint doesn't wait on it. Both came down Nov 29 when sign-out
 // loaded the Better Auth client (with its passkey code) only when it runs:
 // a new chat 379 to 365 KB, a saved chat 666 to 651. Sign-in's rose to 264
-// Nov 30 for ui-sdk beta.20 (measured 262.8, under 1 KB more).
+// Nov 30 for ui-sdk beta.20 (measured 262.8, under 1 KB more), and to 266
+// Dec 3 for the Budget route's entry in the route tree (measured 264.2).
 const budgets = {
-  "sign-in": 264,
+  "sign-in": 266,
   "a new chat": 383,
   "a saved chat": 684,
 }

@@ -14,6 +14,7 @@ import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppSplatRouteImport } from './routes/_app/$'
+import { Route as AppBudgetRouteImport } from './routes/_app/budget'
 import { Route as AppLibraryRouteImport } from './routes/_app/library'
 import { Route as AppPrivateRouteImport } from './routes/_app/private'
 import { Route as AppCIdRouteImport } from './routes/_app/c.$id'
@@ -43,6 +44,11 @@ const AppSplatRoute = AppSplatRouteImport.update({
   path: '/$',
   getParentRoute: () => AppRouteRoute,
 } as any)
+const AppBudgetRoute = AppBudgetRouteImport.update({
+  id: '/budget',
+  path: '/budget',
+  getParentRoute: () => AppRouteRoute,
+} as any)
 const AppLibraryRoute = AppLibraryRouteImport.update({
   id: '/library',
   path: '/library',
@@ -69,6 +75,7 @@ export interface FileRoutesByFullPath {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/$': typeof AppSplatRoute
+  '/budget': typeof AppBudgetRoute
   '/library': typeof AppLibraryRoute
   '/private': typeof AppPrivateRoute
   '/c/$id': typeof AppCIdRoute
@@ -78,6 +85,7 @@ export interface FileRoutesByTo {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/$': typeof AppSplatRoute
+  '/budget': typeof AppBudgetRoute
   '/library': typeof AppLibraryRoute
   '/private': typeof AppPrivateRoute
   '/': typeof AppIndexRoute
@@ -90,6 +98,7 @@ export interface FileRoutesById {
   '/setup': typeof SetupRoute
   '/sign-in': typeof SignInRoute
   '/_app/$': typeof AppSplatRoute
+  '/_app/budget': typeof AppBudgetRoute
   '/_app/library': typeof AppLibraryRoute
   '/_app/private': typeof AppPrivateRoute
   '/_app/': typeof AppIndexRoute
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/$'
+    | '/budget'
     | '/library'
     | '/private'
     | '/c/$id'
@@ -112,6 +122,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/$'
+    | '/budget'
     | '/library'
     | '/private'
     | '/'
@@ -123,6 +134,7 @@ export interface FileRouteTypes {
     | '/setup'
     | '/sign-in'
     | '/_app/$'
+    | '/_app/budget'
     | '/_app/library'
     | '/_app/private'
     | '/_app/'
@@ -174,6 +186,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSplatRouteImport
       parentRoute: typeof AppRouteRoute
     }
+    '/_app/budget': {
+      id: '/_app/budget'
+      path: '/budget'
+      fullPath: '/budget'
+      preLoaderRoute: typeof AppBudgetRouteImport
+      parentRoute: typeof AppRouteRoute
+    }
     '/_app/library': {
       id: '/_app/library'
       path: '/library'
@@ -207,6 +226,7 @@ declare module '@tanstack/react-router' {
 
 interface AppRouteRouteChildren {
   AppSplatRoute: typeof AppSplatRoute
+  AppBudgetRoute: typeof AppBudgetRoute
   AppLibraryRoute: typeof AppLibraryRoute
   AppPrivateRoute: typeof AppPrivateRoute
   AppIndexRoute: typeof AppIndexRoute
@@ -215,6 +235,7 @@ interface AppRouteRouteChildren {
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
   AppSplatRoute: AppSplatRoute,
+  AppBudgetRoute: AppBudgetRoute,
   AppLibraryRoute: AppLibraryRoute,
   AppPrivateRoute: AppPrivateRoute,
   AppIndexRoute: AppIndexRoute,

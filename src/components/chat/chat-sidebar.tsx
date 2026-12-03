@@ -9,10 +9,11 @@ import {
   useMemo,
   useRef,
   useState,
+  type ComponentType,
   type ReactNode,
 } from "react"
 import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
-import { EllipsisIcon, LibraryIcon, PlusIcon } from "lucide-react"
+import { EllipsisIcon, LibraryIcon, PlusIcon, WalletIcon } from "lucide-react"
 
 import { AccountMenu, type Account } from "@/components/chat/account-menu"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
@@ -154,7 +155,18 @@ export function ChatSidebar({
         </div>
         <div className="relative z-10 flex flex-col gap-1 px-2.5">
           <NewChatLink />
-          <LibraryLink tooltip={collapsed} />
+          <NavLink
+            to="/library"
+            label="Library"
+            icon={LibraryIcon}
+            tooltip={collapsed}
+          />
+          <NavLink
+            to="/budget"
+            label="Budget"
+            icon={WalletIcon}
+            tooltip={collapsed}
+          />
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
@@ -197,8 +209,21 @@ export function ChatSidebar({
               <SidebarHeader className="relative z-10">
                 <NewChatLink onClick={close} tooltip={false} />
               </SidebarHeader>
-              <div className="relative z-10 px-2.5">
-                <LibraryLink onClick={close} tooltip={false} />
+              <div className="relative z-10 flex flex-col gap-1 px-2.5">
+                <NavLink
+                  to="/library"
+                  label="Library"
+                  icon={LibraryIcon}
+                  onClick={close}
+                  tooltip={false}
+                />
+                <NavLink
+                  to="/budget"
+                  label="Budget"
+                  icon={WalletIcon}
+                  onClick={close}
+                  tooltip={false}
+                />
               </div>
               <ChatList
                 chats={chats}
@@ -253,10 +278,16 @@ function NewChatLink({
   )
 }
 
-function LibraryLink({
+function NavLink({
+  to,
+  label,
+  icon: Icon,
   onClick,
   tooltip,
 }: {
+  to: "/library" | "/budget"
+  label: string
+  icon: ComponentType<{ "aria-hidden"?: boolean }>
   onClick?: () => void
   tooltip: boolean
 }) {
@@ -266,15 +297,15 @@ function LibraryLink({
         render={
           <SidebarRow
             variant="nav"
-            render={<Link to="/library" />}
+            render={<Link to={to} />}
             onClick={onClick}
           />
         }
       >
-        <LibraryIcon aria-hidden />
-        <span>Library</span>
+        <Icon aria-hidden />
+        <span>{label}</span>
       </TooltipTrigger>
-      <TooltipContent side="right">Library</TooltipContent>
+      <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
   )
 }

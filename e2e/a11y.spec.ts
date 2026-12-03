@@ -15,7 +15,7 @@ import {
 // An accessibility scan (axe-core) of the main screens, at 390 in light and
 // 1440 in dark: sign-in, a new chat, a chat with a markdown reply, the
 // model picker, the chat list's drawer (at 390), a row's menu, the
-// account menu open, attachments (tiles, a question's images and the
+// account menu open, the Budget (a transaction, the Add form), attachments (tiles, a question's images and the
 // viewer), Search open with a query (its preview beside, at 1440) and a
 // result's menu, and Settings open at Account and Usage. It fails on serious or
 // critical WCAG 2.2 AA problems, and says which rule and which elements.
@@ -145,6 +145,32 @@ for (const { colorScheme, name, viewport } of pairs) {
       await row.locator("button").click()
       // Settled, not mid-fade, so contrast is measured at full ink.
       await expect(page.getByRole("menu")).toHaveCSS("opacity", "1")
+      await scan(page)
+    })
+
+    test("the Budget, with a transaction and its Add form", async ({
+      page,
+    }) => {
+      await signInAsDev(page)
+      await page.goto("/budget")
+      const main = page.getByRole("main")
+      await expect(main.getByRole("heading", { name: "Budget" })).toBeVisible()
+      await scan(page)
+      await main
+        .getByRole("button", { name: "Add", exact: true })
+        .first()
+        .click()
+      const form = page.getByRole("dialog", { name: "Add transaction" })
+      await expect(form).toBeVisible()
+      await form.getByRole("textbox", { name: "Amount" }).fill("12.50")
+      await form.getByRole("combobox", { name: "Category" }).click()
+      await page.getByRole("option", { name: "Groceries" }).click()
+      await form.getByRole("textbox", { name: "Note (optional)" }).fill("Milk")
+      await scan(page)
+      await form.getByRole("button", { name: "Add", exact: true }).click()
+      await expect(
+        main.getByRole("listitem").filter({ hasText: "Milk" })
+      ).toBeVisible()
       await scan(page)
     })
 

@@ -9,6 +9,7 @@ export default defineConfig({
     "./src/lib/chat/message-index.ts",
     "./src/lib/chat/usage.ts",
     "./src/lib/chat/library.ts",
+    "./src/lib/budget/transactions.ts",
   ],
   out: "./migrations",
   migrations: { prefix: "timestamp" },
