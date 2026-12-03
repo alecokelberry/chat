@@ -3,20 +3,17 @@
 import { PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import type { Transaction } from "@/lib/budget/items"
 import { formatSigned } from "@/lib/budget/money"
-import { groupByCalendarDay } from "@/lib/budget/month"
+import type { DayGroup } from "@/lib/budget/month"
 
 export function TransactionList({
-  transactions,
-  today,
+  groups,
   onAdd,
 }: {
-  transactions: readonly Transaction[]
-  today: string
+  groups: readonly DayGroup[]
   onAdd: () => void
 }) {
-  if (transactions.length === 0)
+  if (groups.length === 0)
     return (
       <div className="mx-3 flex flex-col items-start gap-3 rounded-xl border border-border px-4 py-3">
         <p className="text-base text-muted-foreground">
@@ -30,7 +27,7 @@ export function TransactionList({
     )
   return (
     <>
-      {groupByCalendarDay(transactions, today).map((group) => (
+      {groups.map((group) => (
         <section key={group.day} aria-label={group.label} className="pb-3">
           <h2 className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
             {group.label}
