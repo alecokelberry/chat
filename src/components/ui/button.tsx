@@ -24,6 +24,7 @@ const buttonVariants = cva(
         stop: `${INK} [&_svg:not([class*='size-'])]:size-3`,
         starter:
           "h-auto min-h-10 w-full justify-start gap-3 rounded-xl px-3 py-2 text-start font-normal whitespace-normal text-muted-foreground hover:bg-secondary-hover hover:text-foreground active:bg-secondary-active [&_svg:not([class*='size-'])]:size-5",
+        row: "h-auto w-full justify-between gap-3 rounded-xl px-3 py-2 text-start font-normal whitespace-normal text-foreground hover:bg-secondary-hover active:bg-secondary-active aria-[current=true]:bg-secondary",
         file: "h-14 w-full justify-start gap-3 rounded-xl px-3 text-start font-normal text-foreground hover:bg-secondary-hover active:bg-secondary-active",
         tile: "aspect-square w-full flex-col gap-1 overflow-hidden rounded-xl border-border bg-muted p-2 text-center font-normal whitespace-normal text-foreground hover:bg-secondary-hover active:bg-secondary-active [&_svg:not([class*='size-'])]:size-6 [&>img]:absolute [&>img]:inset-0 [&>img]:size-full [&>img]:object-cover",
         overlay:
