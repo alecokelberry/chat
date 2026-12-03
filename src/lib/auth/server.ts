@@ -22,7 +22,6 @@ import {
 const LIVE_HOST = "chat.alecokelberry.workers.dev"
 const PREVIEW_SUFFIX = "-chat.alecokelberry.workers.dev"
 
-const OWNER = { email: "owner@chat.test", name: "Alec" }
 const DEV = { email: "dev@chat.test", name: "Dev" }
 
 const devAccount = (as?: string) =>
@@ -159,16 +158,12 @@ function createAuth() {
               })
             }
             const adapter = ctx.context.internalAdapter
-            const user = await ownerAccount(
-              env.OWNER_USER_ID,
-              {
-                findUserById: async (id) =>
-                  (await adapter.findUserById(id)) ?? null,
-                createUser: (account) =>
-                  adapter.createUser(account, { method: "passkey-setup" }),
-              },
-              OWNER
-            )
+            const user = await ownerAccount(env.OWNER_USER_ID, {
+              findUserById: async (id) =>
+                (await adapter.findUserById(id)) ?? null,
+              createUser: (account) =>
+                adapter.createUser(account, { method: "passkey-setup" }),
+            })
             return { id: user.id, name: user.email, displayName: user.name }
           },
         },
