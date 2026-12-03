@@ -1,7 +1,8 @@
+import babel from "@rolldown/plugin-babel"
 import { cloudflare } from "@cloudflare/vite-plugin"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackStart } from "@tanstack/react-start/plugin/vite"
-import viteReact from "@vitejs/plugin-react"
+import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react"
 import { defaultClientConditions, defineConfig } from "vite"
 
 // The e2e build (`--mode test`) resolves browser packages with the "development" condition so ui-sdk's misuse warnings stay on (e2e/session.ts fails on them).
@@ -35,6 +36,8 @@ export default defineConfig(({ mode }) => ({
     cloudflare({ viteEnvironment: { name: "ssr" } }),
     tailwindcss(),
     tanstackStart(),
+    // React Compiler 1.0 on the browser and Worker builds, through Babel ahead of the React plugin (its own `compiler: true` is the experimental Oxc port).
+    babel({ presets: [reactCompilerPreset()] }),
     viteReact(),
   ],
 }))

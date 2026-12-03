@@ -13,6 +13,20 @@ const reactRules: DummyRuleMap = {
   "react/rules-of-hooks": "error",
   "react/exhaustive-deps": "error",
   "react/set-state-in-effect": "error",
+  // React Compiler's own diagnostics, the ones the code passes today.
+  // purity, refs, immutability, todo and exhaustive-effect-dependencies
+  // flag about fifteen spots where it skips a component; each needs its own look.
+  "react/capitalized-calls": "error",
+  "react/error-boundaries": "error",
+  "react/globals": "error",
+  "react/incompatible-library": "error",
+  "react/invariant": "error",
+  "react/memo-dependencies": "error",
+  "react/preserve-manual-memoization": "error",
+  "react/rule-suppression": "error",
+  "react/set-state-in-render": "error",
+  "react/static-components": "error",
+  "react/syntax": "error",
   "react/jsx-key": "error",
   "react/no-children-prop": "error",
   "react/no-danger-with-children": "error",
