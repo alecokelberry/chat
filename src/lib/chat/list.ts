@@ -1,5 +1,5 @@
 // The sidebar's chats as server functions: the signed-in layout loads them with the account (getApp), on first load and when the router is invalidated;
-// rename, pin, delete, search, usage, the Library and the Budget go through here, each checked with zod and
+// rename, pin, delete, search, usage and the Library go through here, each checked with zod and
 // limited to the signed-in user's own chats.
 import { env } from "cloudflare:workers"
 import { createServerFn } from "@tanstack/react-start"
@@ -8,10 +8,8 @@ import { getAgentByName } from "agents"
 import { drizzle } from "drizzle-orm/d1"
 import { z } from "zod"
 
-import { AMOUNT_MAX, CATEGORY_MAX, KINDS, NOTE_MAX } from "@/lib/budget/items"
-import { isDay, isMonth } from "@/lib/budget/month"
-import { addTransaction, listMonth } from "@/lib/budget/transactions"
 import { getAuth } from "@/lib/auth/server"
+import { userId } from "@/lib/auth/user-id"
 import { accountOf } from "@/lib/auth/session"
 import { agentName, CHAT_ID } from "@/lib/chat/id"
 import { listAttachments } from "@/lib/chat/library"
@@ -26,13 +24,6 @@ import {
 } from "@/lib/chat/store"
 import { usageByModel } from "@/lib/chat/usage"
 import { splitUsage } from "@/lib/settings/usage-split"
-
-async function userId(): Promise<string | null> {
-  const session = await getAuth().api.getSession({
-    headers: getRequest().headers,
-  })
-  return session?.user.id ?? null
-}
 
 export const getApp = createServerFn({ method: "GET" }).handler(async () => {
   const session = await getAuth().api.getSession({
@@ -64,39 +55,6 @@ export const getLibrary = createServerFn({ method: "GET" })
   .handler(async ({ data }) => {
     const user = await userId()
     return user === null ? [] : listAttachments(drizzle(env.DB), user, data)
-  })
-
-const BudgetMonth = z.object({ month: z.string().refine(isMonth) })
-
-const BudgetTransaction = z.object({
-  id: z.uuid(),
-  kind: z.enum(KINDS),
-  amount: z.number().int().min(1).max(AMOUNT_MAX),
-  category: z.string().trim().min(1).max(CATEGORY_MAX),
-  day: z.string().refine(isDay),
-  note: z
-    .string()
-    .trim()
-    .max(NOTE_MAX)
-    .transform((note) => (note === "" ? null : note)),
-})
-
-export const getBudget = createServerFn({ method: "GET" })
-  .validator(BudgetMonth)
-  .handler(async ({ data }) => {
-    const user = await userId()
-    return user === null ? [] : listMonth(drizzle(env.DB), user, data.month)
-  })
-
-export const addBudgetTransaction = createServerFn({ method: "POST" })
-  .validator(BudgetTransaction)
-  .handler(async ({ data }) => {
-    const user = await userId()
-    if (user === null) throw new Error("Not signed in")
-    await addTransaction(drizzle(env.DB), user, {
-      ...data,
-      createdAt: Date.now(),
-    })
   })
 
 export const TITLE_MAX = 200

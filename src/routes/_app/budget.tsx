@@ -10,7 +10,7 @@ import { TransactionList } from "@/components/budget/transaction-list"
 import { Button } from "@/components/ui/button"
 import { createDialogController } from "@/components/ui/dialog"
 import { toast } from "@/components/ui/toast"
-import { addBudgetTransaction, getBudget } from "@/lib/chat/list"
+import { addBudgetTransaction, getBudget } from "@/lib/budget/functions"
 import type { Transaction } from "@/lib/budget/items"
 import {
   currentMonth,
@@ -34,12 +34,13 @@ export const Route = createFileRoute("/_app/budget")({
         search: (prev) => ({ ...prev, month: currentMonth(Date.now()) }),
         replace: true,
       })
+    return { month: search.month }
   },
   loaderDeps: ({ search }) => ({ month: search.month }),
-  loader: async ({ deps }) => {
-    const month = deps.month ?? currentMonth(Date.now())
-    return { month, transactions: await getBudget({ data: { month } }) }
-  },
+  loader: async ({ context: { month } }) => ({
+    month,
+    transactions: await getBudget({ data: { month } }),
+  }),
   component: Budget,
 })
 
@@ -54,16 +55,7 @@ function Budget() {
   async function save(transaction: Transaction) {
     setAdded((had) => [...had, transaction])
     try {
-      await addBudgetTransaction({
-        data: {
-          id: transaction.id,
-          kind: transaction.kind,
-          amount: transaction.amount,
-          category: transaction.category,
-          day: transaction.day,
-          note: transaction.note ?? "",
-        },
-      })
+      await addBudgetTransaction({ data: transaction })
     } catch (error) {
       console.error("Couldn't save the transaction", error)
       setAdded((had) => had.filter((one) => one.id !== transaction.id))

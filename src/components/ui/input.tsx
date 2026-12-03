@@ -2,11 +2,12 @@
 import type * as React from "react"
 import { Input as InputPrimitive } from "@ui-sdk/react/input"
 
+import { fieldBox } from "@/components/ui/field-box"
 import { cn } from "@/lib/utils"
 
 const variants = {
   bare: "h-6",
-  box: "h-10 rounded-item border border-border-strong px-3 focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring",
+  box: `${fieldBox} px-3`,
 }
 
 function Input({

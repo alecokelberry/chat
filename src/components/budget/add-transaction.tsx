@@ -79,12 +79,11 @@ function AddForm({ onAdd }: { onAdd: (transaction: Transaction) => void }) {
   function submit(event: FormEvent) {
     event.preventDefault()
     const cents = centsOf(amount)
-    const found: Problems = {
+    setProblems({
       amount: cents.ok ? undefined : cents.message,
       category: category === null ? "Choose a category." : undefined,
       day: isDay(day) ? undefined : "Enter a date.",
-    }
-    setProblems(found)
+    })
     if (!cents.ok || category === null || !isDay(day)) return
     onAdd({
       id: crypto.randomUUID(),

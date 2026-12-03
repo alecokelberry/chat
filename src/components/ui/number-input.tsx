@@ -6,6 +6,7 @@ import {
   NumberInputGroup,
 } from "@ui-sdk/react/number-input"
 
+import { fieldGroupBox } from "@/components/ui/field-box"
 import { cn } from "@/lib/utils"
 
 function NumberInput({
@@ -14,7 +15,9 @@ function NumberInput({
 }: Omit<React.ComponentProps<typeof NumberInputPrimitive>, "children">) {
   return (
     <NumberInputPrimitive className={cn("flex", className)} {...props}>
-      <NumberInputGroup className="flex h-10 w-full items-center rounded-item border border-border-strong px-3 focus-within:border-ring focus-within:ring-2 focus-within:ring-ring">
+      <NumberInputGroup
+        className={cn("flex w-full items-center px-3", fieldGroupBox)}
+      >
         <NumberInputControl className="w-full min-w-0 bg-transparent field-text text-foreground tabular-nums outline-hidden selection:bg-secondary-active placeholder:text-muted-foreground" />
       </NumberInputGroup>
     </NumberInputPrimitive>

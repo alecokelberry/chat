@@ -82,6 +82,9 @@ test.describe("on a computer", () => {
     })
     await income.getByRole("button", { name: "Add", exact: true }).click()
     await expect(rowOf(page, earned)).toContainText("+$2,000.00")
+    await expect(
+      today.getByRole("listitem").filter({ hasText: /\$/ }).first()
+    ).toContainText(earned)
 
     // Newest first, and still there after a reload.
     await page.reload()
@@ -107,6 +110,13 @@ test.describe("on a computer", () => {
     await dialog.getByRole("button", { name: "Add", exact: true }).click()
     await expect(dialog.getByText("Enter an amount.")).toBeVisible()
     await expect(dialog.getByText("Choose a category.")).toBeVisible()
+    // An invalid field rings like a focused one, not only its message.
+    await expect(
+      dialog.getByRole("textbox", { name: "Amount" })
+    ).toHaveAttribute("aria-invalid", "true")
+    await expect(
+      dialog.getByRole("combobox", { name: "Category" })
+    ).toHaveAttribute("aria-invalid", "true")
     await dialog.getByRole("textbox", { name: "Amount" }).fill("0")
     await dialog.getByRole("button", { name: "Add", exact: true }).click()
     await expect(dialog.getByText("Enter an amount above $0.00.")).toBeVisible()
@@ -146,6 +156,18 @@ test.describe("on a computer", () => {
     await page.goto("/budget?month=2020-03")
     await expect(main(page).getByText("March 2020")).toBeVisible()
     await expect(rowOf(page, note)).toContainText("$9.00")
+  })
+
+  test("the collapsed rail keeps Budget, named by a tooltip", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await sidebar(page).getByRole("button", { name: "Sidebar" }).click()
+    const link = sidebar(page).getByRole("link", { name: "Budget" })
+    await link.hover()
+    await expect(page.getByRole("tooltip", { name: "Budget" })).toBeVisible()
+    await link.click()
+    await expect(page).toHaveURL(/\/budget\?month=\d{4}-\d{2}$/)
   })
 
   test("an empty month shows one line and Add", async ({ page }) => {

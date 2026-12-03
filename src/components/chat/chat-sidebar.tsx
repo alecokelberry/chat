@@ -155,18 +155,7 @@ export function ChatSidebar({
         </div>
         <div className="relative z-10 flex flex-col gap-1 px-2.5">
           <NewChatLink />
-          <NavLink
-            to="/library"
-            label="Library"
-            icon={LibraryIcon}
-            tooltip={collapsed}
-          />
-          <NavLink
-            to="/budget"
-            label="Budget"
-            icon={WalletIcon}
-            tooltip={collapsed}
-          />
+          <PageLinks tooltip={collapsed} />
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
@@ -210,20 +199,7 @@ export function ChatSidebar({
                 <NewChatLink onClick={close} tooltip={false} />
               </SidebarHeader>
               <div className="relative z-10 flex flex-col gap-1 px-2.5">
-                <NavLink
-                  to="/library"
-                  label="Library"
-                  icon={LibraryIcon}
-                  onClick={close}
-                  tooltip={false}
-                />
-                <NavLink
-                  to="/budget"
-                  label="Budget"
-                  icon={WalletIcon}
-                  onClick={close}
-                  tooltip={false}
-                />
+                <PageLinks onClick={close} tooltip={false} />
               </div>
               <ChatList
                 chats={chats}
@@ -275,6 +251,33 @@ function NewChatLink({
       <NewChatGlyph />
       <span>New Chat</span>
     </NewChatTooltip>
+  )
+}
+
+function PageLinks({
+  onClick,
+  tooltip,
+}: {
+  onClick?: () => void
+  tooltip: boolean
+}) {
+  return (
+    <>
+      <NavLink
+        to="/library"
+        label="Library"
+        icon={LibraryIcon}
+        onClick={onClick}
+        tooltip={tooltip}
+      />
+      <NavLink
+        to="/budget"
+        label="Budget"
+        icon={WalletIcon}
+        onClick={onClick}
+        tooltip={tooltip}
+      />
+    </>
   )
 }
 

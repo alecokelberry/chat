@@ -13,6 +13,7 @@ import {
 } from "@ui-sdk/react/combobox"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 
+import { fieldBox } from "@/components/ui/field-box"
 import { cn } from "@/lib/utils"
 
 function Combobox<T = string>(
@@ -29,10 +30,7 @@ function ComboboxField({
   return (
     <div className="relative flex">
       <ComboboxInputPrimitive
-        className={cn(
-          "h-10 w-full min-w-0 flex-1 rounded-item border border-border-strong bg-transparent ps-3 pe-10 field-text text-foreground outline-hidden selection:bg-secondary-active placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring",
-          className
-        )}
+        className={cn(fieldBox, "w-full min-w-0 flex-1 ps-3 pe-10", className)}
         {...props}
       />
       <ComboboxTrigger

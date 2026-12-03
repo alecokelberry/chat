@@ -10,6 +10,7 @@ import {
   settled,
   signInAsDev,
   test,
+  unique,
 } from "./session"
 
 // An accessibility scan (axe-core) of the main screens, at 390 in light and
@@ -165,11 +166,12 @@ for (const { colorScheme, name, viewport } of pairs) {
       await form.getByRole("textbox", { name: "Amount" }).fill("12.50")
       await form.getByRole("combobox", { name: "Category" }).click()
       await page.getByRole("option", { name: "Groceries" }).click()
-      await form.getByRole("textbox", { name: "Note (optional)" }).fill("Milk")
+      const milk = unique("Milk")
+      await form.getByRole("textbox", { name: "Note (optional)" }).fill(milk)
       await scan(page)
       await form.getByRole("button", { name: "Add", exact: true }).click()
       await expect(
-        main.getByRole("listitem").filter({ hasText: "Milk" })
+        main.getByRole("listitem").filter({ hasText: milk })
       ).toBeVisible()
       await scan(page)
     })

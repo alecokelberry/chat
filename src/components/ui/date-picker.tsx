@@ -17,6 +17,8 @@ import {
 import { CalendarIcon, ChevronLeftIcon, ChevronRightIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
+import { fieldBox } from "@/components/ui/field-box"
+import { cn } from "@/lib/utils"
 
 function DateField({
   value,
@@ -39,7 +41,12 @@ function DateField({
       {...props}
     >
       <div className="relative flex">
-        <DatePickerInput className="h-10 w-full min-w-0 flex-1 rounded-item border border-border-strong bg-transparent ps-3 pe-10 field-text text-foreground tabular-nums outline-hidden selection:bg-secondary-active placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring" />
+        <DatePickerInput
+          className={cn(
+            fieldBox,
+            "w-full min-w-0 flex-1 ps-3 pe-10 tabular-nums"
+          )}
+        />
         <DatePickerTrigger
           render={<Button size="header" className="absolute end-1.5 top-1.5" />}
           aria-label="Choose date"
