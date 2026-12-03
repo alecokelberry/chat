@@ -1,6 +1,14 @@
-// The Library's image viewer and document reader, full screen: arrows, keys and a swipe step through images.
+// The Library's image viewer and document reader, full screen. Images sit in ui-sdk's Carousel: native scroll snap pages them under the finger, with its own arrow keys and Previous/Next.
 // A top bar holds Download, Open chat and Close.
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+  CarouselViewport,
+} from "@/components/ui/carousel"
 import { Link } from "@tanstack/react-router"
 import {
   ChevronLeftIcon,
@@ -23,11 +31,8 @@ import {
 import {
   downloadName,
   fileUrl,
-  stepAround,
   type LibraryItem,
 } from "@/lib/chat/library-items"
-
-const SWIPE = 48
 
 function BarAction({
   label,
@@ -110,10 +115,6 @@ export function LibraryViewer({
   onClose: () => void
 }) {
   const item = at === null ? undefined : images[at]
-  const swipe = useRef<number | null>(null)
-  const go = (step: number) => {
-    if (at !== null) onAt(stepAround(at, step, images.length))
-  }
   const many = images.length > 1
   return (
     <Dialog
@@ -123,13 +124,7 @@ export function LibraryViewer({
         if (!open) onClose()
       }}
     >
-      <DialogContent
-        full
-        onKeyDown={(event) => {
-          if (event.key === "ArrowLeft") go(-1)
-          else if (event.key === "ArrowRight") go(1)
-        }}
-      >
+      <DialogContent full initialFocus="[data-slot=carousel-viewport]">
         {item !== undefined && at !== null && (
           <>
             <Bar item={item} onClose={onClose}>
@@ -138,52 +133,49 @@ export function LibraryViewer({
                 {` · ${at + 1} / ${images.length}`}
               </span>
             </Bar>
-            <div
-              className="relative flex min-h-0 flex-1 touch-pan-y items-center justify-center px-4 pb-4 select-none md:px-16"
-              onPointerDown={(event) => {
-                swipe.current = event.clientX
-              }}
-              onPointerUp={(event) => {
-                const from = swipe.current
-                swipe.current = null
-                if (from === null || !many) return
-                const moved = event.clientX - from
-                if (Math.abs(moved) >= SWIPE) go(moved < 0 ? 1 : -1)
-              }}
-              onPointerCancel={() => {
-                swipe.current = null
-              }}
+            <Carousel
+              aria-label="Images"
+              page={at + 1}
+              onPageChange={(page) => onAt(page - 1)}
+              className="relative flex min-h-0 flex-1 flex-col"
             >
-              <img
-                key={item.seq}
-                src={fileUrl(item)}
-                alt={item.name}
-                draggable={false}
-                className="max-h-full max-w-full object-contain"
-              />
+              <CarouselViewport className="min-h-0 flex-1">
+                <CarouselContent className="h-full">
+                  {images.map((image, index) => (
+                    <CarouselItem key={image.seq} className="h-full basis-full">
+                      <div className="flex size-full items-center justify-center px-4 pb-4 md:px-16">
+                        {Math.abs(index - at) <= 1 && (
+                          <img
+                            src={fileUrl(image)}
+                            alt={image.name}
+                            draggable={false}
+                            className="max-h-full max-w-full object-contain select-none"
+                          />
+                        )}
+                      </div>
+                    </CarouselItem>
+                  ))}
+                </CarouselContent>
+              </CarouselViewport>
               {many && (
                 <>
-                  <Button
-                    variant="float"
-                    size="circle"
+                  <CarouselPrevious
+                    render={<Button variant="float" size="circle" />}
                     aria-label="Previous image"
                     className="absolute start-4 top-1/2 -translate-y-1/2"
-                    onClick={() => go(-1)}
                   >
                     <ChevronLeftIcon aria-hidden />
-                  </Button>
-                  <Button
-                    variant="float"
-                    size="circle"
+                  </CarouselPrevious>
+                  <CarouselNext
+                    render={<Button variant="float" size="circle" />}
                     aria-label="Next image"
                     className="absolute end-4 top-1/2 -translate-y-1/2"
-                    onClick={() => go(1)}
                   >
                     <ChevronRightIcon aria-hidden />
-                  </Button>
+                  </CarouselNext>
                 </>
               )}
-            </div>
+            </Carousel>
           </>
         )}
       </DialogContent>

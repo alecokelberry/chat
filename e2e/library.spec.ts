@@ -107,7 +107,7 @@ test("lists a question's files under Today; a document opens in the reader, ⋯ 
   await expect(page).toHaveURL(chat)
 })
 
-test("an image opens full screen, pages round the others, downloads and opens its chat", async ({
+test("an image opens full screen, pages through the others, downloads and opens its chat", async ({
   page,
 }) => {
   await signInAsDev(page)
@@ -140,9 +140,24 @@ test("an image opens full screen, pages round the others, downloads and opens it
   await expect(viewer.getByRole("img", { name: second })).toBeVisible()
   await page.keyboard.press("ArrowRight")
   await expect(viewer).toContainText(`${first} · 2 / 2`)
-  await viewer.getByRole("button", { name: "Next image" }).click()
-  await expect(viewer).toContainText(`${second} · 1 / 2`)
   await viewer.getByRole("button", { name: "Previous image" }).click()
+  await expect(viewer).toContainText(`${second} · 1 / 2`)
+  await viewer.getByRole("button", { name: "Next image" }).click()
+  await expect(viewer).toContainText(`${first} · 2 / 2`)
+  // A swipe or trackpad scrolls the viewport natively and the carousel follows it to the next image.
+  const viewport = viewer.locator("[data-slot=carousel-viewport]")
+  await expect
+    .poll(() => viewport.evaluate((el) => el.scrollLeft - el.clientWidth))
+    .toBe(0)
+  await viewport.evaluate((el) => el.scrollBy({ left: -el.clientWidth }))
+  await expect(viewer).toContainText(`${second} · 1 / 2`)
+  // An agent step pages too.
+  const paged = await page.evaluate(() =>
+    window.agent.act({
+      steps: [{ ref: "Next image", action: "press", args: [] }],
+    })
+  )
+  expect(paged.ok).toBe(true)
   await expect(viewer).toContainText(`${first} · 2 / 2`)
 
   const download = page.waitForEvent("download")
