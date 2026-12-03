@@ -46,8 +46,17 @@ function CommandInput({
   caretHidden?: boolean
   hint?: ReactNode
 }) {
+  // ui-sdk beta.24 leaves aria-controls off the field here although the list is mounted (axe: aria-required-attr on a combobox); point it at the list by hand until a release fixes it.
+  const row = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const input = row.current?.querySelector("input")
+    if (input && !input.hasAttribute("aria-controls")) {
+      input.setAttribute("aria-controls", input.id.replace(/-input$/, "-list"))
+    }
+  })
   return (
     <div
+      ref={row}
       hidden={hidden}
       className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4"
     >
