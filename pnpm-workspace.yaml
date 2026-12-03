@@ -5,6 +5,10 @@ minimumReleaseAge: 10080
 # so it skips the wait. Everything else still waits.
 minimumReleaseAgeExclude:
   - "@ui-sdk/*"
+  # Alec's call (2026-12-03): every release that fixes the critical
+  # GHSA-ghv9-86vm-4v8m (7.1.0 and up) was under a week old. Drop this line
+  # and the override below once nothing asks for the vulnerable 7.0.x.
+  - cross-spawn
 allowBuilds:
   esbuild: true
   workerd: true
@@ -16,6 +20,7 @@ allowBuilds:
 # loader's API is unchanged. Dev-only: drizzle-kit never ships in the Worker.
 overrides:
   "@esbuild-kit/core-utils>esbuild": "^0.25.0"
+  cross-spawn: "^7.1.0"
 # ui-sdk issue #1085, still open in beta.20 (e2e/session.ts expectNoHeldStart
 # fails without this): a sheet's held open start time, which WebKit keeps, so
 # an iPhone shows nothing for a second.
