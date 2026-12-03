@@ -73,9 +73,18 @@ function DialogContent({
   )
 }
 
+/** A dialog's visible title, for a form's sheet or window. */
+function DialogHeading({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogTitle>) {
+  return <DialogTitle className={cn("text-2xl", className)} {...props} />
+}
+
 export {
   Dialog,
   DialogContent,
+  DialogHeading,
   DialogTitle,
   createDialogController,
   useDialogShortcut,

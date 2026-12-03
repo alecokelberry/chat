@@ -193,6 +193,24 @@ for (const { colorScheme, name, viewport } of pairs) {
       await deleteForGood(page, path)
     })
 
+    test("the Budget and its Add form", async ({ page }) => {
+      await signInAsDev(page)
+      const drawer = await list(page)
+      await drawer.getByRole("link", { name: "Budget" }).click()
+      await expect(page).toHaveURL(/\/budget\?month=/)
+      const main = page.getByRole("main")
+      await expect(main.getByRole("heading", { name: "Budget" })).toBeVisible()
+      await expectAgentReady(page, "budget")
+      await main
+        .getByRole("button", { name: "Add", exact: true })
+        .first()
+        .click()
+      await expect(
+        page.getByRole("dialog", { name: "Add transaction" })
+      ).toBeVisible()
+      await expectAgentReady(page, "budget add form")
+    })
+
     test("a toast's Undo: an agent presses it and the chat comes back", async ({
       page,
     }) => {

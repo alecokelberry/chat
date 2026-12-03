@@ -1,0 +1,254 @@
+import type { Locator, Page } from "@playwright/test"
+
+import { expect, settled, sidebar, signInAsDev, test, unique } from "./session"
+
+// The Budget (src/routes/_app/budget.tsx): Budget under Library (and in Search's actions) opens the
+// current month, its month in the address. Add opens a form (a Dialog on a computer, a sheet on a phone)
+// and the new transaction shows at once under its day, an income with a +; a failed save takes it back out
+// with an error toast; a transaction dated in another month lands in that month; none of it reaches Search.
+
+const main = (page: Page) => page.getByRole("main")
+const form = (page: Page) =>
+  page.getByRole("dialog", { name: "Add transaction" })
+
+async function openBudget(page: Page) {
+  await sidebar(page).getByRole("link", { name: "Budget" }).click()
+  await expect(page).toHaveURL(/\/budget\?month=\d{4}-\d{2}$/)
+  await expect(
+    main(page).getByRole("heading", { name: "Budget" })
+  ).toBeVisible()
+}
+
+async function fill(
+  page: Page,
+  fields: {
+    kind?: "In" | "Out"
+    amount: string
+    category: string
+    day?: string
+    note?: string
+  }
+) {
+  await page.getByRole("button", { name: "Add", exact: true }).first().click()
+  const dialog = form(page)
+  await expect(dialog).toBeVisible()
+  if (fields.kind !== undefined)
+    await dialog.getByRole("radio", { name: fields.kind }).click()
+  await dialog.getByRole("textbox", { name: "Amount" }).fill(fields.amount)
+  await dialog.getByRole("combobox", { name: "Category" }).click()
+  await page.getByRole("option", { name: fields.category, exact: true }).click()
+  if (fields.day !== undefined)
+    await dialog.getByRole("textbox", { name: "Date" }).fill(fields.day)
+  if (fields.note !== undefined)
+    await dialog
+      .getByRole("textbox", { name: "Note (optional)" })
+      .fill(fields.note)
+  return dialog
+}
+
+const rowOf = (page: Page, text: string): Locator =>
+  main(page).getByRole("listitem").filter({ hasText: text })
+
+test.describe("on a computer", () => {
+  test.use({ viewport: { width: 1440, height: 900 } })
+
+  test("an expense and an income appear at once under Today, the income with a +", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openBudget(page)
+    const spent = unique("Milk")
+    const earned = unique("Pay")
+
+    const expense = await fill(page, {
+      amount: "12.50",
+      category: "Groceries",
+      note: spent,
+    })
+    await expense.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(form(page)).toBeHidden()
+    const today = main(page).getByRole("region", { name: "Today" })
+    await expect(
+      today.getByRole("listitem").filter({ hasText: spent })
+    ).toContainText("$12.50")
+    await expect(rowOf(page, spent)).toContainText("Groceries")
+    await expect(rowOf(page, spent)).not.toContainText("+")
+
+    const income = await fill(page, {
+      kind: "In",
+      amount: "2000",
+      category: "Paycheck",
+      note: earned,
+    })
+    await income.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(rowOf(page, earned)).toContainText("+$2,000.00")
+    await expect(
+      today.getByRole("listitem").filter({ hasText: /\$/ }).first()
+    ).toContainText(earned)
+
+    // Newest first, and still there after a reload.
+    await page.reload()
+    await expect(rowOf(page, earned)).toBeVisible()
+    await expect(rowOf(page, spent)).toBeVisible()
+  })
+
+  test("a row without a note shows its category", async ({ page }) => {
+    await signInAsDev(page)
+    await openBudget(page)
+    const dialog = await fill(page, { amount: "3.07", category: "Fun" })
+    await dialog.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(rowOf(page, "$3.07").first()).toContainText("Fun")
+  })
+
+  test("a zero, empty or missing field is refused with a plain message", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openBudget(page)
+    await page.getByRole("button", { name: "Add", exact: true }).first().click()
+    const dialog = form(page)
+    await dialog.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(dialog.getByText("Enter an amount.")).toBeVisible()
+    await expect(dialog.getByText("Choose a category.")).toBeVisible()
+    // An invalid field rings like a focused one, not only its message.
+    await expect(
+      dialog.getByRole("textbox", { name: "Amount" })
+    ).toHaveAttribute("aria-invalid", "true")
+    await expect(
+      dialog.getByRole("combobox", { name: "Category" })
+    ).toHaveAttribute("aria-invalid", "true")
+    await dialog.getByRole("textbox", { name: "Amount" }).fill("0")
+    await dialog.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(dialog.getByText("Enter an amount above $0.00.")).toBeVisible()
+    await expect(dialog).toBeVisible()
+  })
+
+  test("the category list switches with In and Out", async ({ page }) => {
+    await signInAsDev(page)
+    await openBudget(page)
+    await page.getByRole("button", { name: "Add", exact: true }).first().click()
+    const dialog = form(page)
+    await dialog.getByRole("combobox", { name: "Category" }).click()
+    await expect(page.getByRole("option", { name: "Dining" })).toBeVisible()
+    await expect(page.getByRole("option", { name: "Paycheck" })).toHaveCount(0)
+    await page.keyboard.press("Escape")
+    await dialog.getByRole("radio", { name: "In" }).click()
+    await dialog.getByRole("combobox", { name: "Category" }).click()
+    await expect(page.getByRole("option", { name: "Paycheck" })).toBeVisible()
+    await expect(page.getByRole("option", { name: "Dining" })).toHaveCount(0)
+  })
+
+  test("a transaction dated in another month lands in that month", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openBudget(page)
+    const note = unique("Old")
+    const dialog = await fill(page, {
+      amount: "9",
+      category: "Bills",
+      day: "2020-03-15",
+      note,
+    })
+    await dialog.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(form(page)).toBeHidden()
+    await expect(rowOf(page, note)).toHaveCount(0)
+    await page.goto("/budget?month=2020-03")
+    await expect(main(page).getByText("March 2020")).toBeVisible()
+    await expect(rowOf(page, note)).toContainText("$9.00")
+  })
+
+  test("the collapsed rail keeps Budget, named by a tooltip", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await sidebar(page).getByRole("button", { name: "Sidebar" }).click()
+    const link = sidebar(page).getByRole("link", { name: "Budget" })
+    await link.hover()
+    await expect(page.getByRole("tooltip", { name: "Budget" })).toBeVisible()
+    await link.click()
+    await expect(page).toHaveURL(/\/budget\?month=\d{4}-\d{2}$/)
+  })
+
+  test("an empty month shows one line and Add", async ({ page }) => {
+    await signInAsDev(page)
+    await page.goto("/budget?month=1999-01")
+    await expect(
+      main(page).getByText("Nothing logged this month.")
+    ).toBeVisible()
+    await main(page)
+      .getByRole("button", { name: "Add", exact: true })
+      .last()
+      .click()
+    await expect(form(page)).toBeVisible()
+  })
+
+  test("a failed save takes the transaction back out with an error toast", async ({
+    page,
+    allowedProblems,
+  }) => {
+    allowedProblems.push(
+      /Couldn't save the transaction|Failed to load resource/
+    )
+    await signInAsDev(page)
+    await openBudget(page)
+    await page.route("**/_serverFn/**", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue()
+    )
+    const note = unique("Doomed")
+    const dialog = await fill(page, { amount: "5", category: "Dining", note })
+    await dialog.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(page.getByText("Couldn't save the transaction")).toBeVisible()
+    await expect(rowOf(page, note)).toHaveCount(0)
+  })
+
+  test("Search's actions open the Budget, and transactions never appear in Search or the Library", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openBudget(page)
+    const note = unique("Secretword")
+    const dialog = await fill(page, { amount: "4", category: "Health", note })
+    await dialog.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(rowOf(page, note)).toBeVisible()
+
+    await page.keyboard.press("ControlOrMeta+k")
+    const field = page.getByRole("combobox", { name: "Search chats" })
+    await field.fill(note)
+    await settled(page)
+    await expect(
+      page.getByRole("option", { name: new RegExp(note) })
+    ).toHaveCount(0)
+    await field.fill("")
+    await page.getByRole("option", { name: "Budget", exact: true }).click()
+    await expect(page).toHaveURL(/\/budget\?month=\d{4}-\d{2}$/)
+
+    await sidebar(page).getByRole("link", { name: "Library" }).click()
+    await expect(page).toHaveURL(/\/library$/)
+    await expect(main(page).getByText(note)).toHaveCount(0)
+  })
+})
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test("Budget is in the drawer, and Add opens a sheet", async ({ page }) => {
+    await signInAsDev(page)
+    await page.getByRole("button", { name: "Open sidebar" }).click()
+    await page
+      .getByRole("dialog", { name: "Chats" })
+      .getByRole("link", { name: "Budget" })
+      .click()
+    await expect(page).toHaveURL(/\/budget\?month=\d{4}-\d{2}$/)
+    await main(page)
+      .getByRole("button", { name: "Add", exact: true })
+      .first()
+      .click()
+    const sheet = form(page)
+    await expect(sheet).toBeVisible()
+    await expect(sheet).toHaveAttribute("data-presentation", "sheet")
+    await expect(
+      sheet.getByRole("textbox", { name: "Amount" })
+    ).toHaveAttribute("inputmode", "decimal")
+  })
+})

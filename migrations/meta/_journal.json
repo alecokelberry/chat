@@ -50,6 +50,13 @@
       "when": 1795831097388,
       "tag": "20261128015817_attachment",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796338176037,
+      "tag": "20261203224936_transaction",
+      "breakpoints": true
     }
   ]
 }

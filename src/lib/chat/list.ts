@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/d1"
 import { z } from "zod"
 
 import { getAuth } from "@/lib/auth/server"
+import { userId } from "@/lib/auth/user-id"
 import { accountOf } from "@/lib/auth/session"
 import { agentName, CHAT_ID } from "@/lib/chat/id"
 import { listAttachments } from "@/lib/chat/library"
@@ -23,13 +24,6 @@ import {
 } from "@/lib/chat/store"
 import { usageByModel } from "@/lib/chat/usage"
 import { splitUsage } from "@/lib/settings/usage-split"
-
-async function userId(): Promise<string | null> {
-  const session = await getAuth().api.getSession({
-    headers: getRequest().headers,
-  })
-  return session?.user.id ?? null
-}
 
 export const getApp = createServerFn({ method: "GET" }).handler(async () => {
   const session = await getAuth().api.getSession({

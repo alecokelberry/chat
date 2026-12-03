@@ -33,10 +33,12 @@ const KB = 1024
 // Nov 30 for ui-sdk beta.20 (measured 262.8, under 1 KB more), then to 268
 // Dec 3 for React Compiler (measured 264.8): its memo cache code adds about
 // 2 KB to sign-in, 10 KB to a new chat and 14 KB to a saved chat, the last
-// two still under their budgets.
+// two still under their budgets. A new chat's rose to 392 the same day for the
+// Budget route (measured 387.4, about 4 KB more): its loader, search checks and
+// month helpers sit in the route tree's entry, and its page is a chunk.
 const budgets = {
   "sign-in": 268,
-  "a new chat": 383,
+  "a new chat": 392,
   "a saved chat": 684,
 }
 

@@ -1,0 +1,84 @@
+// The Budget's table in D1 through Drizzle (what the browser needs of it is in src/lib/budget/items.ts, which
+// imports no Drizzle): a `transaction` row is one amount in or out, in integer cents, with a category, the
+// owner's calendar day and an optional note. A month is one indexed read on (userId, day); nothing is
+// totalled on the server. Every query is scoped to a user, and a user's rows go with the user.
+// The table is the schema: `pnpm db:generate` writes its migrations into migrations/.
+import { and, desc, eq, gte, lte, sql } from "drizzle-orm"
+import {
+  type BaseSQLiteDatabase,
+  check,
+  index,
+  integer,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core"
+
+import { KINDS, type Transaction } from "@/lib/budget/items"
+import { monthRange } from "@/lib/budget/month"
+
+// Better Auth's user table (migrations/0001_auth.sql); not exported, so drizzle-kit leaves it alone.
+const user = sqliteTable("user", { id: text().primaryKey() })
+
+export const transaction = sqliteTable(
+  "transaction",
+  {
+    id: text().primaryKey(),
+    userId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    kind: text({ enum: KINDS }).notNull(),
+    /** Integer cents, above 0. */
+    amount: integer().notNull(),
+    category: text().notNull(),
+    /** The owner's calendar day, `YYYY-MM-DD`. */
+    day: text().notNull(),
+    note: text(),
+    /** Epoch ms: orders transactions within a day. */
+    createdAt: integer().notNull(),
+  },
+  (table) => [
+    index("transaction_userId_day_idx").on(table.userId, table.day),
+    check("transaction_kind_check", sql`${table.kind} in ('in', 'out')`),
+    check("transaction_amount_check", sql`${table.amount} > 0`),
+  ]
+)
+
+/** One user's transactions dated in `month` (`YYYY-MM`), newest day first, then newest first. */
+export async function listMonth<Result>(
+  db: BaseSQLiteDatabase<"async", Result>,
+  userId: string,
+  month: string
+): Promise<Transaction[]> {
+  const { from, to } = monthRange(month)
+  return db
+    .select({
+      id: transaction.id,
+      kind: transaction.kind,
+      amount: transaction.amount,
+      category: transaction.category,
+      day: transaction.day,
+      note: transaction.note,
+      createdAt: transaction.createdAt,
+    })
+    .from(transaction)
+    .where(
+      and(
+        eq(transaction.userId, userId),
+        gte(transaction.day, from),
+        lte(transaction.day, to)
+      )
+    )
+    .orderBy(desc(transaction.day), desc(transaction.createdAt))
+}
+
+/** Saves `row` for `userId`. A row whose id exists already (a retry of the same save) is left as it is. */
+export async function addTransaction<Result>(
+  db: BaseSQLiteDatabase<"async", Result>,
+  userId: string,
+  row: Transaction
+): Promise<void> {
+  await db
+    .insert(transaction)
+    .values({ ...row, userId })
+    .onConflictDoNothing()
+}
