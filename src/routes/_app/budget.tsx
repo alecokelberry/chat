@@ -17,7 +17,7 @@ import {
   dayOf,
   isMonth,
   monthLabel,
-  monthOfDay,
+  withAdded,
 } from "@/lib/budget/month"
 import { pageTitle } from "@/lib/utils"
 
@@ -45,17 +45,14 @@ export const Route = createFileRoute("/_app/budget")({
 
 function Budget() {
   const { month, transactions: loaded } = Route.useLoaderData()
-  const [transactions, setTransactions] = useState(loaded)
-  const [shown, setShown] = useState(loaded)
-  if (loaded !== shown) {
-    setShown(loaded)
-    setTransactions(loaded)
-  }
+  // What this tab added, kept beside what the loader returned: a load that lands before a save does
+  // (any router.invalidate) must not take the new row out, and each row is shown once.
+  const [added, setAdded] = useState<Transaction[]>([])
+  const transactions = withAdded(loaded, added, month)
   const [add] = useState(createDialogController)
 
   async function save(transaction: Transaction) {
-    const here = monthOfDay(transaction.day) === month
-    if (here) setTransactions((had) => [...had, transaction])
+    setAdded((had) => [...had, transaction])
     try {
       await addBudgetTransaction({
         data: {
@@ -69,7 +66,7 @@ function Budget() {
       })
     } catch (error) {
       console.error("Couldn't save the transaction", error)
-      setTransactions((had) => had.filter((one) => one.id !== transaction.id))
+      setAdded((had) => had.filter((one) => one.id !== transaction.id))
       toast.error("Couldn't save the transaction")
     }
   }

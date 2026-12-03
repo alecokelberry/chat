@@ -83,3 +83,16 @@ export function groupByCalendarDay(
     return groups
   }, [])
 }
+
+/** A month's loaded transactions plus the ones this tab added into it, each id once: a load that lands before a save does must not take the new row out. */
+export const withAdded = (
+  loaded: readonly Transaction[],
+  added: readonly Transaction[],
+  month: string
+): Transaction[] => [
+  ...loaded,
+  ...added.filter(
+    (one) =>
+      monthOfDay(one.day) === month && !loaded.some((had) => had.id === one.id)
+  ),
+]

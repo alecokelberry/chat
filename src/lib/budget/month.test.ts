@@ -11,6 +11,7 @@ import {
   monthLabel,
   monthOfDay,
   monthRange,
+  withAdded,
 } from "@/lib/budget/month"
 
 // Runs in America/New_York (vitest.config.ts), so DST days of 23 and 25 hours are in range.
@@ -132,4 +133,18 @@ it.prop([fc.integer({ min: Date.UTC(2024, 0, 1), max: Date.UTC(2028, 0, 1) })])(
 test("a day is the owner's local one, not UTC's", () => {
   expect(dayOf(at(2026, 12, 31, 23))).toBe("2026-12-31")
   expect(currentMonth(at(2026, 12, 31, 23))).toBe("2026-12")
+})
+
+test("a row added while a load lands stays, once, and only in its month", () => {
+  const mine = spend("mine", "2026-12-03", 5)
+  const old = spend("old", "2026-12-01", 1)
+  const other = spend("other", "2026-11-03", 2)
+  expect(withAdded([old], [mine, other], "2026-12").map((t) => t.id)).toEqual([
+    "old",
+    "mine",
+  ])
+  expect(withAdded([old, mine], [mine], "2026-12").map((t) => t.id)).toEqual([
+    "old",
+    "mine",
+  ])
 })
