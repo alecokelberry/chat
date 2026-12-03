@@ -30,9 +30,12 @@ const KB = 1024
 // the first paint doesn't wait on it. Both came down Nov 29 when sign-out
 // loaded the Better Auth client (with its passkey code) only when it runs:
 // a new chat 379 to 365 KB, a saved chat 666 to 651. Sign-in's rose to 264
-// Nov 30 for ui-sdk beta.20 (measured 262.8, under 1 KB more).
+// Nov 30 for ui-sdk beta.20 (measured 262.8, under 1 KB more), then to 268
+// Dec 3 for React Compiler (measured 264.8): its memo cache code adds about
+// 2 KB to sign-in, 10 KB to a new chat and 14 KB to a saved chat, the last
+// two still under their budgets.
 const budgets = {
-  "sign-in": 264,
+  "sign-in": 268,
   "a new chat": 383,
   "a saved chat": 684,
 }
