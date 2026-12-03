@@ -99,43 +99,11 @@ function Budget() {
           <div className="flex min-w-0 flex-col">
             <h1 className="text-base font-medium">Budget</h1>
             <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="header"
-                aria-label="Previous month"
-                render={
-                  <Link
-                    to="/budget"
-                    search={(prev) => ({
-                      ...prev,
-                      month: stepMonth(month, -1),
-                      category: undefined,
-                    })}
-                  />
-                }
-              >
-                <ChevronLeftIcon aria-hidden />
-              </Button>
+              <MonthStep month={month} by={-1} />
               <p className="text-sm text-muted-foreground">
                 {monthLabel(month)}
               </p>
-              <Button
-                variant="ghost"
-                size="header"
-                aria-label="Next month"
-                render={
-                  <Link
-                    to="/budget"
-                    search={(prev) => ({
-                      ...prev,
-                      month: stepMonth(month, 1),
-                      category: undefined,
-                    })}
-                  />
-                }
-              >
-                <ChevronRightIcon aria-hidden />
-              </Button>
+              <MonthStep month={month} by={1} />
             </div>
           </div>
           <Button variant="primary" size="sm" onClick={() => void add.open()}>
@@ -177,5 +145,28 @@ function Budget() {
       </div>
       <AddTransactionDialog controller={add} onAdd={(one) => void save(one)} />
     </main>
+  )
+}
+
+function MonthStep({ month, by }: { month: string; by: -1 | 1 }) {
+  const Icon = by < 0 ? ChevronLeftIcon : ChevronRightIcon
+  return (
+    <Button
+      variant="ghost"
+      size="header"
+      aria-label={by < 0 ? "Previous month" : "Next month"}
+      render={
+        <Link
+          to="/budget"
+          search={(prev) => ({
+            ...prev,
+            month: stepMonth(month, by),
+            category: undefined,
+          })}
+        />
+      }
+    >
+      <Icon aria-hidden />
+    </Button>
   )
 }

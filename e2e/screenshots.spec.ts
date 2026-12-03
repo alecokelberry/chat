@@ -114,6 +114,42 @@ for (const [look, { name, viewport, colorScheme }] of looks.entries()) {
       })
     })
 
+    test("Budget", async ({ page }) => {
+      await signInAsDev(page, freshAccount(look, 6))
+      // Seeded at a computer's width, where Add is a dialog; a fixed past month keeps the days and totals still.
+      await page.setViewportSize({ width: 1440, height: 900 })
+      await page.goto("/budget?month=2018-06")
+      for (const [kind, amount, category, day, note] of [
+        ["In", "2400", "Paycheck", "2018-06-01", ""],
+        ["Out", "850", "Bills", "2018-06-02", "June rent share"],
+        ["Out", "312.40", "Groceries", "2018-06-03", ""],
+        ["Out", "96.5", "Dining", "2018-06-05", "Dinner out"],
+        ["Out", "40", "Fun", "2018-06-06", ""],
+      ] as const) {
+        await page
+          .getByRole("button", { name: "Add", exact: true })
+          .first()
+          .click()
+        const dialog = page.getByRole("dialog", { name: "Add transaction" })
+        await dialog.getByRole("radio", { name: kind }).click()
+        await dialog.getByRole("textbox", { name: "Amount" }).fill(amount)
+        await dialog.getByRole("combobox", { name: "Category" }).click()
+        await page.getByRole("option", { name: category, exact: true }).click()
+        await dialog.getByRole("textbox", { name: "Date" }).fill(day)
+        if (note !== "")
+          await dialog
+            .getByRole("textbox", { name: "Note (optional)" })
+            .fill(note)
+        await dialog.getByRole("button", { name: "Add", exact: true }).click()
+        await expect(dialog).toBeHidden()
+      }
+      await page.setViewportSize(viewport)
+      await page.reload()
+      await expect(page.getByText("Where it went")).toBeVisible()
+      await settled(page)
+      await expect(page).toHaveScreenshot(`budget-${name}.png`)
+    })
+
     test("Settings", async ({ page }) => {
       await signInAsDev(page, freshAccount(look, 5))
       const list = await chatList(page, viewport.width < 600)
