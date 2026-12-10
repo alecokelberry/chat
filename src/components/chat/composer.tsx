@@ -45,10 +45,19 @@ function useSubmitShortcut() {
   return useCoarsePointer() ? undefined : "enter"
 }
 
-export type ComposerHandle = { fill: (text: string) => void }
+/** What's in the composer and not yet sent: its text and the files that are ready. */
+export type ComposerDraft = { text: string; files: AttachmentPart[] }
+
+const EMPTY: ComposerDraft = { text: "", files: [] }
+
+export type ComposerHandle = {
+  fill: (text: string) => void
+  draft: () => ComposerDraft
+}
 
 export function Composer({
   ref,
+  initialDraft,
   onDraft,
   isPrivate,
   focusOnMount = false,
@@ -59,6 +68,7 @@ export function Composer({
   onStop,
 }: {
   ref?: Ref<ComposerHandle>
+  initialDraft?: ComposerDraft
   onDraft?: (started: boolean) => void
   isPrivate?: boolean
   focusOnMount?: boolean
@@ -68,7 +78,7 @@ export function Composer({
   onSend: (text: string, files: AttachmentPart[]) => void
   onStop?: () => Promise<void> | void
 }) {
-  const [text, setText] = useState("")
+  const { text, setText, attachments } = useDraft(initialDraft)
   const message = text.trim()
   const field = useRef<HTMLTextAreaElement>(null)
   const [editor, setEditor] = useState<TextEditorAdapter>()
@@ -86,16 +96,15 @@ export function Composer({
     if (focusAtMount.current) field.current?.focus()
   }, [])
 
+  const wrapped = useWrapped(field, text)
+
   useImperativeHandle(ref, () => ({
     fill(next) {
       setText(next)
       field.current?.focus()
     },
+    draft: () => ({ text, files: attachments.parts }),
   }))
-
-  const wrapped = useWrapped(field, text)
-
-  const attachments = useAttachments()
   const empty = message === "" && attachments.files.length === 0
   const chosen = modelOf(model)
   const blind = attachments.hasImages && !chosen.seesImages
@@ -198,6 +207,12 @@ export function Composer({
       />
     </AttachmentsInput>
   )
+}
+
+function useDraft(initial: ComposerDraft = EMPTY) {
+  const [text, setText] = useState(initial.text)
+  const attachments = useAttachments(initial.files)
+  return { text, setText, attachments }
 }
 
 /** Whether the browser is online, from its events alone: iOS can report `navigator.onLine` false on a page that loaded fine. */

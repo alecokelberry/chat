@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 
 import {
   expect,
@@ -40,6 +40,12 @@ const privateToggle = (page: Page) =>
 /** The chat list's rows. */
 const chatRows = (page: Page) =>
   sidebar(page).getByRole("group", { name: "Chat list" }).getByRole("link")
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error("Not on screen")
+  return box
+}
 
 /** Turns private on from a new chat. */
 async function goPrivate(page: Page) {
@@ -153,4 +159,56 @@ test("Usage counts a private chat's reply", async ({ page }) => {
   await expect(async () => {
     expect(await tokensOf(page, "Nano Omni")).toBeGreaterThan(before)
   }).toPass()
+})
+
+test("turning Private on and off keeps the draft, its file and the model", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const message = page.getByRole("textbox", { name: "Message" })
+  const files = page
+    .getByRole("list", { name: "Attached files" })
+    .locator("img")
+  const picker = page.getByRole("combobox", { name: "Model" })
+  const draft = unique("Half-written question")
+  await message.fill(draft)
+  await pick(page, [
+    {
+      name: "kept.jpg",
+      mimeType: "image/jpeg",
+      buffer: readFileSync(SMALL),
+    },
+  ])
+  await expect(files).toHaveCount(1)
+  await pickModel(page, "Nano Omni")
+
+  await goPrivate(page)
+  await expect(message).toHaveValue(draft)
+  await expect(files).toHaveCount(1)
+  await expect(picker).toContainText("Nano Omni")
+
+  await privateToggle(page).click()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(message).toHaveValue(draft)
+  await expect(files).toHaveCount(1)
+  await expect(picker).toContainText("Nano Omni")
+})
+
+test("a long Private draft pushes the note down instead of covering it", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInAsDev(page)
+  await goPrivate(page)
+  const message = page.getByRole("textbox", { name: "Message" })
+  await message.fill("First line\nSecond line\nThird line")
+  const composer = page.locator("form").filter({ has: message })
+  const note = page.getByText("appear in your history")
+  await expect(async () => {
+    const pill = await boxOf(composer)
+    const line = await boxOf(note)
+    expect(pill.height).toBeGreaterThan(80)
+    expect(line.y).toBeGreaterThanOrEqual(pill.y + pill.height)
+  }).toPass()
+  await expect(note).toBeInViewport()
 })
