@@ -194,6 +194,26 @@ test("turning Private on and off keeps the draft, its file and the model", async
   await expect(picker).toContainText("Nano Omni")
 })
 
+test("a file that isn't read yet, or has no text, comes along to Private", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await page.getByRole("textbox", { name: "Message" }).fill("Read this")
+  await pick(page, [
+    {
+      name: "scan.pdf",
+      mimeType: "application/pdf",
+      buffer: readFileSync("e2e/fixtures/scan.pdf"),
+    },
+  ])
+  const chips = page.getByRole("list", { name: "Attached files" })
+  await expect(chips).toContainText("No text found")
+
+  await goPrivate(page)
+  await expect(chips).toContainText("scan.pdf")
+  await expect(chips).toContainText("No text found")
+})
+
 test("a long Private draft pushes the note down instead of covering it", async ({
   page,
 }) => {

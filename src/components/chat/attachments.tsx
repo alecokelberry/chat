@@ -1,6 +1,6 @@
 // The composer's attachments and a question's images and documents (rules: src/lib/chat/attachments.ts).
 // Files come from the picker, paste or a page-wide drop and show as tiles until ready; a toast says why one is turned away.
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ImageOffIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
@@ -61,11 +61,17 @@ const standIn = (part: AttachmentPart) =>
     ? new File([], part.filename ?? "image.jpg", { type: part.mediaType })
     : new File([], part.data.name, { type: part.data.mediaType })
 
-export function useAttachments(initial: readonly AttachmentPart[] = []) {
+export function useAttachments(
+  initial: readonly AttachmentPart[] = [],
+  unread: readonly File[] = []
+) {
   const [seed] = useState(() =>
     initial.map((part) => [standIn(part), part] as const)
   )
-  const [files, setFiles] = useState(() => seed.map(([file]) => file))
+  const [files, setFiles] = useState(() => [
+    ...seed.map(([file]) => file),
+    ...unread,
+  ])
   const [ready, setReady] = useState(() => new Map<File, AttachmentPart>(seed))
   const [empty, setEmpty] = useState(() => new Set<File>())
   const [controller] = useState(createFileInputController)
@@ -102,6 +108,16 @@ export function useAttachments(initial: readonly AttachmentPart[] = []) {
       }
     )
   }
+
+  // Files carried in unread (a draft moved between pages) are read once here.
+  const [read] = useState(() => new Set<File>())
+  useEffect(() => {
+    unread.forEach((file) => {
+      if (read.has(file)) return
+      read.add(file)
+      prepare(file)
+    })
+  })
 
   const parts = files.flatMap((file) => ready.get(file) ?? [])
   return {

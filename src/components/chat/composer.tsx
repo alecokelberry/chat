@@ -46,9 +46,14 @@ function useSubmitShortcut() {
 }
 
 /** What's in the composer and not yet sent: its text and the files that are ready. */
-export type ComposerDraft = { text: string; files: AttachmentPart[] }
+/** Ready files carry their parts; files still being read carry the File and are read again. */
+export type ComposerDraft = {
+  text: string
+  files: AttachmentPart[]
+  pending: File[]
+}
 
-const EMPTY: ComposerDraft = { text: "", files: [] }
+const EMPTY: ComposerDraft = { text: "", files: [], pending: [] }
 
 export type ComposerHandle = {
   fill: (text: string) => void
@@ -103,7 +108,11 @@ export function Composer({
       setText(next)
       field.current?.focus()
     },
-    draft: () => ({ text, files: attachments.parts }),
+    draft: () => ({
+      text,
+      files: attachments.parts,
+      pending: attachments.files.filter((file) => !attachments.partFor(file)),
+    }),
   }))
   const empty = message === "" && attachments.files.length === 0
   const chosen = modelOf(model)
@@ -211,7 +220,7 @@ export function Composer({
 
 function useDraft(initial: ComposerDraft = EMPTY) {
   const [text, setText] = useState(initial.text)
-  const attachments = useAttachments(initial.files)
+  const attachments = useAttachments(initial.files, initial.pending)
   return { text, setText, attachments }
 }
 
