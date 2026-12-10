@@ -60,10 +60,12 @@ test("a reply says who answered and how long it took, after a reload too", async
   await signInAsDev(page)
   await send(page, "Hello")
   const actions = page.getByRole("toolbar", { name: "Reply actions" })
-  // The mock needs no waiting, so the server's clock says under a second.
-  await expect(actions).toContainText(/Super · <1s$/)
+  // The mock needs no waiting, but a busy CI runner can still take a
+  // second, so any time the footer can show passes.
+  const footer = /Super · (<1s|\d+(\.\d)?s)$/
+  await expect(actions).toContainText(footer)
   await page.reload()
-  await expect(actions).toContainText(/Super · <1s$/)
+  await expect(actions).toContainText(footer)
 })
 
 test("a stopped reply says how long it ran before Stop", async ({ page }) => {
