@@ -81,7 +81,7 @@ function useFirstQuestion(
     () => firstQuestion(id, first, files),
     [id, first, files]
   )
-  return { id, ...shownThread(question, messages, status) }
+  return { question, ...shownThread(question, messages, status) }
 }
 
 export const Chat = memo(function Chat({
@@ -131,7 +131,8 @@ export const Chat = memo(function Chat({
     messages,
     setMessages,
   })
-  const firstQuestion = useFirstQuestion(id, first, messages, status)
+  const waiting = useFirstQuestion(id, first, messages, status)
+  const { question } = waiting
   const sent = useRef(false)
   useEffect(() => {
     if (isPrivate !== true) remember(id, messages)
@@ -146,19 +147,19 @@ export const Chat = memo(function Chat({
     sent.current = true
     onFirstSent?.()
     const files = takeHandedOffFiles(id)
-    if (files.length < (firstMessage.files ?? 0)) {
+    if (files.length < (firstMessage.files ?? 0))
       toast.error("Your files didn't come through. Attach them again.")
-      if (firstMessage.text === "") return
-    }
+    // The question shown while waiting is the one sent, so the thread swaps nothing.
+    if (question === undefined) return
     void sendMessage({
-      id: firstQuestion.id,
-      parts: questionParts(firstMessage.text, files),
+      id: question.id,
+      parts: question.parts,
       metadata: sentWith(firstMessage.model),
     })
-  }, [firstMessage, sendMessage, onFirstSent, id, open, firstQuestion.id])
+  }, [firstMessage, sendMessage, onFirstSent, id, open, question])
 
   const previewing = previewEnabled && data !== undefined
-  const { thread } = firstQuestion
+  const { thread } = waiting
   const shown = useMemo(() => previewMessages(thread, data), [thread, data])
   const onEdit = useCallback(
     (messageId: string, text: string, attachments: AttachmentPart[]) => {
@@ -172,7 +173,7 @@ export const Chat = memo(function Chat({
     },
     [previewing, sendMessage, model]
   )
-  const busy = firstQuestion.unsent || replying(status, isStreaming)
+  const busy = waiting.unsent || replying(status, isStreaming)
   return (
     <>
       <Thread
@@ -207,7 +208,7 @@ export const Chat = memo(function Chat({
             })
           }}
           onStop={() => {
-            if (firstQuestion.unsent) return
+            if (waiting.unsent) return
             setStopped(true)
             return stop()
           }}
