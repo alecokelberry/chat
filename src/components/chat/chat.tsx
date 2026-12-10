@@ -1,6 +1,7 @@
 // A chat's thread and composer, live over a WebSocket to the chat's agent
 // (src/lib/chat/agent.ts). A new chat gets its first message as a prop and
-// sends it once the socket opens; a reload mid-reply resumes the stream.
+// sends it once the socket opens, showing it with the waiting marker from
+// the moment of Send; a reload mid-reply resumes the stream.
 import {
   memo,
   useCallback,
@@ -12,6 +13,7 @@ import {
 } from "react"
 import { useRouter, useSearch } from "@tanstack/react-router"
 import { useAgentChat } from "@cloudflare/ai-chat/react"
+import { generateId, type ChatStatus, type UIMessage } from "ai"
 
 import { useListChanged } from "@/components/chat/chat-list"
 import { Composer } from "@/components/chat/composer"
@@ -21,11 +23,13 @@ import { useFreshMessages } from "@/components/chat/use-fresh-messages"
 import { toast } from "@/components/ui/toast"
 import { lastModel, type ModelKey } from "@/lib/ai/models"
 import {
+  handedOffFiles,
   questionParts,
   takeHandedOffFiles,
   type AttachmentPart,
 } from "@/lib/chat/attachments"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
+import { firstQuestion, shownThread } from "@/lib/chat/first-question"
 import { forget, loadMessages, remember } from "@/lib/chat/messages-cache"
 import { previewEnabled, previewMessages } from "@/lib/dev/worst-case"
 
@@ -61,6 +65,25 @@ const sentWith = (model: ModelKey) => ({
 
 export type FirstMessage = { text: string; model: ModelKey; files?: number }
 
+const replying = (status: ChatStatus, isStreaming: boolean) =>
+  status === "submitted" || status === "streaming" || isStreaming
+
+/** A new chat's first question while it waits to be sent (first-question.ts). */
+function useFirstQuestion(
+  chatId: string,
+  first: FirstMessage | undefined,
+  messages: UIMessage[],
+  status: ChatStatus
+) {
+  const [id] = useState(generateId)
+  const [files] = useState(() => handedOffFiles(chatId))
+  const question = useMemo(
+    () => firstQuestion(id, first, files),
+    [id, first, files]
+  )
+  return { question, ...shownThread(question, messages, status) }
+}
+
 export const Chat = memo(function Chat({
   id,
   firstMessage,
@@ -72,7 +95,8 @@ export const Chat = memo(function Chat({
   onFirstSent?: () => void
   isPrivate?: boolean
 }) {
-  const [isNew] = useState(firstMessage !== undefined)
+  const [first] = useState(firstMessage)
+  const isNew = first !== undefined
   const router = useRouter()
   const listChanged = useListChanged()
   const { data } = useSearch({ from: "/_app" })
@@ -107,6 +131,8 @@ export const Chat = memo(function Chat({
     messages,
     setMessages,
   })
+  const waiting = useFirstQuestion(id, first, messages, status)
+  const { question } = waiting
   const sent = useRef(false)
   useEffect(() => {
     if (isPrivate !== true) remember(id, messages)
@@ -121,18 +147,20 @@ export const Chat = memo(function Chat({
     sent.current = true
     onFirstSent?.()
     const files = takeHandedOffFiles(id)
-    if (files.length < (firstMessage.files ?? 0)) {
+    if (files.length < (firstMessage.files ?? 0))
       toast.error("Your files didn't come through. Attach them again.")
-      if (firstMessage.text === "") return
-    }
+    // The question shown while waiting is the one sent, so the thread swaps nothing.
+    if (question === undefined) return
     void sendMessage({
-      parts: questionParts(firstMessage.text, files),
+      id: question.id,
+      parts: question.parts,
       metadata: sentWith(firstMessage.model),
     })
-  }, [firstMessage, sendMessage, onFirstSent, id, open])
+  }, [firstMessage, sendMessage, onFirstSent, id, open, question])
 
   const previewing = previewEnabled && data !== undefined
-  const shown = useMemo(() => previewMessages(messages, data), [messages, data])
+  const { thread } = waiting
+  const shown = useMemo(() => previewMessages(thread, data), [thread, data])
   const onEdit = useCallback(
     (messageId: string, text: string, attachments: AttachmentPart[]) => {
       if (previewing) return
@@ -145,7 +173,7 @@ export const Chat = memo(function Chat({
     },
     [previewing, sendMessage, model]
   )
-  const busy = status === "submitted" || status === "streaming" || isStreaming
+  const busy = waiting.unsent || replying(status, isStreaming)
   return (
     <>
       <Thread
@@ -180,6 +208,7 @@ export const Chat = memo(function Chat({
             })
           }}
           onStop={() => {
+            if (waiting.unsent) return
             setStopped(true)
             return stop()
           }}
