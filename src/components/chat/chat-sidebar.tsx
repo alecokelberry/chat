@@ -158,7 +158,11 @@ export function ChatSidebar({
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
-          <AccountMenu account={account} settings={settings} />
+          <AccountMenu
+            account={account}
+            settings={settings}
+            tooltip={collapsed}
+          />
         </SidebarFooter>
       </Sidebar>
       <div className="relative flex min-w-0 flex-1 flex-col">
