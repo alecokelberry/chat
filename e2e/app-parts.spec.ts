@@ -125,14 +125,16 @@ test.describe("on a computer", () => {
     await page.keyboard.press("Enter")
     await expect(page.getByRole("main")).toBeFocused()
     // The next Tab lands in the page, not back in the sidebar: on Private
-    // at its top, then the composer's +, then its text.
+    // at its top, then the starters, then the composer's text.
     await page.keyboard.press("Tab")
     await expect(
       page.getByRole("button", { name: "Private chat" })
     ).toBeFocused()
-    await page.keyboard.press("Tab")
-    await expect(page.getByRole("button", { name: "Attach" })).toBeFocused()
-    await page.keyboard.press("Tab")
+    const starters = await page
+      .getByRole("list", { name: "Starters" })
+      .getByRole("button")
+      .count()
+    for (let i = 0; i < starters + 1; i++) await page.keyboard.press("Tab")
     await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
   })
 

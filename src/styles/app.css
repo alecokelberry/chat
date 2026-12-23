@@ -452,12 +452,6 @@
   }
 }
 
-@utility grid-rows-centered {
-  grid-template-rows:
-    minmax(max(--spacing(4), env(safe-area-inset-top)), 1fr) auto
-    minmax(max(--spacing(4), env(safe-area-inset-bottom)), 1fr);
-}
-
 @utility sheet-tall {
   height: calc(
     var(--available-height, 100dvh) - env(safe-area-inset-top) - 1rem

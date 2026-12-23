@@ -15,7 +15,7 @@ const phone = {
 
 // The one-line composer sits as far from the top of the page area as from
 // its bottom, with the greeting above it.
-async function expectCentered(page: Page) {
+async function expectDocked(page: Page) {
   const box = async (selector: string) =>
     (await page.locator(selector).boundingBox()) ?? {
       x: 0,
@@ -29,9 +29,8 @@ async function expectCentered(page: Page) {
     box("main"),
   ])
   expect(heading.y + heading.height).toBeLessThanOrEqual(form.y)
-  const above = form.y - main.y
-  const below = main.y + main.height - (form.y + form.height)
-  expect(Math.abs(above - below)).toBeLessThan(2)
+  // 24px under the composer, as in a saved chat.
+  expect(main.y + main.height - (form.y + form.height)).toBe(24)
 }
 
 const ringOf = (page: Page) =>
@@ -44,16 +43,22 @@ const ringOf = (page: Page) =>
 test.describe("on a phone", () => {
   test.use(phone)
 
-  test("the greeting stays put while the composer grows", async ({ page }) => {
+  test("the composer stays docked at the bottom while it grows", async ({
+    page,
+  }) => {
     await signInAsDev(page)
-    const before = (await page.getByRole("heading").boundingBox())?.y
+    const bottom = async () => {
+      const form = await page.locator("form").boundingBox()
+      return (form?.y ?? 0) + (form?.height ?? 0)
+    }
+    const before = await bottom()
     await page
       .getByRole("textbox", { name: "Message" })
       .fill("one\ntwo\nthree\nfour")
-    expect((await page.getByRole("heading").boundingBox())?.y).toBe(before)
+    expect(await bottom()).toBe(before)
   })
 
-  test("text that wraps takes the composer's whole width, until it's cleared", async ({
+  test("the composer is two rows, empty or full: the text above the + and Send", async ({
     page,
   }) => {
     await signInAsDev(page)
@@ -61,27 +66,26 @@ test.describe("on a phone", () => {
     const box = async (locator: ReturnType<Page["locator"]>) =>
       (await locator.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
     const attach = page.getByRole("button", { name: "Attach" })
-
-    // One line sits between the + and the model.
-    await field.fill("Hi")
-    expect((await box(field)).x).toBeGreaterThan((await box(attach)).x)
-
-    // Once it wraps, the text has a row of its own above the +, the model
-    // and Send, as wide as the pill inside its 12px.
-    await field.fill("What's the difference between these two pictures?")
+    const send = page.getByRole("button", { name: "Send" })
     const form = await box(page.locator("form"))
-    await expect(async () => {
+    const rows = async () => {
       const text = await box(field)
       expect(text.width).toBe(form.width - 24 - 2)
       expect(text.y + text.height).toBeLessThanOrEqual((await box(attach)).y)
-    }).toPass()
-    // It stays there when shorter text would fit beside them again…
-    await field.fill("What's the difference")
-    expect((await box(field)).width).toBe(form.width - 24 - 2)
-    // …and goes back once the text is cleared.
+      expect((await box(send)).y).toBe((await box(attach)).y)
+    }
+    await rows()
+    const emptyHeight = form.height
+    await field.fill("Hi")
+    await rows()
+    expect((await box(page.locator("form"))).height).toBe(emptyHeight)
+    await field.fill("What's the difference between these two pictures?")
+    await rows()
     await field.fill("")
-    await expect(page.locator("form")).toHaveJSProperty("offsetHeight", 58)
-    expect((await box(field)).x).toBeGreaterThan((await box(attach)).x)
+    await expect(page.locator("form")).toHaveJSProperty(
+      "offsetHeight",
+      emptyHeight
+    )
   })
 
   test("the new chat sits like the archive's, and a tap doesn't ring the composer", async ({
@@ -91,13 +95,13 @@ test.describe("on a phone", () => {
     const field = page.getByRole("textbox", { name: "Message" })
     await expect(field).not.toBeFocused()
 
-    // The composer sits centered under the header, the greeting above it;
-    // the composer is 24px in from each edge.
-    await expectCentered(page)
+    // The composer is docked at the bottom, the greeting above it; the
+    // composer is 24px in from each edge.
+    await expectDocked(page)
     const composer = await page.locator("form").boundingBox()
     expect(composer?.x).toBe(24)
     expect(composer?.width).toBe(393 - 48)
-    expect(composer?.height).toBe(58)
+    expect(composer?.height).toBe(90)
     const sendButton = await page
       .getByRole("button", { name: "Send" })
       .boundingBox()

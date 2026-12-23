@@ -1,4 +1,4 @@
-// A new chat's page for / and /private: greeting, composer and starters, centered under the header.
+// A new chat's page for / and /private: greeting and starters stacked above the composer, which is docked at the bottom as in a saved chat.
 // Private flips between the two routes; the page owns what a send does (onSend). The draft and model
 // cross the flip in `carried`, since each route mounts its own page.
 import { useEffect, useRef, useState } from "react"
@@ -44,7 +44,7 @@ export function NewChat({
     <main
       id="main"
       tabIndex={-1}
-      className="grid min-h-0 flex-1 grid-rows-centered overflow-y-auto py-0 safe-area outline-hidden"
+      className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area outline-hidden"
     >
       <PrivateToggle
         pressed={isPrivate}
@@ -53,11 +53,28 @@ export function NewChat({
           carried = current && { ...current, model }
         }}
       />
-      <h1 className="self-end px-4 pb-7 text-center text-3xl font-medium">
-        What can I help with?
-      </h1>
-      {/* Fixed height, so a growing draft never moves the heading; the Private note follows the composer down. */}
-      <div className="mx-auto h-14.5 w-full max-w-composer px-2 sm:px-0">
+      <div className="mx-auto flex w-full max-w-composer flex-1 flex-col justify-end px-2 pt-header sm:px-0">
+        <h1 className="px-4 pb-6 text-center text-3xl font-medium">
+          What can I help with?
+        </h1>
+        {!isPrivate && !started && (
+          <ul aria-label="Starters" className="pb-3">
+            {STARTERS.map(({ icon: Icon, text }) => (
+              <li key={text}>
+                <Button
+                  variant="starter"
+                  size="none"
+                  onClick={() => composer.current?.fill(text)}
+                >
+                  <Icon data-icon="inline-start" aria-hidden />
+                  {text}
+                </Button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      <div className="mx-auto w-full max-w-composer px-2 pb-2 sm:px-0">
         <Composer
           ref={composer}
           initialDraft={draft}
@@ -72,27 +89,6 @@ export function NewChat({
             <PrivateChatIcon aria-hidden className="size-3.5 shrink-0" />
             This chat won’t appear in your history.
           </p>
-        )}
-      </div>
-      <div className="relative mx-auto w-full max-w-composer self-start px-2 sm:px-0">
-        {!isPrivate && !started && (
-          <ul
-            aria-label="Starters"
-            className="absolute inset-x-2 top-3 sm:inset-x-0"
-          >
-            {STARTERS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <Button
-                  variant="starter"
-                  size="none"
-                  onClick={() => composer.current?.fill(text)}
-                >
-                  <Icon data-icon="inline-start" aria-hidden />
-                  {text}
-                </Button>
-              </li>
-            ))}
-          </ul>
         )}
       </div>
     </main>

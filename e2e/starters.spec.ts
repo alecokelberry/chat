@@ -56,13 +56,12 @@ test("an agent can see the starters and use one", async ({ page }) => {
   )
 })
 
-// The one-line composer sits at the middle of the space under the header
-// whatever is under it, with the starters shown.
+// The composer is docked at the bottom with the starters above it.
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
 ]) {
-  test(`the starters leave the composer centered at ${viewport.width}`, async ({
+  test(`the starters sit above the docked composer at ${viewport.width}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport)
@@ -73,8 +72,12 @@ for (const viewport of [
     expect(form).not.toBeNull()
     expect(main).not.toBeNull()
     if (form === null || main === null) return
-    const above = form.y - main.y
-    const below = main.y + main.height - (form.y + form.height)
-    expect(Math.abs(above - below)).toBeLessThan(2)
+    const starters = await page
+      .getByRole("list", { name: "Starters" })
+      .boundingBox()
+    expect(starters).not.toBeNull()
+    if (starters === null) return
+    expect(starters.y + starters.height).toBeLessThanOrEqual(form.y)
+    expect(main.y + main.height - (form.y + form.height)).toBe(24)
   })
 }
