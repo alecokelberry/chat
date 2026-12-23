@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { ImageOffIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { FileChip } from "@/components/ui/file-chip"
+import { DocumentAttachment } from "@/components/ui/attachment"
 import {
   createFileInputController,
   FileInput,
@@ -216,13 +216,13 @@ export function AttachmentTiles({
           return (
             <>
               {attachments.hasNoText(file) ? (
-                <FileChip name={file.name} kind="No text found" />
+                <DocumentAttachment name={file.name} kind="No text found" />
               ) : part === undefined ? (
                 <Spinner />
               ) : part.type === "file" ? (
                 <img src={part.url} alt={file.name} />
               ) : (
-                <FileChip name={file.name} kind={kindOf(part.data)} />
+                <DocumentAttachment name={file.name} kind={kindOf(part.data)} />
               )}
               <FileInputItemRemove>
                 <XIcon aria-hidden />
@@ -264,7 +264,7 @@ export function QuestionAttachments({
         ))}
         {documents.map((document, index) => (
           <li key={`${index}-${document.name}`}>
-            <FileChip name={document.name} kind={kindOf(document)} />
+            <DocumentAttachment name={document.name} kind={kindOf(document)} />
           </li>
         ))}
       </ul>

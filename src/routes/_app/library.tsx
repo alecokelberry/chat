@@ -32,7 +32,7 @@ import {
   LibraryViewer,
 } from "@/components/chat/library-viewer"
 import { Button } from "@/components/ui/button"
-import { FileName } from "@/components/ui/file-chip"
+import { AttachmentName } from "@/components/ui/attachment"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { ToggleIcon } from "@/components/ui/toggle"
@@ -527,7 +527,7 @@ function Row({
         )}
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
-        <FileName name={item.name} />
+        <AttachmentName name={item.name} />
         <span className="text-xs text-muted-foreground">{KIND[item.kind]}</span>
       </span>
       <span className="shrink-0 text-xs text-muted-foreground tabular-nums">

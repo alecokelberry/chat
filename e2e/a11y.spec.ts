@@ -110,7 +110,7 @@ for (const { colorScheme, name, viewport } of pairs) {
       const attached = page.getByRole("list", { name: "Attached files" })
       await expect(attached.locator("img")).toHaveCount(1)
       // A document's chip, here and later in the question.
-      await expect(attached.locator("[data-slot=file-chip]")).toHaveCount(1)
+      await expect(attached.locator("[data-slot=attachment]")).toHaveCount(1)
       await scan(page)
 
       // The line under the composer when the model can't see images.
