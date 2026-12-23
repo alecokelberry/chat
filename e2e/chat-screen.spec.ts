@@ -479,16 +479,14 @@ test.describe("on a phone, with the keyboard up", () => {
     await expect(message).toBeFocused()
   })
 
-  // The model pill and Attach take the same care as Send, or the first tap
+  // The model pill takes the same care as Send, or the first tap
   // on them only drops the keyboard (#522). Playwright has no iOS keyboard,
   // so this checks the press itself is default-prevented, which is what keeps focus.
-  test("the model pill and Attach keep the field focused on press", async ({
-    page,
-  }) => {
+  test("the model pill keeps the field focused on press", async ({ page }) => {
     await signInAsDev(page)
     const message = page.getByRole("textbox", { name: "Message" })
     await message.tap()
-    for (const name of [/^Model: /, "Attach"]) {
+    for (const name of [/^Model: /]) {
       const button = page
         .getByRole("button", { name })
         .or(page.getByRole("combobox", { name }))

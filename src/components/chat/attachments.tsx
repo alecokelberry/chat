@@ -37,7 +37,6 @@ import {
   type DocumentData,
   type ImageAttachment,
 } from "@/lib/chat/documents"
-import { keepFocus } from "@/lib/utils"
 
 type FileRejection = Parameters<
   NonNullable<React.ComponentProps<typeof FileInput>["onReject"]>
@@ -190,7 +189,6 @@ export function AttachButton({
           <Button
             size="circle"
             aria-label="Attach"
-            onMouseDown={keepFocus}
             onClick={() => controller.open()}
           />
         }
