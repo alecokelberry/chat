@@ -34,6 +34,7 @@ import {
   EmptyTitle,
 } from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
+import { Page } from "@/components/page"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleIcon } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
@@ -148,76 +149,76 @@ function Library() {
     )
   }, [router])
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="min-h-0 flex-1 overflow-y-auto px-3 pb-safe outline-hidden md:px-6"
-    >
-      <div className="mx-auto w-full max-w-composer pt-2 md:pt-12">
-        <h1 className="px-3 pb-4 text-base font-medium">Library</h1>
-        <Tabs
-          value={tab}
-          onValueChange={(value) => {
-            const picked = oneOf(LIBRARY_TABS, value)
-            if (picked !== undefined) setTab(picked)
-          }}
-        >
-          <TabsList aria-label="Show" className="mx-3 mb-3">
-            {LIBRARY_TABS.map((tab) => (
-              <TabsTrigger
-                key={tab}
-                value={tab}
-                render={
-                  <Link
-                    from={Route.fullPath}
-                    search={(prev) => ({
-                      ...prev,
-                      tab: tab === "all" ? undefined : tab,
-                    })}
-                  />
-                }
-              >
-                {TABS[tab].label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <TabsContent value={tab}>
-            <div className="flex items-center justify-end gap-2 px-3 pb-3">
-              <NameSearch
-                name={query.name}
-                onChange={(name) =>
-                  void navigate({
-                    search: (prev) => ({ ...prev, q: name || undefined }),
-                    replace: true,
-                  })
-                }
-              />
-              <ViewSwitch
-                view={view}
-                onView={(picked) => {
-                  saveLibraryLook({ view: picked, order: query.order })
-                  setView(picked)
-                }}
-              />
-              <Options
-                order={query.order}
-                onOrder={(order) => {
-                  saveLibraryLook({ view, order })
-                  void router.invalidate()
-                }}
-              />
+    <Page className="min-h-0 flex-1 overflow-y-auto">
+      <div className="px-3 pb-safe md:px-6">
+        <div className="mx-auto w-full max-w-composer pt-2 md:pt-12">
+          <h1 className="px-3 pb-4 text-2xl font-medium">Library</h1>
+          <Tabs
+            value={tab}
+            onValueChange={(value) => {
+              const picked = oneOf(LIBRARY_TABS, value)
+              if (picked !== undefined) setTab(picked)
+            }}
+          >
+            <div className="flex flex-col gap-3 px-3 pb-3 md:flex-row md:items-center md:justify-between">
+              <TabsList aria-label="Show">
+                {LIBRARY_TABS.map((tab) => (
+                  <TabsTrigger
+                    key={tab}
+                    value={tab}
+                    render={
+                      <Link
+                        from={Route.fullPath}
+                        search={(prev) => ({
+                          ...prev,
+                          tab: tab === "all" ? undefined : tab,
+                        })}
+                      />
+                    }
+                  >
+                    {TABS[tab].label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+              <div className="flex items-center justify-end gap-2">
+                <NameSearch
+                  name={query.name}
+                  onChange={(name) =>
+                    void navigate({
+                      search: (prev) => ({ ...prev, q: name || undefined }),
+                      replace: true,
+                    })
+                  }
+                />
+                <ViewSwitch
+                  view={view}
+                  onView={(picked) => {
+                    saveLibraryLook({ view: picked, order: query.order })
+                    setView(picked)
+                  }}
+                />
+                <Options
+                  order={query.order}
+                  onOrder={(order) => {
+                    saveLibraryLook({ view, order })
+                    void router.invalidate()
+                  }}
+                />
+              </div>
             </div>
-            <Files
-              key={JSON.stringify(query)}
-              first={shown}
-              query={query}
-              view={view}
-              more={data === undefined}
-            />
-          </TabsContent>
-        </Tabs>
+            <TabsContent value={tab}>
+              <Files
+                key={JSON.stringify(query)}
+                first={shown}
+                query={query}
+                view={view}
+                more={data === undefined}
+              />
+            </TabsContent>
+          </Tabs>
+        </div>
       </div>
-    </main>
+    </Page>
   )
 }
 

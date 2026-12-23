@@ -10,6 +10,7 @@ import {
 } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
+import { Page } from "@/components/page"
 import { isStaleChunkError, reloadOnce } from "@/lib/stale-code"
 import { cn } from "@/lib/utils"
 
@@ -29,20 +30,18 @@ function Notice({
   })
   return (
     // Solid, like the chat shell: iOS Home Screen apps blur a see-through top edge.
-    <main
-      id="main"
-      tabIndex={-1}
+    <Page
       className={cn(
-        "flex flex-1 flex-col items-center justify-center gap-4 bg-background p-12 safe-area text-center outline-hidden",
+        "flex flex-1 flex-col items-center justify-center gap-4 bg-background p-12 safe-area text-center",
         inShell === true ? "min-h-0" : "min-h-dvh"
       )}
     >
       <div className="flex max-w-sm flex-col items-center gap-2">
-        <h1 className="text-base font-medium">{title}</h1>
+        <h1 className="text-2xl font-medium">{title}</h1>
         <p className="text-sm text-muted-foreground">{children}</p>
       </div>
       <div className="flex gap-2">{actions}</div>
-    </main>
+    </Page>
   )
 }
 

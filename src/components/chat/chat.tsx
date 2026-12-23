@@ -13,6 +13,7 @@ import { Composer } from "@/components/chat/composer"
 import { Thread } from "@/components/chat/thread"
 import { useChatConnection } from "@/components/chat/chat-socket"
 import { useFreshMessages } from "@/components/chat/use-fresh-messages"
+import { Page } from "@/components/page"
 import { lastModel, type ModelKey } from "@/lib/ai/models"
 import { questionParts, type AttachmentPart } from "@/lib/chat/attachments"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
@@ -26,13 +27,9 @@ import { previewEnabled, previewMessages } from "@/lib/dev/worst-case"
 
 export function ChatPage({ children }: { children: ReactNode }) {
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="flex min-h-0 flex-1 flex-col safe-area pt-0 outline-hidden max-md:-mt-header-full"
-    >
+    <Page className="flex min-h-0 flex-1 flex-col safe-area pt-0 max-md:-mt-header-full">
       {children}
-    </main>
+    </Page>
   )
 }
 
