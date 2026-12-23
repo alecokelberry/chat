@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react"
 import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
-import { EllipsisIcon, LibraryIcon, PlusIcon, WalletIcon } from "lucide-react"
+import { EllipsisIcon, LibraryIcon, WalletIcon } from "lucide-react"
 
 import { AccountMenu, type Account } from "@/components/chat/account-menu"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
@@ -27,7 +27,6 @@ import {
   createSettingsController,
   SettingsDialog,
 } from "@/components/chat/settings-dialog"
-import { BrandMark } from "@/components/ui/brand-mark"
 import {
   Menu,
   MenuContent,
@@ -159,11 +158,7 @@ export function ChatSidebar({
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
-          <AccountMenu
-            account={account}
-            settings={settings}
-            tooltip={collapsed}
-          />
+          <AccountMenu account={account} settings={settings} />
         </SidebarFooter>
       </Sidebar>
       <div className="relative flex min-w-0 flex-1 flex-col">
@@ -191,8 +186,7 @@ export function ChatSidebar({
           </header>
           {phone === true && (
             <SidebarDrawerContent title="Chats">
-              <div className="flex h-sidebar-header shrink-0 items-center justify-between px-3">
-                <BrandMark tone="icon" className="size-icon" />
+              <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
                 <SearchButton controller={search} tooltip={false} />
               </div>
               <SidebarHeader className="relative z-10">
@@ -204,7 +198,6 @@ export function ChatSidebar({
               <ChatList
                 chats={chats}
                 limit={opened ? undefined : FIRST_SCREEN}
-                tooltip={false}
                 onPick={close}
               />
               <SidebarFooter>
@@ -338,12 +331,10 @@ function NewChatTooltip({
 function ChatList({
   chats,
   limit,
-  tooltip = true,
   onPick,
 }: {
   chats: ChatSummary[]
   limit?: number
-  tooltip?: boolean
   onPick?: () => void
 }) {
   const [renaming, setRenaming] = useState<string | null>(null)
@@ -441,18 +432,6 @@ function ChatList({
                   </MenuRadioGroup>
                 </MenuContent>
               </Menu>
-              <NewChatTooltip
-                tooltip={tooltip}
-                render={
-                  <SidebarSectionAction
-                    aria-label="Start a chat"
-                    render={<Link to="/" />}
-                    onClick={onPick}
-                  />
-                }
-              >
-                <PlusIcon aria-hidden />
-              </NewChatTooltip>
             </>
           }
         >
