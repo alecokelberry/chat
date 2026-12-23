@@ -1,5 +1,5 @@
 // MessageScroller: the thread's scroller on ui-sdk's ScrollArea. It opens a saved chat at its last question (`anchor`) and brings each new question to the top.
-// The view holds it there while turns above it render, until you scroll.
+// The view holds it there while turns above it render, until you scroll. Content that scrolls under the header fades under a soft blur edge (gone at the top, where nothing is under it); Jump to latest is a round glass button at the end of the column.
 import * as React from "react"
 import {
   ScrollArea,
@@ -25,7 +25,9 @@ function MessageScroller({
   const letGo = useAnchors(viewport, content, spacer)
 
   return (
-    <ScrollArea className={cn("relative flex min-h-0 flex-col", className)}>
+    <ScrollArea
+      className={cn("group/scroller relative flex min-h-0 flex-col", className)}
+    >
       <ScrollAreaViewport
         ref={viewport}
         className="size-full min-h-0 scrollbar-gutter-stable overflow-y-auto overscroll-contain outline-hidden"
@@ -33,19 +35,23 @@ function MessageScroller({
       >
         <ScrollAreaContent
           ref={content}
-          className="mx-auto flex h-max min-h-full w-full max-w-composer flex-col gap-6 px-2 pt-6 pb-6 sm:px-6 md:pt-header-content"
+          className="mx-auto flex h-max min-h-full w-full max-w-composer flex-col gap-6 px-2 pt-header-content pb-6 sm:px-6"
         >
           {children}
           <div ref={spacer} aria-hidden className="-mt-6 shrink-0" />
         </ScrollAreaContent>
       </ScrollAreaViewport>
-      <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 z-1 h-header-edge bg-linear-to-b from-background/80 to-transparent mask-b-from-50% opacity-100 backdrop-blur-md transition-opacity duration-menu group-data-at-y-start/scroller:opacity-0 forced-colors:border-b reduced-transparency:bg-background reduced-transparency:backdrop-filter-none"
+      />
+      <div className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto flex w-full max-w-composer justify-end px-2 sm:px-6">
         <ScrollAreaScrollToEnd
           aria-label="Jump to latest"
           onClick={letGo}
           className={buttonVariants({
-            variant: "float",
-            size: "circle",
+            variant: "glass",
+            size: "glass",
             className:
               "pointer-events-none opacity-0 transition-[opacity,translate,scale] duration-menu ease-decelerate data-visible:pointer-events-auto data-visible:opacity-100 motion-safe:translate-y-full motion-safe:scale-95 motion-safe:data-visible:translate-y-0 motion-safe:data-visible:scale-100",
           })}

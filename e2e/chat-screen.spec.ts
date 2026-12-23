@@ -394,16 +394,25 @@ test("a saved chat opens at the last message, with a jump to the latest", async 
   await page.reload()
   const last = page.getByRole("article", { name: "Your message" }).last()
   await expect(last).toHaveText("Now some markdown")
-  // The last question sits at the top, 24px under the phone's header as
-  // in the archive, its reply reading from the start.
+  // The last question sits at the top, 24px under the phone's header (the
+  // thread scrolls under it), its reply reading from the start.
   await expect(async () => {
     const top = (await thread.boundingBox())?.y ?? 0
     const y = (await last.boundingBox())?.y ?? Infinity
-    expect(Math.round(y - top)).toBe(24)
+    expect(Math.round(y - top)).toBe(80)
   }).toPass()
 
   const jump = page.getByRole("button", { name: "Jump to latest" })
   await expect(jump).not.toHaveAttribute("inert")
+  // A round glass button at the end of the column, not centered on the text.
+  const box = await jump.boundingBox()
+  expect((box?.x ?? 0) + (box?.width ?? 0) / 2).toBeGreaterThan(195)
+  expect(Math.round(box?.width ?? 0)).toBe(Math.round(box?.height ?? 1))
+  // The blur edge shows only once the thread has scrolled under the header.
+  const edge = thread.locator("xpath=../div[@aria-hidden='true'][1]")
+  await expect(edge).toHaveCSS("opacity", "1")
+  await thread.evaluate((el) => el.scrollTo({ top: 0 }))
+  await expect(edge).toHaveCSS("opacity", "0")
   await jump.click()
   await expect(page.getByText("Done.").last()).toBeInViewport()
   // Faded out and inert: out of reach until there's more below again.

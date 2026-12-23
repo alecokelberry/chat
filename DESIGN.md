@@ -68,7 +68,8 @@ WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the re
 - **Targets:** at least 24px. Small buttons keep their look and get a bigger invisible touch area from `::after` (40px on touch screens).
 - **Text:** every word is 4.5:1, labels and placeholders included: the quietest ink is `muted-foreground` (and `sidebar-muted` for section labels), 5.0:1 light and 5.8:1 dark. Red text on a red tint is `destructive-foreground`.
 - **Wrapping:** headings balance and paragraphs wrap pretty (`text-wrap`, set once in app.css).
-- **Transparency:** under `prefers-reduced-transparency` nothing blurs. Panels are opaque, so menus never use `backdrop-blur`.
+- **Transparency:** under `prefers-reduced-transparency` nothing blurs. Panels are opaque, so menus never use `backdrop-blur`. The two things that float over scrolling content are the exception, and both go opaque under it (the `reduced-transparency:` variant): glass buttons and the header's blur edge.
+- **Glass:** what floats over content (the header's buttons, Jump to latest, a viewer's arrows) is a round Button `variant="glass"` (`size="glass"` is 40px with a 48px touch area): `popover` at 60% under a 16px blur, the `tooltip` hairline shadow and a `border-strong` ring, which keeps it visible in dark. Header buttons: sidebar and search on a phone, Chat actions, Private. Under the header, the thread fades under a blur edge (`MessageScroller`) that is there only while something is scrolled under it, and a forced-colors screen draws a rule instead. Jump to latest sits at the end of the composer's column, 12px above the composer; on a phone it overlaps the right of the last lines, which the blur keeps readable.
 - **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it.
 - **Copy:** loading states and placeholders end in "…" (`Loading…`, `Ask anything…`).
 

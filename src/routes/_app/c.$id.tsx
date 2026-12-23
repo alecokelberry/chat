@@ -112,7 +112,12 @@ function ChatHeader({ chat }: { chat: ChatRef }) {
         <DropdownMenu>
           <DropdownMenuTrigger
             render={
-              <Button ref={actions} size="header" aria-label="Chat actions" />
+              <Button
+                ref={actions}
+                variant="glass"
+                size="glass"
+                aria-label="Chat actions"
+              />
             }
           >
             <EllipsisIcon aria-hidden />
