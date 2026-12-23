@@ -19,7 +19,7 @@ beforeEach(() => read.mockReset())
 test("a signed-out call is refused and its handler never runs", async () => {
   read.mockResolvedValue(null)
   const next = vi.fn<() => unknown>()
-  await expect(run(next)).rejects.toThrow("Not signed in")
+  await expect(run(next)).rejects.toMatchObject({ options: { to: "/sign-in" } })
   expect(next).not.toHaveBeenCalled()
 })
 

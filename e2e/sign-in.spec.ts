@@ -7,6 +7,8 @@ import {
   expect,
   expectSignedInAs,
   hydrated,
+  sidebar,
+  signInAsDev,
   signInAsOwner,
   test,
 } from "./session"
@@ -124,3 +126,16 @@ test("a passkey this server doesn't know isn't offered", async ({
   await page.getByRole("button", { name: "Sign in with passkey" }).click()
   await expectSignedInAs(page, "Alec Okelberry")
 })
+
+// A session that ends while the app is open (signed out in another tab, or expired): the next page that
+// loads data goes to sign-in, not to an error screen or an empty page.
+for (const name of ["Budget", "Library"] as const)
+  test(`${name} opened after the session ended goes to sign in`, async ({
+    page,
+    context,
+  }) => {
+    await signInAsDev(page)
+    await context.clearCookies()
+    await sidebar(page).getByRole("link", { name }).click()
+    await expect(page).toHaveURL(/\/sign-in$/)
+  })
