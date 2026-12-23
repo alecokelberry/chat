@@ -188,9 +188,7 @@ test.describe("on a computer", () => {
 
   test("D switches the theme, but not while typing", async ({ page }) => {
     await signInAsDev(page)
-    await expect(
-      sidebar(page).locator("svg.lucide-message-circle")
-    ).toBeVisible()
+    await hydrated(page)
     const html = page.locator("html")
     await expect(html).toHaveAttribute("data-color-scheme", "system")
     await page.keyboard.press("d")
@@ -307,7 +305,7 @@ test.describe("on a phone", () => {
     await expect.poll(() => statusBar(page)).toBe(LIGHT)
     await page.getByRole("button", { name: "Open sidebar" }).tap()
     const drawer = page.getByRole("dialog", { name: "Chats" })
-    await expect(drawer.locator("svg.lucide-message-circle")).toBeVisible()
+    await hydrated(page)
     await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
     await expect(menu(page)).toContainText(/dev\+\d+@chat\.test/)
     await expect(menu(page)).toHaveAttribute("data-presentation", "sheet")

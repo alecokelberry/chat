@@ -15,7 +15,6 @@ import {
   DrawerTrigger,
 } from "@ui-sdk/react/drawer"
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
-import { BrandMark } from "@/components/ui/brand-mark"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 import { cva, type VariantProps } from "class-variance-authority"
 
@@ -100,10 +99,6 @@ function SidebarToggle({
       <div className="ms-1 flex group-data-collapsed/sidebar:hidden">
         {children}
       </div>
-      <BrandMark
-        tone="icon"
-        className="ms-auto me-1 size-icon group-data-collapsed/sidebar:hidden"
-      />
     </div>
   )
 }
