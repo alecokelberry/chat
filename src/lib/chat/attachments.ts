@@ -143,18 +143,3 @@ export const questionParts = (
   ...attachments,
   ...(text === "" ? [] : [{ type: "text" as const, text }]),
 ]
-
-// A new chat's first attachments wait here for its page to send: history state has size limits photos can pass.
-const handedOff = new Map<string, AttachmentPart[]>()
-
-export const handOffFiles = (chatId: string, files: AttachmentPart[]) =>
-  handedOff.set(chatId, files)
-
-export const handedOffFiles = (chatId: string): AttachmentPart[] =>
-  handedOff.get(chatId) ?? []
-
-export function takeHandedOffFiles(chatId: string): AttachmentPart[] {
-  const files = handedOff.get(chatId) ?? []
-  handedOff.delete(chatId)
-  return files
-}

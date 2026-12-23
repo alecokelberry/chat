@@ -1,4 +1,4 @@
-// Button: ui-sdk's button (keyboard, focus, pending while an async onClick runs) with the design system's look.
+// Button: ui-sdk's button (keyboard, focus, pending while an async onClick runs) with the design system's look. `glass` is Grok's round blurred button for what floats over content (the header's buttons, Jump to latest): the blur goes under reduced transparency, and forced colors keep its border.
 import type * as React from "react"
 import { Button as ButtonPrimitive } from "@ui-sdk/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
@@ -29,12 +29,14 @@ const buttonVariants = cva(
         tile: "aspect-square w-full flex-col gap-1 overflow-hidden rounded-xl border-border bg-muted p-2 text-center font-normal whitespace-normal text-foreground hover:bg-secondary-hover active:bg-secondary-active [&_svg:not([class*='size-'])]:size-6 [&>img]:absolute [&>img]:inset-0 [&>img]:size-full [&>img]:object-cover",
         overlay:
           "bg-popover/80 text-foreground group-focus-within/file:opacity-100 group-hover/file:opacity-100 hover:bg-popover data-open:opacity-100 pointer-fine:opacity-0",
-        float:
-          "bg-popover/64 text-foreground shadow-tooltip hover:bg-popover [&_svg:not([class*='size-'])]:size-3.5",
+        glass:
+          "border-border-strong bg-popover/60 text-foreground shadow-tooltip backdrop-blur-lg backdrop-saturate-150 hover:bg-popover/80 active:bg-popover reduced-transparency:bg-popover reduced-transparency:backdrop-filter-none",
       },
       size: {
         default: "h-9 px-3 py-2 pointer-coarse:h-10",
         circle: "size-8 after:absolute after:-inset-1",
+        glass:
+          "size-10 after:absolute after:-inset-1 [&_svg:not([class*='size-'])]:size-icon",
         sm: "h-8 gap-1.5 px-2.5 text-sm has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
         action:
           "size-5 after:absolute after:-inset-2 pointer-coarse:after:-inset-2.5 [&_svg:not([class*='size-'])]:size-3.5",

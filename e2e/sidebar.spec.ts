@@ -709,7 +709,7 @@ test("holds up with 1,000 chats and worst-case titles", async ({ page }) => {
   // (only the rows in view render), so the oldest is a few letters away.
   await page.keyboard.press("ControlOrMeta+k")
   const search = page.getByRole("dialog", { name: "Search" })
-  await expect(search.getByRole("option")).toHaveCount(57)
+  await expect(search.getByRole("option")).toHaveCount(56)
   await page
     .getByRole("combobox", { name: "Search chats" })
     .fill("seeded chat 995")

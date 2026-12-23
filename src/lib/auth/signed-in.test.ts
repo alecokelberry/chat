@@ -41,11 +41,7 @@ const ANSWERS_SIGNED_OUT = [
   "getCustomizeNow",
 ]
 
-test.each([
-  "src/lib/chat/list.ts",
-  "src/lib/budget/functions.ts",
-  "src/lib/auth/session.ts",
-])(
+test.each(["src/lib/chat/list.ts", "src/lib/auth/session.ts"])(
   "every server function in %s has the guard or is listed as answering signed out",
   (file) => {
     const source = readFileSync(file, "utf8")

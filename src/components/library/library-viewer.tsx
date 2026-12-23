@@ -165,14 +165,14 @@ export function LibraryViewer({
               {many && (
                 <>
                   <CarouselPrevious
-                    render={<Button variant="float" size="circle" />}
+                    render={<Button variant="glass" size="circle" />}
                     aria-label="Previous image"
                     className="absolute start-4 top-1/2 -translate-y-1/2"
                   >
                     <ChevronLeftIcon aria-hidden />
                   </CarouselPrevious>
                   <CarouselNext
-                    render={<Button variant="float" size="circle" />}
+                    render={<Button variant="glass" size="circle" />}
                     aria-label="Next image"
                     className="absolute end-4 top-1/2 -translate-y-1/2"
                   >

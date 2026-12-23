@@ -109,10 +109,12 @@ function SidebarSearchTrigger({
   shortcut,
   tooltip = true,
   tooltipSide = "bottom",
+  glass = false,
   onIntent,
   onOpen,
 }: {
   shortcut: string
+  glass?: boolean
   tooltip?: boolean
   tooltipSide?: "bottom" | "right"
   onIntent?: () => void
@@ -124,11 +126,11 @@ function SidebarSearchTrigger({
         render={
           <Button
             data-slot="sidebar-search"
-            variant="ghost"
-            size="circle"
+            variant={glass ? "glass" : "ghost"}
+            size={glass ? "glass" : "circle"}
             aria-label="Search"
             aria-haspopup="dialog"
-            className="rounded-lg text-sidebar-icon"
+            className={glass ? undefined : "rounded-lg text-sidebar-icon"}
             onPointerEnter={onIntent}
             onPointerDown={onIntent}
             onFocus={onIntent}
@@ -152,14 +154,18 @@ function SidebarDrawer(
   return <Drawer side="start" {...props} />
 }
 
-function SidebarDrawerTrigger(
-  props: React.ComponentProps<typeof DrawerTrigger>
-) {
+function SidebarDrawerTrigger({
+  className,
+  ...props
+}: React.ComponentProps<typeof DrawerTrigger>) {
   return (
     <DrawerTrigger
       data-slot="sidebar-drawer-trigger"
       aria-label="Open sidebar"
-      className={cn(buttonVariants({ size: "circle" }), "rounded-lg")}
+      className={cn(
+        buttonVariants({ variant: "glass", size: "glass" }),
+        className
+      )}
       {...props}
     >
       <PanelLeftIcon className="size-icon" />

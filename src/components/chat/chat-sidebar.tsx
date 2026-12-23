@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react"
 import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
-import { EllipsisIcon, LibraryIcon, WalletIcon } from "lucide-react"
+import { EllipsisIcon, LibraryIcon } from "lucide-react"
 
 import { AccountMenu, type Account } from "@/components/chat/account-menu"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
@@ -182,11 +182,15 @@ export function ChatSidebar({
           onOpenChangeComplete={setOpened}
           themeColor
         >
-          <header className="box-content flex h-header shrink-0 items-center px-3 pt-safe md:hidden">
+          <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
             <ScriptOnce>{EARLY_TAP}</ScriptOnce>
-            <SidebarDrawerTrigger id={TRIGGER_ID} ref={trigger} />
-            <div className="ms-1 flex">
-              <SearchButton controller={search} tooltip={false} />
+            <SidebarDrawerTrigger
+              id={TRIGGER_ID}
+              ref={trigger}
+              className="pointer-events-auto"
+            />
+            <div className="pointer-events-auto flex">
+              <SearchButton controller={search} tooltip={false} glass />
             </div>
           </header>
           {phone === true && (
@@ -268,13 +272,6 @@ function PageLinks({
         onClick={onClick}
         tooltip={tooltip}
       />
-      <NavLink
-        to="/budget"
-        label="Budget"
-        icon={WalletIcon}
-        onClick={onClick}
-        tooltip={tooltip}
-      />
     </>
   )
 }
@@ -286,7 +283,7 @@ function NavLink({
   onClick,
   tooltip,
 }: {
-  to: "/library" | "/budget"
+  to: "/library"
   label: string
   icon: ComponentType<{ "aria-hidden"?: boolean }>
   onClick?: () => void
