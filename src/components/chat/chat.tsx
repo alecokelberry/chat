@@ -37,7 +37,7 @@ export function ChatPage({ children }: { children: ReactNode }) {
     <main
       id="main"
       tabIndex={-1}
-      className="flex min-h-0 flex-1 flex-col safe-area pt-0 outline-hidden"
+      className="flex min-h-0 flex-1 flex-col safe-area pt-0 outline-hidden max-md:-mt-header-full"
     >
       {children}
     </main>
@@ -46,7 +46,7 @@ export function ChatPage({ children }: { children: ReactNode }) {
 
 export function ChatHeaderBar({ children }: { children: ReactNode }) {
   return (
-    <header className="pointer-events-none absolute inset-x-0 top-0 z-10 box-content flex h-header items-center justify-center px-22 pt-safe md:bg-linear-to-b md:from-background md:from-60%">
+    <header className="pointer-events-none absolute inset-x-0 top-0 z-10 box-content flex h-header items-center justify-center px-28 pt-safe">
       {children}
     </header>
   )
