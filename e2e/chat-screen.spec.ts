@@ -191,6 +191,39 @@ test.describe("on a phone", () => {
     expect(log?.y).toBeGreaterThanOrEqual(top)
   })
 
+  test("with the keyboard up the screens keep no bottom edge padding", async ({
+    page,
+  }) => {
+    // Set as the "header stays on screen" test does: Chromium has no iOS
+    // keyboard. The home indicator's inset is under the keyboard then, and
+    // so is the screen's edge (#488).
+    const keyboardUp = () =>
+      page.evaluate(() => {
+        const root = document.documentElement
+        root.dataset.keyboardFit = ""
+        root.style.setProperty("--keyboard-fit-top", "0px")
+        root.style.setProperty("--keyboard-fit-height", "416px")
+      })
+    await signInAsDev(page)
+    const newChat = page.locator(".safe-area", {
+      has: page.getByRole("textbox", { name: "Message" }),
+    })
+    await expect(newChat).not.toHaveCSS("padding-bottom", "0px")
+    await keyboardUp()
+    await expect(newChat).toHaveCSS("padding-bottom", "0px")
+    await page.evaluate(() =>
+      document.documentElement.removeAttribute("data-keyboard-fit")
+    )
+    await send(page, "Hello")
+    await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+      "Done."
+    )
+    const main = page.locator("main#main")
+    await expect(main).not.toHaveCSS("padding-bottom", "0px")
+    await keyboardUp()
+    await expect(main).toHaveCSS("padding-bottom", "0px")
+  })
+
   test("focusing a field hides it from iOS's pan for one frame", async ({
     page,
   }) => {
@@ -407,4 +440,24 @@ test("on a computer the last question rests 80px down, under the title", async (
   await expect
     .poll(async () => Math.round((await question.boundingBox())?.y ?? 0))
     .toBe(80)
+})
+
+test.describe("on a phone, with the keyboard up", () => {
+  test.use(phone)
+
+  // A tap on Send or Stop leaves the field focused, so iOS keeps its
+  // keyboard up: dropping it would resize the page between the finger
+  // going down and the tap, and move the button out from under it (#477).
+  test("Send and Stop keep the field focused", async ({ page }) => {
+    await signInAsDev(page)
+    await send(page, "First (paced)")
+    const message = page.getByRole("textbox", { name: "Message" })
+    await message.tap()
+    await page.getByRole("button", { name: "Stop", exact: true }).tap()
+    await expect(message).toBeFocused()
+    await message.fill("Second")
+    await page.getByRole("button", { name: "Send", exact: true }).tap()
+    await expect(message).toHaveValue("")
+    await expect(message).toBeFocused()
+  })
 })
