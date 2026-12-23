@@ -36,9 +36,11 @@ function scrimAlpha() {
   let clear = 1
   for (const el of document.querySelectorAll<HTMLElement>(":popover-open")) {
     if (leaving(el)) continue
-    // A full-screen sheet (Search) hides the page and any scrim under it: the bar takes its own page color.
-    if (el.querySelector('[data-presentation="sheet"][data-screen]') !== null)
-      return 0
+    // A full-screen sheet (Search) hides the page and every scrim under it, and adds none itself: only popovers opened after it (a row's menu sheet) dim.
+    if (el.querySelector('[data-presentation="sheet"][data-screen]') !== null) {
+      clear = 1
+      continue
+    }
     const own = (el.dataset.slot ?? "").endsWith("-backdrop")
     if (own || backdropFill(el) !== null) clear *= 1 - layer
   }
