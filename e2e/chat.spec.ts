@@ -171,9 +171,6 @@ test("Shift+Enter starts a new line and Enter sends", async ({ page }) => {
   await expect(message).toHaveValue("First line\nSecond line")
   await expect(page).toHaveURL(/\/$/)
 
-  await expect(
-    page.getByRole("button", { name: "Send", exact: true })
-  ).toBeEnabled()
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/c\//)
   await expect(page.getByRole("log", { name: "Messages" })).toContainText(
@@ -214,9 +211,6 @@ test("an empty message doesn't send", async ({ page }) => {
   // A real one sent after it is the chat's only question: had the empty
   // one gone, it would have come first.
   await message.fill("A real one")
-  await expect(
-    page.getByRole("button", { name: "Send", exact: true })
-  ).toBeEnabled()
   await page.keyboard.press("Enter")
   await expect(replies(page)).toContainText("Done.")
   await expect(questions(page)).toHaveText(["A real one"])

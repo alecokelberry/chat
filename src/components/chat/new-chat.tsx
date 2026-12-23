@@ -35,7 +35,7 @@ export function NewChat({
   isPrivate: boolean
   /** The composer took focus: a send may come soon. */
   onWriting?: () => void
-  /** The chat's socket isn't up yet: Send waits for it. */
+  /** The chat's socket isn't up yet: a press of Send is held until it is. */
   connecting?: boolean
   onSend: (text: string, files: AttachmentPart[], model: ModelKey) => void
 }) {

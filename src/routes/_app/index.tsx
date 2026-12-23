@@ -4,7 +4,7 @@
 // src/lib/chat/attachments.ts), which that page sends once it's connected
 // (src/routes/_app/c.$id.tsx). The id is picked as the page opens, and the
 // layout connects to that chat's agent then (src/components/chat/warm-agent.tsx);
-// Send waits for that socket to exist, so a question can't die with this page.
+// a press of Send waits for that socket to exist, so a question can't die with this page.
 // The chat screen's code loads once the browser is idle (src/routes/_app/route.tsx), or
 // sooner, as the composer takes focus: the router keeps this page up until that code is
 // in, so a send that beat it would look like nothing happened (#482).

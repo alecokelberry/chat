@@ -42,9 +42,10 @@ test("a new chat's socket is open before Enter, and its first question uses it",
   expect(ids).toEqual([ids[0]])
 })
 
-// The chat screen never opens a socket of its own, so Send waits for the
-// layout's (#493): a question sent before one exists would die with the page.
-test("Send waits until the chat's socket exists, then its question gets a reply", async ({
+// A press of Send before the layout's socket exists is held, not lost: the
+// words stay in the box with Send busy, and it goes by itself once the
+// socket is there (#493).
+test("Enter before the chat's socket exists sends once it does, without a second press", async ({
   page,
 }) => {
   let release = () => {}
@@ -55,18 +56,35 @@ test("Send waits until the chat's socket exists, then its question gets a reply"
   })
   await signInAsDev(page)
   const message = page.getByRole("textbox", { name: "Message" })
-  await message.fill(unique("Socket not there yet"))
-  const sendButton = page.getByRole("button", { name: "Send", exact: true })
-  await expect(sendButton).toBeDisabled()
+  const text = unique("Socket not there yet")
+  await message.fill(text)
   await page.keyboard.press("Enter")
   await settled(page)
   await expect(page).toHaveURL(/\/$/)
-  await expect(message).not.toHaveValue("")
+  await expect(message).toHaveValue(text)
   release()
-  await expect(sendButton).toBeEnabled()
-  await page.keyboard.press("Enter")
   await expect(replies(page)).toContainText("Done.")
-  await expect(questions(page)).toHaveCount(1)
+  await expect(questions(page)).toHaveText([text])
+})
+
+test("emptying the box while Send waits for the socket cancels it", async ({
+  page,
+}) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/chat-socket/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await signInAsDev(page)
+  const message = page.getByRole("textbox", { name: "Message" })
+  await message.fill(unique("Changed my mind"))
+  await page.keyboard.press("Enter")
+  await message.fill("")
+  release()
+  await settled(page)
+  await expect(page).toHaveURL(/\/$/)
+  await expect(message).toHaveValue("")
 })
 
 test("a chat opened by its address, with nothing connected yet, opens one socket", async ({
@@ -156,12 +174,28 @@ test("a new chat left without sending adds nothing to the list", async ({
   await signInAsDev(page)
   await showAllChats(page)
   const rows = sidebar(page).getByRole("link")
-  const before = await rows.count()
+  // The list may still be filling in; its count counts once it stops changing.
+  const stableCount = async () => {
+    let last = -1
+    await expect
+      .poll(
+        async () => {
+          const count = await rows.count()
+          const same = count === last
+          last = count
+          return same
+        },
+        { intervals: [400] }
+      )
+      .toBe(true)
+    return last
+  }
+  const before = await stableCount()
   await page.goto("/library")
   await hydrated(page)
   await page.goto("/")
   await showAllChats(page)
-  await expect(rows).toHaveCount(before)
+  expect(await stableCount()).toBe(before)
 })
 
 test("each new chat warms a fresh id", async ({ page }) => {

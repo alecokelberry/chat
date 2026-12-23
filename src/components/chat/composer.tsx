@@ -3,6 +3,7 @@
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useImperativeHandle,
   useRef,
   useState,
@@ -12,6 +13,7 @@ import { ArrowUpIcon, CheckIcon, SquareIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useCoarsePointer } from "@/components/ui/preferences"
+import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
 import {
   Tooltip,
@@ -78,7 +80,7 @@ export function Composer({
   isPrivate?: boolean
   focusOnMount?: boolean
   busy?: boolean
-  /** Its chat's socket isn't up yet: Send waits, as it does offline. */
+  /** Its chat's socket isn't up yet: a press of Send is held (the words stay in the box) and goes the moment it is. */
   connecting?: boolean
   model: ModelKey
   onModelChange: (model: ModelKey) => void
@@ -121,12 +123,29 @@ export function Composer({
   const online = useOnline()
   const ready = !empty && !attachments.waiting && !blind
 
-  function send() {
-    if (!ready || busy || !online || connecting) return
+  const [queued, setQueued] = useState(false)
+  function go() {
     onSend(message, attachments.parts)
     setText("")
     attachments.clear()
   }
+  const fire = useEffectEvent(go)
+  function send() {
+    if (!ready || busy || !online || queued) return
+    if (connecting) setQueued(true)
+    else go()
+  }
+  // A press made before the socket is up goes by itself once it is, with what the box holds then; emptying the box cancels it.
+  useEffect(() => {
+    if (!queued) return
+    if (!ready || busy || !online) {
+      // oxlint-disable-next-line react/set-state-in-effect -- the wait ends with the box emptied
+      setQueued(false)
+    } else if (!connecting) {
+      setQueued(false)
+      fire()
+    }
+  }, [queued, connecting, ready, busy, online])
 
   return (
     <AttachmentsInput attachments={attachments} pasteInto={() => field.current}>
@@ -170,7 +189,8 @@ export function Composer({
               <SendOrStop
                 busy={busy}
                 ready={ready}
-                online={online && !connecting}
+                online={online}
+                queued={queued}
                 onStop={onStop}
               />
             </div>
@@ -258,11 +278,13 @@ function SendOrStop({
   busy,
   ready,
   online,
+  queued,
   onStop,
 }: {
   busy: boolean
   ready: boolean
   online: boolean
+  queued: boolean
   onStop?: () => Promise<void> | void
 }) {
   return busy ? (
@@ -297,9 +319,9 @@ function SendOrStop({
           />
         }
       >
-        <ArrowUpIcon />
+        {queued ? <Spinner /> : <ArrowUpIcon />}
       </TooltipTrigger>
-      <TooltipContent>Send</TooltipContent>
+      <TooltipContent>{queued ? "Sending…" : "Send"}</TooltipContent>
     </Tooltip>
   )
 }
