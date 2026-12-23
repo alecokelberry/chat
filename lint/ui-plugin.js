@@ -44,8 +44,8 @@ export default {
     // (duration-fast, ease-standard, …), never Tailwind's numbers or stock
     // curves.
     "motion-tokens": selectorRule(
-      ":matches(Literal[value=/(^|[\\s:])(duration-(?!(fast|base|menu|pane|spin|sidebar)(?![\\w-]))|ease-(?!(standard|decelerate|spring|out-quint)(?![\\w-])))/], TemplateElement[value.raw=/(^|[\\s:])(duration-(?!(fast|base|menu|pane|spin|sidebar)(?![\\w-]))|ease-(?!(standard|decelerate|spring|out-quint)(?![\\w-])))/])",
-      "Off the motion tokens. Durations: duration-fast, base, menu, pane, spin, sidebar; curves: ease-standard, decelerate, spring, out-quint (DESIGN.md › Motion)."
+      ":matches(Literal[value=/(^|[\\s:])(duration-(?!(fast|base|menu|pane|spin|sidebar|toast)(?![\\w-]))|ease-(?!(standard|decelerate|spring|out-quint)(?![\\w-])))/], TemplateElement[value.raw=/(^|[\\s:])(duration-(?!(fast|base|menu|pane|spin|sidebar|toast)(?![\\w-]))|ease-(?!(standard|decelerate|spring|out-quint)(?![\\w-])))/])",
+      "Off the motion tokens. Durations: duration-fast, base, menu, pane, spin, sidebar, toast; curves: ease-standard, decelerate, spring, out-quint (DESIGN.md › Motion)."
     ),
     // DESIGN.md › Type: a size carries its line height and tracking; app
     // code doesn't adjust them. One exception: tracking-tight on big figures (text-2xl, 3xl).

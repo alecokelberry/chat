@@ -14,7 +14,7 @@ import {
   unique,
 } from "./session"
 
-// Settings (src/components/chat/settings.tsx): the account menu's Settings
+// Settings (src/components/settings/settings-window.tsx): the account menu's Settings
 // opens it at Account (the row itself has no gear); search
 // filters its sections; Account shows who's signed in and signs out;
 // Appearance flips the theme and wraps replies' long code lines;

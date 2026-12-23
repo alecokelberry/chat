@@ -2,7 +2,7 @@
 // The rail shows the avatar alone, named in a tooltip.
 import { LogOutIcon, SettingsIcon } from "lucide-react"
 
-import type { SettingsController } from "@/components/chat/settings-dialog"
+import type { SettingsController } from "@/components/settings/settings-dialog"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {

@@ -3,7 +3,7 @@
 import { use, useEffect, useMemo, useState } from "react"
 import { Streamdown } from "streamdown"
 
-import { Code } from "@/components/chat/code-block"
+import { Code } from "@/components/chat/reply-code"
 import { Table } from "@/components/chat/table-actions"
 import { createCodePlugin } from "@/lib/chat/code-plugin"
 import { prepareMarkdown } from "@/lib/chat/markdown"
