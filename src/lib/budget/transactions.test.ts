@@ -3,7 +3,12 @@ import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core"
 import { beforeEach, expect, test } from "vitest"
 
 import type { Transaction } from "@/lib/budget/items"
-import { addTransaction, listMonth } from "@/lib/budget/transactions"
+import {
+  addTransaction,
+  deleteTransaction,
+  listMonth,
+  updateTransaction,
+} from "@/lib/budget/transactions"
 import { testD1 } from "@/lib/chat/test-d1"
 
 // Runs against a real SQLite (D1 is SQLite) with the app's migrations, via test-d1.ts.
@@ -112,4 +117,52 @@ test("deleting a user deletes their transactions", async () => {
   sqlite.exec("delete from user where id = 'u'")
   expect(await listMonth(db, "u", "2026-12")).toEqual([])
   expect(await listMonth(db, "other", "2026-12")).toHaveLength(1)
+})
+
+test("an edit changes the fields and keeps the id and createdAt", async () => {
+  await addTransaction(db, "u", row("a", { createdAt: 7 }))
+  const edited = row("a", {
+    kind: "in",
+    amount: 999,
+    category: "Paycheck",
+    day: "2027-01-05",
+    note: "Bonus",
+    createdAt: 123,
+  })
+  expect(await updateTransaction(db, "u", edited)).toBe(true)
+  expect(await listMonth(db, "u", "2026-12")).toEqual([])
+  expect(await listMonth(db, "u", "2027-01")).toEqual([
+    { ...edited, createdAt: 7 },
+  ])
+})
+
+test("an edit can clear the note, and repeating it changes nothing more", async () => {
+  await addTransaction(db, "u", row("a", { note: "Milk" }))
+  await updateTransaction(db, "u", row("a", { note: null }))
+  await updateTransaction(db, "u", row("a", { note: null }))
+  expect(await listMonth(db, "u", "2026-12")).toMatchObject([{ note: null }])
+})
+
+test("one user can't edit or delete another's transaction", async () => {
+  await addTransaction(db, "u", row("a", { amount: 100 }))
+  expect(await updateTransaction(db, "other", row("a", { amount: 1 }))).toBe(
+    false
+  )
+  expect(await deleteTransaction(db, "other", "a")).toBe(false)
+  expect(await listMonth(db, "u", "2026-12")).toMatchObject([{ amount: 100 }])
+})
+
+test("editing a transaction that is gone changes nothing", async () => {
+  expect(await updateTransaction(db, "u", row("missing"))).toBe(false)
+  expect(await listMonth(db, "u", "2026-12")).toEqual([])
+})
+
+test("a delete removes the row, and a second delete is harmless", async () => {
+  await addTransaction(db, "u", row("a"))
+  await addTransaction(db, "u", row("b"))
+  expect(await deleteTransaction(db, "u", "a")).toBe(true)
+  expect(await deleteTransaction(db, "u", "a")).toBe(false)
+  expect((await listMonth(db, "u", "2026-12")).map((item) => item.id)).toEqual([
+    "b",
+  ])
 })

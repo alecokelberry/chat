@@ -82,3 +82,36 @@ export async function addTransaction<Result>(
     .values({ ...row, userId })
     .onConflictDoNothing()
 }
+
+/** Changes `row`'s fields (not its id or createdAt) when it is `userId`'s own. False when there is no such row to change. */
+export async function updateTransaction<Result>(
+  db: BaseSQLiteDatabase<"async", Result>,
+  userId: string,
+  row: Transaction
+): Promise<boolean> {
+  const changed = await db
+    .update(transaction)
+    .set({
+      kind: row.kind,
+      amount: row.amount,
+      category: row.category,
+      day: row.day,
+      note: row.note,
+    })
+    .where(and(eq(transaction.id, row.id), eq(transaction.userId, userId)))
+    .returning({ id: transaction.id })
+  return changed.length > 0
+}
+
+/** Deletes `userId`'s transaction `id`. False when there was none, so a repeat is harmless. */
+export async function deleteTransaction<Result>(
+  db: BaseSQLiteDatabase<"async", Result>,
+  userId: string,
+  id: string
+): Promise<boolean> {
+  const gone = await db
+    .delete(transaction)
+    .where(and(eq(transaction.id, id), eq(transaction.userId, userId)))
+    .returning({ id: transaction.id })
+  return gone.length > 0
+}

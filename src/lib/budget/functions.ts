@@ -8,7 +8,12 @@ import { z } from "zod"
 import { userId } from "@/lib/auth/user-id"
 import { AMOUNT_MAX, CATEGORY_MAX, KINDS, NOTE_MAX } from "@/lib/budget/items"
 import { isDay, isMonth } from "@/lib/budget/month"
-import { addTransaction, listMonth } from "@/lib/budget/transactions"
+import {
+  addTransaction,
+  deleteTransaction,
+  listMonth,
+  updateTransaction,
+} from "@/lib/budget/transactions"
 
 const DAY_MS = 86_400_000
 
@@ -29,6 +34,8 @@ const Add = z.object({
     .refine((at) => at <= Date.now() + DAY_MS),
 })
 
+const Delete = z.object({ id: z.uuid() })
+
 export const getBudget = createServerFn({ method: "GET" })
   .validator(Month)
   .handler(async ({ data }) => {
@@ -42,4 +49,21 @@ export const addBudgetTransaction = createServerFn({ method: "POST" })
     const user = await userId()
     if (user === null) throw new Error("Not signed in")
     await addTransaction(drizzle(env.DB), user, data)
+  })
+
+export const updateBudgetTransaction = createServerFn({ method: "POST" })
+  .validator(Add)
+  .handler(async ({ data }) => {
+    const user = await userId()
+    if (user === null) throw new Error("Not signed in")
+    if (!(await updateTransaction(drizzle(env.DB), user, data)))
+      throw new Error("No such transaction")
+  })
+
+export const deleteBudgetTransaction = createServerFn({ method: "POST" })
+  .validator(Delete)
+  .handler(async ({ data }) => {
+    const user = await userId()
+    if (user === null) throw new Error("Not signed in")
+    await deleteTransaction(drizzle(env.DB), user, data.id)
   })
