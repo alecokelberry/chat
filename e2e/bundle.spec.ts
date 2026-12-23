@@ -2,7 +2,7 @@ import { gzipSync } from "node:zlib"
 
 import type { Browser, Page, Response } from "@playwright/test"
 
-import { expect, send, signInAsDev, test } from "./session"
+import { expect, hydrated, send, signInAsDev, test } from "./session"
 
 // A size budget for each page's first load: the JavaScript a cold phone
 // (390 wide) downloads, gzipped, summed over every script the page fetches
@@ -152,6 +152,36 @@ test("the chat screen's code loads while a new chat sits idle", async ({
       /\/c\._id-[\w-]+\.js$/.test(request.url())
     )
     await fresh.goto("/")
+    await chatScreen
+  } finally {
+    await context.close()
+  }
+})
+
+test("the chat screen's code loads as the composer takes focus, before idle", async ({
+  page,
+  browser,
+  baseURL,
+}) => {
+  await signInAsDev(page)
+  // A cold cache and no idle time: only the focus can start it (#482).
+  const context = await browser.newContext({
+    storageState: await page.context().storageState(),
+    viewport,
+    baseURL,
+  })
+  try {
+    await context.addInitScript(() => {
+      window.requestIdleCallback = () => 0
+    })
+    const fresh = await context.newPage()
+    const chatScreen = fresh.waitForRequest(
+      (request) => /\/c\._id-[\w-]+\.js$/.test(request.url()),
+      { timeout: 10_000 }
+    )
+    await fresh.goto("/")
+    await hydrated(fresh)
+    await fresh.getByRole("textbox", { name: "Message" }).focus()
     await chatScreen
   } finally {
     await context.close()

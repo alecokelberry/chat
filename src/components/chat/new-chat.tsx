@@ -28,9 +28,12 @@ let carried: Draft | undefined
 
 export function NewChat({
   isPrivate,
+  onWriting,
   onSend,
 }: {
   isPrivate: boolean
+  /** The composer took focus: a send may come soon. */
+  onWriting?: () => void
   onSend: (text: string, files: AttachmentPart[], model: ModelKey) => void
 }) {
   const [draft] = useState(() => carried)
@@ -57,7 +60,10 @@ export function NewChat({
         What can I help with?
       </h1>
       {/* Fixed height, so a growing draft never moves the heading; the Private note follows the composer down. */}
-      <div className="mx-auto h-14.5 w-full max-w-composer px-2 sm:px-0">
+      <div
+        className="mx-auto h-14.5 w-full max-w-composer px-2 sm:px-0"
+        onFocus={onWriting}
+      >
         <Composer
           ref={composer}
           initialDraft={draft}
