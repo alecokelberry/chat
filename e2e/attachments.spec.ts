@@ -153,15 +153,20 @@ test("files the rules turn away never attach, and a toast says why", async ({
     },
     { name: "photo.heic", mimeType: "image/heic", buffer: Buffer.from("x") },
   ])
+  // In the toasts: ui-sdk's announcer repeats their words for screen
+  // readers, sometimes two at once, which would match too.
+  const toasts = page.getByRole("region", { name: "Notifications" })
   await expect(
-    page.getByText("huge.png: Files can be up to 10 MB")
+    toasts.getByText("huge.png: Files can be up to 10 MB")
   ).toBeVisible()
   await expect(
-    page.getByText(
+    toasts.getByText(
       "notes.zip: Only images, PDFs and text files can be attached"
     )
   ).toBeVisible()
-  await expect(page.getByText("Can't read HEIC in this browser")).toBeVisible()
+  await expect(
+    toasts.getByText("Can't read HEIC in this browser")
+  ).toBeVisible()
   await expect(tiles(page)).toHaveCount(3)
 })
 
