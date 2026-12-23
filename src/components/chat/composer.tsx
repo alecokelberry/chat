@@ -1,5 +1,5 @@
 // The composer: Enter sends (on touch Return starts a new line and Send sends), Send becomes Stop while a reply streams.
-// `/` at the start opens the model list; text that wraps moves to a row of its own until cleared.
+// `/` at the start opens the model list. Two rows always: the text, then + and the model on the left, Send on the right.
 import {
   useCallback,
   useEffect,
@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   type Ref,
-  type RefObject,
 } from "react"
 import { ArrowUpIcon, CheckIcon, SquareIcon } from "lucide-react"
 
@@ -37,7 +36,6 @@ import {
   textFieldAdapter,
   type TextEditorAdapter,
 } from "@/components/ui/trigger-menu"
-import { cn } from "@/lib/utils"
 import { DEFAULT_MODEL, MODELS, modelOf, type ModelKey } from "@/lib/ai/models"
 import type { AttachmentPart } from "@/lib/chat/attachments"
 
@@ -101,8 +99,6 @@ export function Composer({
     if (focusAtMount.current) field.current?.focus()
   }, [])
 
-  const wrapped = useWrapped(field, text)
-
   useImperativeHandle(ref, () => ({
     fill(next) {
       setText(next)
@@ -152,36 +148,28 @@ export function Composer({
           }}
         >
           <AttachmentTiles attachments={attachments} />
-          <div
-            className={cn(
-              "flex items-end gap-x-1",
-              wrapped && "flex-wrap gap-y-2"
-            )}
-          >
+          <Textarea
+            className="min-w-0"
+            ref={fieldRef}
+            aria-label="Message"
+            placeholder="Ask anything…"
+            rows={1}
+            autoResize
+            submitShortcut={submitShortcut}
+            value={text}
+            onValueChange={setText}
+          />
+          <div className="flex items-center gap-x-1">
             <AttachButton controller={attachments.controller} />
-            <Textarea
-              className={cn(
-                "min-w-0 flex-1",
-                wrapped && "order-first basis-full"
-              )}
-              ref={fieldRef}
-              aria-label="Message"
-              placeholder="Ask anything…"
-              rows={1}
-              autoResize
-              submitShortcut={submitShortcut}
-              value={text}
-              onValueChange={setText}
-            />
-            <div className={cn("flex", wrapped && "ms-auto")}>
-              <ModelPicker value={model} onValueChange={onModelChange} />
+            <ModelPicker value={model} onValueChange={onModelChange} />
+            <div className="ms-auto">
+              <SendOrStop
+                busy={busy}
+                ready={ready}
+                online={online}
+                onStop={onStop}
+              />
             </div>
-            <SendOrStop
-              busy={busy}
-              ready={ready}
-              online={online}
-              onStop={onStop}
-            />
           </div>
           <OfflineLine offline={!online} />
         </form>
@@ -300,22 +288,4 @@ function SendOrStop({
       <TooltipContent>Send</TooltipContent>
     </Tooltip>
   )
-}
-
-function useWrapped(
-  field: RefObject<HTMLTextAreaElement | null>,
-  text: string
-) {
-  const [wrapped, setWrapped] = useState(false)
-  if (wrapped && text === "") setWrapped(false)
-  useEffect(() => {
-    const el = field.current
-    if (!el) return
-    const observer = new ResizeObserver(() => {
-      if (el.offsetHeight > 40) setWrapped(true)
-    })
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [field])
-  return wrapped
 }
