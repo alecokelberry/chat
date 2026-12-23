@@ -37,10 +37,11 @@ const KB = 1024
 // Budget route (measured 387.4, about 4 KB more): its loader, search checks and
 // month helpers sit in the route tree's entry, and its page is a chunk.
 // Dec 23, ui-sdk beta.26: sign-in rose to 276, a new chat to 402, a saved chat to 696
-// (measured 274.8, 400.2 and 691: about 7 KB more in each, from core).
+// (measured 274.8, 400.2 and 691: about 7 KB more in each, from core). A new chat's rose to 404 for the
+// Budget's edit and delete (#428): two more server function stubs in the route tree's entry (measured 402.2).
 const budgets = {
   "sign-in": 276,
-  "a new chat": 402,
+  "a new chat": 404,
   "a saved chat": 696,
 }
 
