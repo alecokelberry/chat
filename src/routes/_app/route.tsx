@@ -1,7 +1,7 @@
 // The signed-in app: the sidebar beside the page; anyone else goes to /sign-in. The chat list loads with the
 // account in one call (getApp) on first load and when the router is invalidated (a change, or the open chat's
 // agent saying it changed), not on each navigation.
-import { useEffect, useMemo } from "react"
+import { useEffect } from "react"
 import {
   createFileRoute,
   Outlet,
@@ -56,7 +56,7 @@ function AppLayout() {
       ),
     [router]
   )
-  const chats = useMemo(() => previewChats(loaded, data), [loaded, data])
+  const chats = previewChats(loaded, data)
   const setData = (state: typeof data) =>
     void navigate({ to: ".", search: (prev) => ({ ...prev, data: state }) })
   return (

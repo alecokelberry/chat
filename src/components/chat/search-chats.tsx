@@ -313,6 +313,7 @@ function SearchPreview({ id }: { id: string | null }) {
 
 type WordsItem = CommandDataItem & { line: MatchSegment[] }
 
+// Memos kept: the compiler skips this component (it reads a ref during render).
 function SearchChats({
   close,
   onPick,

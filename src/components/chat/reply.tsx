@@ -1,6 +1,6 @@
 // A reply's markdown, code and math, rendered in the browser only: thread.tsx loads it lazily, so the Worker carries none of it.
 // Streamdown's own classes (prefix "sd") are switched off: styles/prose.css and the ui-sdk overrides (code-block.tsx, table-actions.tsx) style it.
-import { use, useEffect, useMemo, useState } from "react"
+import { use, useEffect, useState } from "react"
 import { Streamdown } from "streamdown"
 
 import { Code } from "@/components/chat/reply-code"
@@ -88,10 +88,7 @@ export default function Reply({
 }) {
   const shown = useSmoothText(text, { streaming, stopped })
   const live = !stopped && (streaming || !shown.done)
-  const prepared = useMemo(
-    () => prepareMarkdown(shown.text, live),
-    [shown.text, live]
-  )
+  const prepared = prepareMarkdown(shown.text, live)
   const { plugins, markdown } = usePlugins(prepared, live)
   return (
     <div className={cn("typeset typeset-docs", live && "stream-caret")}>
