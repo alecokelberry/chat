@@ -58,6 +58,25 @@ test.describe("on a phone", () => {
     expect(await bottom()).toBe(before)
   })
 
+  test("on a short screen the starters give way and the composer stays whole", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const starters = page.getByRole("list", { name: "Starters" })
+    await expect(starters).toBeVisible()
+    for (const height of [380, 260]) {
+      await page.setViewportSize({ width: 393, height })
+      await expect(starters).toBeHidden()
+      for (const part of [
+        page.getByRole("button", { name: "Send" }),
+        page.locator("form"),
+      ]) {
+        const box = await part.boundingBox()
+        expect((box?.y ?? 999) + (box?.height ?? 0)).toBeLessThanOrEqual(height)
+      }
+    }
+  })
+
   test("the composer is two rows, empty or full: the text above the + and Send", async ({
     page,
   }) => {

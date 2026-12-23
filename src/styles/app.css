@@ -30,6 +30,13 @@
   }
 }
 /* iOS paints :active late or not at all on a quick tap, so press-feedback.tsx sets data-pressing. */
+/* The new chat's area above the composer is a size container; `short:` applies when it is under 260px tall. */
+@custom-variant short (@container (max-height: 260px));
+
+@utility size-container {
+  container-type: size;
+}
+
 @custom-variant active (&:is(:active, [data-pressing]));
 @custom-variant focus-visible (&:focus-visible:where(:root:not([data-pointer]) *, input, textarea, select, [contenteditable="true"]));
 @custom-variant keyboard (&:where(:root:not([data-pointer]) *));

@@ -53,12 +53,13 @@ export function NewChat({
           carried = current && { ...current, model }
         }}
       />
-      <div className="mx-auto flex w-full max-w-composer flex-1 flex-col justify-end px-2 pt-header sm:px-0">
-        <h1 className="px-4 pb-6 text-center text-3xl font-medium">
+      {/* Gives way when space is short (a phone's keyboard): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
+      <div className="size-container mx-auto flex min-h-0 w-full max-w-composer flex-1 flex-col overflow-y-auto px-2 pt-header sm:px-0">
+        <h1 className="mt-auto px-4 pb-6 text-center text-3xl font-medium">
           What can I help with?
         </h1>
         {!isPrivate && !started && (
-          <ul aria-label="Starters" className="pb-3">
+          <ul aria-label="Starters" className="pb-3 short:hidden">
             {STARTERS.map(({ icon: Icon, text }) => (
               <li key={text}>
                 <Button
