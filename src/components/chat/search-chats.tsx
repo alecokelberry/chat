@@ -15,7 +15,6 @@ import type { UIMessage } from "ai"
 import {
   EllipsisIcon,
   LibraryIcon,
-  WalletIcon,
   LogOutIcon,
   PanelLeftIcon,
   PencilIcon,
@@ -95,7 +94,7 @@ const ThemeActionIcon = () => (
 const ACTIONS: readonly {
   value: string
   label: string
-  to?: "/" | "/library" | "/budget"
+  to?: "/" | "/library"
   shortcut?: string
   icon: ComponentType<{ "aria-hidden"?: boolean }>
   computerOnly?: true
@@ -113,12 +112,6 @@ const ACTIONS: readonly {
     label: "Library",
     to: "/library",
     icon: LibraryIcon,
-  },
-  {
-    value: "action:budget",
-    label: "Budget",
-    to: "/budget",
-    icon: WalletIcon,
   },
   {
     value: "action:theme",
