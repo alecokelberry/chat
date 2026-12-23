@@ -36,6 +36,7 @@ export function useUndoDelete({
           label: "Undo",
           onAction: () => {
             undone = true
+            hide(id, false)
           },
         },
         onDismiss: () => {
