@@ -1,21 +1,34 @@
-// A new chat's first question, shown from the moment of Send until the chat holds its own copy: the chat's socket can
-// take a second to open, and the question is sent only then (src/components/chat/chat.tsx). It is sent with the id it
-// was shown with, so the thread swaps nothing when the real one arrives.
-import type { ChatStatus, UIMessage } from "ai"
+// A new chat's first question, handed over whole in memory (words, model and files) from the new-chat page to the
+// chat screen, which sends it once its socket is up. Memory, not history state, since photos pass its size limits;
+// a reload in between loses it. It is shown from the moment of Send until the chat holds its own copy.
+import { generateId, type ChatStatus, type UIMessage } from "ai"
 
+import type { ModelKey } from "@/lib/ai/models"
 import { questionParts, type AttachmentPart } from "@/lib/chat/attachments"
 
-/** The question as it will be sent, or nothing when nothing will be (its files were lost and it had no words). */
-export function firstQuestion(
-  id: string,
-  first: { text: string; files?: number } | undefined,
-  files: AttachmentPart[]
-): UIMessage | undefined {
-  if (first === undefined) return undefined
-  const lost = files.length < (first.files ?? 0)
-  if (lost && first.text === "") return undefined
-  return { id, role: "user", parts: questionParts(first.text, files) }
+type FirstQuestion = { message: UIMessage; model: ModelKey }
+
+const handed = new Map<string, FirstQuestion>()
+
+export function handOff(
+  chatId: string,
+  text: string,
+  files: AttachmentPart[],
+  model: ModelKey
+) {
+  handed.set(chatId, {
+    message: {
+      id: generateId(),
+      role: "user",
+      parts: questionParts(text, files),
+    },
+    model,
+  })
 }
+
+export const handedOff = (chatId: string) => handed.get(chatId)
+
+export const takeHandedOff = (chatId: string) => handed.delete(chatId)
 
 /** What the thread shows: the waiting question until the chat has any message of its own, or fails. */
 export function shownThread(

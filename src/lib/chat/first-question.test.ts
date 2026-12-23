@@ -2,7 +2,12 @@ import { fc, it } from "@fast-check/vitest"
 import type { ChatStatus, UIMessage } from "ai"
 import { describe, expect, test } from "vitest"
 
-import { firstQuestion, shownThread } from "@/lib/chat/first-question"
+import {
+  handedOff,
+  handOff,
+  shownThread,
+  takeHandedOff,
+} from "@/lib/chat/first-question"
 import type { AttachmentPart } from "@/lib/chat/attachments"
 
 const image: AttachmentPart = {
@@ -24,27 +29,16 @@ const message = fc.record({
   parts: fc.constant<UIMessage["parts"]>([]),
 })
 
-describe("firstQuestion", () => {
-  test("is the words and handed-off files, under the id it will be sent with", () => {
-    expect(firstQuestion("q1", { text: "Hi", files: 1 }, [image])).toEqual({
-      id: "q1",
-      role: "user",
-      parts: [image, { type: "text", text: "Hi" }],
-    })
-  })
-
-  test("is nothing without a first message", () => {
-    expect(firstQuestion("q1", undefined, [])).toBeUndefined()
-  })
-
-  test("is nothing when its files were lost and it had no words, since nothing is sent", () => {
-    expect(firstQuestion("q1", { text: "", files: 2 }, [image])).toBeUndefined()
-  })
-
-  test("keeps the words when only the files were lost", () => {
-    expect(firstQuestion("q1", { text: "Hi", files: 1 }, [])?.parts).toEqual([
-      { type: "text", text: "Hi" },
-    ])
+describe("handOff", () => {
+  test("holds the whole question until it is taken", () => {
+    handOff("c1", "Hi", [image], "super")
+    const first = handedOff("c1")
+    expect(first?.model).toBe("super")
+    expect(first?.message.role).toBe("user")
+    expect(first?.message.parts).toEqual([image, { type: "text", text: "Hi" }])
+    expect(handedOff("c1")).toBe(first)
+    takeHandedOff("c1")
+    expect(handedOff("c1")).toBeUndefined()
   })
 })
 
