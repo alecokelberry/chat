@@ -86,7 +86,7 @@
   .typeset-docs
     [data-slot="code-block"][data-folded]
     [data-streamdown="code-block-body"] {
-    max-height: calc(16lh + 1rem);
+    max-height: calc(16lh + 0.25rem);
     overflow-y: hidden;
   }
   .typeset-docs [data-streamdown="code-block-body"] pre {

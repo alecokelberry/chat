@@ -58,18 +58,26 @@ function Block(props: ComponentProps<typeof defaultComponents.code>) {
           </MessageToolbar>
         </CodeBlockActions>
       )}
-      {foldable && (
-        <div className="flex h-9 items-center justify-center border-t border-border-strong">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded={open}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? "Show less" : "Show more"}
-          </Button>
-        </div>
-      )}
+      {foldable && <FoldToggle open={open} onToggle={() => setOpen(!open)} />}
     </CodeBlock>
+  )
+}
+
+function FoldToggle({
+  open,
+  onToggle,
+}: {
+  open: boolean
+  onToggle: () => void
+}) {
+  return (
+    <div
+      data-folded={open ? undefined : ""}
+      className="relative flex h-9 items-center justify-center border-t border-border-strong data-folded:before:pointer-events-none data-folded:before:absolute data-folded:before:inset-x-0 data-folded:before:bottom-full data-folded:before:h-8 data-folded:before:bg-linear-to-t data-folded:before:from-popover data-folded:before:to-transparent"
+    >
+      <Button variant="ghost" size="sm" aria-expanded={open} onClick={onToggle}>
+        {open ? "Show less" : "Show more"}
+      </Button>
+    </div>
   )
 }
