@@ -29,6 +29,9 @@ const accountRow = (page: Page) =>
 const menu = (page: Page) => page.getByRole("menu")
 const LIGHT = "rgb(249, 248, 247)"
 const DARK = "rgb(30, 29, 29)"
+// With the drawer and a sheet open the bar is the page color under their scrims (src/lib/scrim-status-bar.ts), darker than the page's.
+const DARK_RED = 30
+const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
 test.describe("on a computer", () => {
   test.use({ viewport: { width: 1440, height: 900 }, colorScheme: "light" })
@@ -342,12 +345,14 @@ test.describe("on a phone", () => {
 
     // iOS 26 colors the bar from the top edge, and with the drawer over it
     // keeps the color it had: the strip, shown for a frame with the drawer
-    // and menu hidden, has it take the new one.
-    await expect.poll(() => statusBar(page)).toBe(DARK)
+    // and menu hidden, has it take the new one, here under their scrims.
+    await expect
+      .poll(async () => red(await statusBar(page)))
+      .toBeLessThan(DARK_RED)
     await expect(page.locator('[data-slot="status-bar-nudge"]')).toHaveCount(0)
     await expect(menu(page)).toBeVisible()
     await expect(drawer).toBeVisible()
-    expect(await statusBar(page)).toBe(DARK)
+    expect(red(await statusBar(page))).toBeLessThan(DARK_RED)
 
     // Closing both keeps it; D back to light (the
     // device's, so it follows the device again), with nothing open, too.
@@ -452,7 +457,9 @@ test.describe("on a phone", () => {
       "data-color-scheme",
       "dark"
     )
-    await expect.poll(() => statusBar(page)).toBe(DARK)
+    await expect
+      .poll(async () => red(await statusBar(page)))
+      .toBeLessThan(DARK_RED)
     // The next launch starts dark too: theme-color is what it reads first.
     const statusBarTag = page.locator('meta[name="theme-color"]')
     await expect(statusBarTag.first()).toHaveAttribute("content", "#1e1d1d")
@@ -480,7 +487,9 @@ test.describe("on a phone", () => {
 
     // Back to light from the same menu, then closing both: still no load.
     await theme.click()
-    await expect.poll(() => statusBar(page)).toBe(LIGHT)
+    await expect
+      .poll(async () => red(await statusBar(page)))
+      .toBeGreaterThan(DARK_RED)
     await page.keyboard.press("Escape")
     await expect(menu(page)).toBeHidden()
     await page.keyboard.press("Escape")

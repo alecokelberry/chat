@@ -55,6 +55,7 @@ import {
 } from "@/components/ui/command"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogTitle,
   type DialogController,
@@ -472,6 +473,8 @@ function SearchChats({
         caretHidden={!settled}
         hidden={renamed !== undefined}
         aria-label="Search chats and actions"
+        // A computer has Escape.
+        action={<DialogClose className="pointer-fine:hidden" />}
         placeholder="Search or type an action"
         hint={
           <>
