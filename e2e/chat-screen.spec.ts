@@ -13,8 +13,8 @@ const phone = {
   isMobile: true,
 }
 
-// The one-line composer sits as far from the top of the page area as from
-// its bottom, with the greeting above it.
+// The composer is docked at the bottom of the page area, with the greeting
+// above it.
 async function expectDocked(page: Page) {
   const box = async (selector: string) =>
     (await page.locator(selector).boundingBox()) ?? {
