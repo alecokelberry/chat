@@ -33,15 +33,16 @@ export function Table({
   }
   return (
     <div data-streamdown="table-wrapper" className="group/table relative">
-      <div className="flex justify-end px-2 pt-2 opacity-0 transition-opacity duration-fast ease-standard group-hover/table:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
-        <MessageToolbar aria-label="Table actions">
+      <div className="absolute end-1.5 top-2.5 z-10 opacity-0 transition-opacity duration-fast ease-standard group-hover/table:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
+        <MessageToolbar aria-label="Table actions" className="h-6">
           <CopyAction
             text={() => tableDataToTSV(data())}
             label="Copy table"
-            size="header"
+            size="edit"
+            glyph="size-4"
           />
-          <MessageAction label="Save as CSV" size="header" onClick={save}>
-            <DownloadIcon aria-hidden />
+          <MessageAction label="Save as CSV" size="edit" onClick={save}>
+            <DownloadIcon aria-hidden className="size-4" />
           </MessageAction>
         </MessageToolbar>
       </div>
