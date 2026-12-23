@@ -129,16 +129,15 @@ test("a passkey this server doesn't know isn't offered", async ({
 
 // A session that ends while the app is open (signed out in another tab, or expired): the next page that
 // loads data goes to sign-in, not to an error screen or an empty page.
-for (const name of ["Budget", "Library"] as const)
-  test(`${name} opened after the session ended goes to sign in`, async ({
-    page,
-    context,
-  }) => {
-    await signInAsDev(page)
-    await context.clearCookies()
-    await sidebar(page).getByRole("link", { name }).click()
-    await expect(page).toHaveURL(/\/sign-in$/)
-  })
+test("Library opened after the session ended goes to sign in", async ({
+  page,
+  context,
+}) => {
+  await signInAsDev(page)
+  await context.clearCookies()
+  await sidebar(page).getByRole("link", { name: "Library" }).click()
+  await expect(page).toHaveURL(/\/sign-in$/)
+})
 
 // The page leaves while a chat's WebSocket is open, which the browser logs.
 test.describe(() => {

@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react"
 import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
-import { EllipsisIcon, LibraryIcon, WalletIcon } from "lucide-react"
+import { EllipsisIcon, LibraryIcon } from "lucide-react"
 
 import { AccountMenu, type Account } from "@/components/chat/account-menu"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
@@ -272,13 +272,6 @@ function PageLinks({
         onClick={onClick}
         tooltip={tooltip}
       />
-      <NavLink
-        to="/budget"
-        label="Budget"
-        icon={WalletIcon}
-        onClick={onClick}
-        tooltip={tooltip}
-      />
     </>
   )
 }
@@ -290,7 +283,7 @@ function NavLink({
   onClick,
   tooltip,
 }: {
-  to: "/library" | "/budget"
+  to: "/library"
   label: string
   icon: ComponentType<{ "aria-hidden"?: boolean }>
   onClick?: () => void
