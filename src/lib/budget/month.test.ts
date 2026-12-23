@@ -11,7 +11,7 @@ import {
   monthLabel,
   monthOfDay,
   monthRange,
-  withChanges,
+  withSaved,
 } from "@/lib/budget/month"
 
 // Runs in America/New_York (vitest.config.ts), so DST days of 23 and 25 hours are in range.
@@ -135,57 +135,34 @@ test("a day is the owner's local one, not UTC's", () => {
   expect(currentMonth(at(2026, 12, 31, 23))).toBe("2026-12")
 })
 
-test("a row saved while a load lands stays, once, and only in its month", () => {
-  const mine = spend("mine", "2026-12-03", 5)
+test("a saved row joins its month once, and an edited row shows in place", () => {
   const old = spend("old", "2026-12-01", 1)
-  const other = spend("other", "2026-11-03", 2)
-  const changes = { saved: [mine, other], deleted: [] }
-  expect(withChanges([old], changes, "2026-12").map((t) => t.id)).toEqual([
-    "old",
-    "mine",
-  ])
-  expect(withChanges([old, mine], changes, "2026-12").map((t) => t.id)).toEqual(
-    ["old", "mine"]
-  )
+  const mine = spend("mine", "2026-12-03", 5)
+  const edited = { ...mine, amount: 999 }
+  const added = withSaved([old], mine, "2026-12")
+  expect(added.map((t) => t.id)).toEqual(["old", "mine"])
+  expect(withSaved(added, edited, "2026-12")).toEqual([old, edited])
 })
 
-test("an edited row shows in place, the latest save of a row wins, and a deleted or moved-away row goes", () => {
+test("a row saved into another month doesn't show, and an edit that moves a row away takes it out", () => {
   const a = spend("a", "2026-12-01", 1)
   const b = spend("b", "2026-12-02", 2)
-  const c = spend("c", "2026-12-03", 3)
-  const first = { ...b, amount: 500 }
-  const latest = { ...b, amount: 999 }
-  const moved = { ...c, day: "2027-01-02" }
-  const shown = withChanges(
-    [a, b, c],
-    { saved: [first, latest, moved], deleted: ["a"] },
-    "2026-12"
-  )
-  expect(shown).toEqual([latest])
+  expect(withSaved([a], spend("other", "2026-11-03", 2), "2026-12")).toEqual([
+    a,
+  ])
+  expect(withSaved([a, b], { ...b, day: "2027-01-02" }, "2026-12")).toEqual([a])
+  const moved = { ...a, day: "2026-12-05" }
+  expect(withSaved([], moved, "2026-12")).toEqual([moved])
 })
 
-test("a row edited into the open month shows before its month has loaded it", () => {
-  const a = spend("a", "2026-11-30", 1)
-  const moved = { ...a, day: "2026-12-01" }
-  const changes = { saved: [moved], deleted: [] }
-  expect(withChanges([], changes, "2026-12")).toEqual([moved])
-  expect(withChanges([a], changes, "2026-11")).toEqual([])
-})
-
-it.prop([
-  fc.array(fc.nat({ max: 9 }), { maxLength: 10 }),
-  fc.array(fc.nat({ max: 9 }), { maxLength: 10 }),
-])(
-  "a deleted row never shows, and every other row shows once",
-  (rows, gone) => {
+it.prop([fc.array(fc.nat({ max: 9 }), { maxLength: 10 }), fc.nat({ max: 9 })])(
+  "every row shows once, and the saved one is the latest",
+  (rows, saved) => {
     const all = [...new Set(rows)].map((n) => spend(`t${n}`, "2026-12-01", n))
-    const deleted = gone.map((n) => `t${n}`)
-    const shown = withChanges(all, { saved: all, deleted }, "2026-12")
-    expect(shown.map((one) => one.id).toSorted()).toEqual(
-      all
-        .map((one) => one.id)
-        .filter((id) => !deleted.includes(id))
-        .toSorted()
-    )
+    const mine = spend(`t${saved}`, "2026-12-01", 100)
+    const shown = withSaved(all, mine, "2026-12")
+    const ids = shown.map((one) => one.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(shown).toContainEqual(mine)
   }
 )

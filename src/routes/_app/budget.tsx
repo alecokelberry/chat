@@ -1,9 +1,9 @@
 // The Budget: one month's transactions, opened from the sidebar under Library or from Search's actions. The month lives in the address
 // (?month=YYYY-MM) and defaults to the current month in the browser's time zone, which is why the page renders in the browser only.
 // Above the list: In, Out and Left over, and Where it went; tapping a category sets ?category= and the list shows just that spending.
-// Add and Edit show the change at once and save it; a failed save takes it back out with an error toast. Delete hides the row and offers Undo:
-// the server delete runs only when the toast closes without Undo (as deleting a chat does).
-import { useState } from "react"
+// Add and Edit show the change at once and save it (useChange); a failed save takes it back out with an error toast. Delete hides the row and
+// offers Undo (useUndoDelete): the server delete runs only when the toast closes without Undo (as deleting a chat does).
+import { useOptimistic, useState } from "react"
 import {
   createFileRoute,
   Link,
@@ -17,7 +17,7 @@ import { Totals, WhereItWent } from "@/components/budget/month-summary"
 import { TransactionList } from "@/components/budget/transaction-list"
 import { Button } from "@/components/ui/button"
 import { createDialogController } from "@/components/ui/dialog"
-import { toast } from "@/components/ui/toast"
+import { useChange, useUndoDelete } from "@/components/ui/optimistic"
 import {
   addBudgetTransaction,
   deleteBudgetTransaction,
@@ -31,7 +31,7 @@ import {
   dayOf,
   isMonth,
   monthLabel,
-  withChanges,
+  withSaved,
 } from "@/lib/budget/month"
 import { stepMonth, summarize } from "@/lib/budget/summary"
 import { previewBudget } from "@/lib/dev/worst-case"
@@ -71,14 +71,20 @@ export const Route = createFileRoute("/_app/budget")({
 
 function Budget() {
   const { month, transactions: loaded, used } = Route.useLoaderData()
-  // What this tab changed, kept beside what the loader returned: a load that lands before a save does
-  // (any router.invalidate) must not undo it, and each row is shown once.
-  const [saved, setSaved] = useState<Transaction[]>([])
-  const [deleted, setDeleted] = useState<string[]>([])
   const { data } = useSearch({ from: "/_app" })
   const { category = null } = Route.useSearch()
+  const [change] = useChange()
+  const { hidden, remove } = useUndoDelete({
+    message: "Transaction deleted",
+    failed: "Couldn't delete the transaction",
+    run: (id) => deleteBudgetTransaction({ data: { id } }),
+  })
+  const [shown, show] = useOptimistic(
+    loaded,
+    (rows: Transaction[], saved: Transaction) => withSaved(rows, saved, month)
+  )
   const transactions = previewBudget(
-    withChanges(loaded, { saved, deleted }, month),
+    shown.filter((one) => !hidden.has(one.id)),
     data,
     month
   )
@@ -86,12 +92,12 @@ function Budget() {
     category,
     today: dayOf(Date.now()),
   })
-  // The categories the server knows plus those this tab just saved, so a new one is offered at once.
+  // The categories the server knows plus those of the rows shown, so a category saved in this tab is offered at once.
   const usedNow = {
     in: [...used.in],
     out: [...used.out],
   }
-  for (const one of saved) usedNow[one.kind].push(one.category)
+  for (const one of shown) usedNow[one.kind].push(one.category)
   const [form] = useState(createDialogController)
   const [editing, setEditing] = useState<Transaction | null>(null)
 
@@ -100,48 +106,15 @@ function Budget() {
     void form.open()
   }
 
-  async function save(transaction: Transaction) {
-    const edit = editing !== null
-    setSaved((had) => [...had, transaction])
-    try {
-      await (edit ? updateBudgetTransaction : addBudgetTransaction)({
-        data: transaction,
-      })
-    } catch (error) {
-      console.error("Couldn't save the transaction", error)
-      setSaved((had) => had.filter((one) => one !== transaction))
-      toast.error("Couldn't save the transaction")
-    }
-  }
-
-  function remove({ id }: Transaction) {
-    const hide = (hidden: boolean) =>
-      setDeleted((had) =>
-        hidden ? [...had, id] : had.filter((one) => one !== id)
-      )
-    hide(true)
-    let undone = false
-    toast("Transaction deleted", {
-      action: {
-        label: "Undo",
-        onAction: () => {
-          undone = true
-          hide(false)
-        },
-      },
-      onDismiss: () => {
-        if (undone) return
-        void (async () => {
-          try {
-            await deleteBudgetTransaction({ data: { id } })
-          } catch (error) {
-            console.error("Couldn't delete the transaction", error)
-            hide(false)
-            toast.error("Couldn't delete the transaction")
-          }
-        })()
-      },
-    })
+  function save(transaction: Transaction) {
+    change(
+      () => show(transaction),
+      () =>
+        (editing !== null ? updateBudgetTransaction : addBudgetTransaction)({
+          data: transaction,
+        }),
+      "Couldn't save the transaction"
+    )
   }
 
   return (
@@ -197,7 +170,7 @@ function Budget() {
             groups={summary.groups}
             onAdd={() => openForm(null)}
             onEdit={openForm}
-            onDelete={remove}
+            onDelete={({ id }) => remove(id)}
           />
         )}
       </div>
@@ -205,7 +178,7 @@ function Budget() {
         controller={form}
         editing={editing}
         used={usedNow}
-        onSave={(one) => void save(one)}
+        onSave={save}
       />
     </main>
   )
