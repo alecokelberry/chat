@@ -8,7 +8,6 @@ function InputGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="input-group"
-      role="group"
       className={cn("flex min-w-0 items-center", className)}
       {...props}
     />
