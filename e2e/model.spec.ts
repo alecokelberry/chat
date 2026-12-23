@@ -86,8 +86,8 @@ test.describe("on a phone", () => {
 
   // ui-sdk held an open's start time a second ahead and set the real one a
   // frame later; WebKit draws from the first, so on an iPhone the sheet
-  // showed nothing for a second, then jumped open (ui-sdk #1085, patched
-  // in patches/@ui-sdk__core.patch). No start time is set ahead of now.
+  // showed nothing for a second, then jumped open (ui-sdk #1085, fixed in
+  // beta.26). No start time is set ahead of now.
   test("the sheet's slide starts at once, with no held start time", async ({
     page,
   }) => {

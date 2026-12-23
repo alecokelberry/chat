@@ -113,18 +113,20 @@ test("the Chats … sorts and Show more shows the rest from the keyboard", async
   ).toBeFocused()
 })
 
-test("the Chats + starts a new chat, with ⌘J in its tooltip", async ({
+test("the Chats header has only its …, and New Chat stays one click away", async ({
   page,
 }) => {
   await signInAsDev(page)
   await sidebar(page).getByRole("link", { name: "Seeded pinned" }).click()
   await expect(page).toHaveURL(/\/c\//)
-  const plus = sidebar(page)
-    .getByRole("region", { name: "Chats" })
-    .getByRole("link", { name: "Start a chat" })
-  await plus.hover()
-  await expect(page.getByRole("tooltip")).toContainText("New Chat")
-  await plus.click()
+  const chats = sidebar(page).getByRole("region", { name: "Chats" })
+  await expect(chats.getByRole("link", { name: "Start a chat" })).toHaveCount(0)
+  await expect(
+    chats.getByRole("button", { name: "Chats options" })
+  ).toBeVisible()
+  await sidebar(page)
+    .getByRole("link", { name: "New Chat", exact: true })
+    .click()
   await expect(page).toHaveURL(/\/$/)
   await expect(greeting(page)).toBeVisible()
 })
