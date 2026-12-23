@@ -360,8 +360,8 @@
   padding-right: max(--spacing(4), env(safe-area-inset-right));
   padding-bottom: max(--spacing(4), env(safe-area-inset-bottom));
   padding-left: max(--spacing(4), env(safe-area-inset-left));
-  /* With the keyboard up, its top is the screen's edge, and the home indicator's inset is under it (#488). */
-  :root[data-keyboard-fit] & {
+  /* In the shell fitted above the keyboard, the keyboard is the bottom edge. */
+  :root[data-keyboard-fit] .keyboard-fit & {
     padding-bottom: 0;
   }
 }
