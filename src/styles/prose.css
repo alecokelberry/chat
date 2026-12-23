@@ -147,6 +147,10 @@
     padding: 0.625rem 1rem;
     line-height: 1.5rem;
   }
+  /* Room for the toolbar laid over the header's end (hover, focus and touch). */
+  .typeset-docs [data-streamdown="table"] thead th:last-child {
+    padding-inline-end: --spacing(16);
+  }
   .typeset-docs [data-streamdown="table"] thead th {
     font-weight: 650;
     border-block-end: 0.5px solid var(--border-strong);
