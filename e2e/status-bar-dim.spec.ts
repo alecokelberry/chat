@@ -1,6 +1,6 @@
 // On iOS the status bar is painted from the page's top edge, not from our scrims, so it stayed light while a sheet or the drawer dimmed everything below it.
 // watchScrim (src/lib/scrim-status-bar.ts) colors it with the scrim once the sheet or drawer has settled, and back when it's gone. e2e/status-bar.ts models how iOS reads the bar.
-import { expect, openDrawer, signInAsDev, test } from "./session"
+import { expect, openDrawer, send, signInAsDev, test } from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 
 const LIGHT = "rgb(249, 248, 247)"
@@ -42,4 +42,22 @@ test("a computer's browser is left alone", async ({ page }) => {
   await openDrawer(page)
   await expect(page.locator('[data-slot="status-bar-nudge"]')).toHaveCount(0)
   expect(await statusBar(page)).toBe(LIGHT)
+})
+
+test("a sheet alone dims it too: the header's Chat actions", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { value: true })
+  })
+  await watchStatusBar(page)
+  await signInAsDev(page)
+  await send(page, "Dim the bar")
+  await expect.poll(() => statusBar(page)).toBe(LIGHT)
+  await page.getByRole("button", { name: "Chat actions" }).tap()
+  await expect(page.getByRole("menu")).toBeVisible()
+  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(249)
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menu")).toBeHidden()
+  await expect.poll(() => statusBar(page)).toBe(LIGHT)
 })

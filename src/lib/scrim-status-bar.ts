@@ -45,6 +45,7 @@ function scrimAlpha() {
 const closing = () =>
   [...document.querySelectorAll<HTMLElement>(":popover-open")].some(leaving)
 
+// A sheet's own slide is a paused animation scrubbed by its progress (it never finishes by itself), so only running ones are waited for.
 const settledMotion = () =>
   Promise.allSettled(
     document
@@ -52,6 +53,7 @@ const settledMotion = () =>
       .filter(
         (a) =>
           a.timeline === document.timeline &&
+          a.playState === "running" &&
           a.effect?.getComputedTiming().endTime !== Infinity
       )
       .map((a) => a.finished)
@@ -85,6 +87,15 @@ export function watchScrim() {
     )
   }
   const onToggle = () => void sync()
+  // A theme change repaints the bar in the page color (preferences.tsx); under a scrim it needs the dimmed one again.
+  const recolor = new MutationObserver(() => {
+    applied = -1
+    onToggle()
+  })
+  recolor.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-color-scheme"],
+  })
   document.addEventListener("toggle", onToggle, true)
   const leave = new MutationObserver(onToggle)
   leave.observe(document.body, {
@@ -95,6 +106,7 @@ export function watchScrim() {
   return () => {
     document.removeEventListener("toggle", onToggle, true)
     leave.disconnect()
+    recolor.disconnect()
     ticket++
     stop()
   }
