@@ -1,11 +1,12 @@
 import {
+  madeUpAddress,
   MOCK_PAGE_LINK,
   MOCK_PAGE_TITLE,
   READ_FAILED_REPLY,
   READ_REPLY,
   RESULT_TO_READ,
 } from "@/lib/ai/mock"
-import { refusalFor, siteOf } from "@/lib/ai/web-address"
+import { refusalFor, siteOf, UNSEEN_ADDRESS } from "@/lib/ai/web-address"
 
 import { expect, replies, send, signInAsDev, test, unique } from "./session"
 
@@ -73,6 +74,13 @@ test("an address made up from a page's orders is refused", async ({ page }) => {
   )
   await send(page, question)
   await expect(replies(page)).toHaveText(READ_FAILED_REPLY)
+  // The refused read keeps its step beside the source.
+  await page.getByRole("button", { name: "Couldn't read the page" }).click()
+  const thread = page.getByRole("log", { name: "Messages" })
+  await expect(
+    thread.getByText(`Read ${madeUpAddress(question)}`, { exact: true })
+  ).toBeVisible()
+  await expect(thread.getByText(UNSEEN_ADDRESS)).toBeVisible()
   // Only the page asked for is a source: the made-up one was never read.
   await page.getByRole("button", { name: "1 source" }).click()
   await expect(page.getByRole("menuitem")).toHaveCount(1)
