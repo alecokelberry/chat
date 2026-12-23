@@ -1,4 +1,4 @@
-// Dims the iOS status bar with the scrims. watchScrim waits for an open sheet, drawer or dialog to settle (or shut), works out the page color under their scrims,
+// Dims the iOS status bar with the scrims. watchScrim dims once an open sheet, drawer or dialog has settled, and clears as it starts to close; it works out the page color under their scrims,
 // and calls nudgeStatusBar (status-bar.ts) with it. iOS alone, and loaded only there, so other browsers never download it.
 import { backdropFill, nudgeStatusBar } from "@/lib/status-bar"
 
@@ -24,16 +24,26 @@ function dimmedBackground(alpha: number) {
   return `rgb(${mix(scrim.r, page.r)} ${mix(scrim.g, page.g)} ${mix(scrim.b, page.b)})`
 }
 
-/** The share of the page the open scrims dim: each dimming popover (a backdrop of its own, or a ::backdrop) adds its layer, so a sheet over the drawer dims twice. */
+const ENDING = "data-ending-style"
+
+/** Whether a popover (or a part of it) is on its way out: ui-sdk sets data-ending-style as the scrim starts to fade. */
+const leaving = (el: HTMLElement) =>
+  el.hasAttribute(ENDING) || el.querySelector(`[${ENDING}]`) !== null
+
+/** The share of the page the scrims dim: each dimming popover (a backdrop of its own, or a ::backdrop) adds its layer, so a sheet over the drawer dims twice. One that has begun to close no longer counts. */
 function scrimAlpha() {
   const layer = resolved("--overlay").a
   let clear = 1
   for (const el of document.querySelectorAll<HTMLElement>(":popover-open")) {
+    if (leaving(el)) continue
     const own = (el.dataset.slot ?? "").endsWith("-backdrop")
     if (own || backdropFill(el) !== null) clear *= 1 - layer
   }
   return 1 - clear
 }
+
+const closing = () =>
+  [...document.querySelectorAll<HTMLElement>(":popover-open")].some(leaving)
 
 const settledMotion = () =>
   Promise.allSettled(
@@ -49,7 +59,7 @@ const settledMotion = () =>
     () => new Promise<void>((frame) => requestAnimationFrame(() => frame()))
   )
 
-/** Keeps the bar dimmed with the scrims once they've settled. Returns its cleanup. */
+/** Keeps the bar dimmed with the scrims: dimmed once they've settled open, cleared as they start to close. Returns its cleanup. */
 export function watchScrim() {
   if (!("standalone" in navigator)) return () => {}
   let applied = 0
@@ -59,7 +69,8 @@ export function watchScrim() {
   const sync = async () => {
     const mine = ++ticket
     if (state.running) return
-    await settledMotion()
+    // Opening waits for the slide to settle (a nudge mid-slide would lift the popover out of it); closing clears the bar as the scrim begins to fade.
+    if (!closing()) await settledMotion()
     if (mine !== ticket || state.busy()) return
     const alpha = Number(scrimAlpha().toFixed(3))
     if (alpha === applied) return
@@ -75,8 +86,15 @@ export function watchScrim() {
   }
   const onToggle = () => void sync()
   document.addEventListener("toggle", onToggle, true)
+  const leave = new MutationObserver(onToggle)
+  leave.observe(document.body, {
+    subtree: true,
+    attributes: true,
+    attributeFilter: [ENDING],
+  })
   return () => {
     document.removeEventListener("toggle", onToggle, true)
+    leave.disconnect()
     ticket++
     stop()
   }
