@@ -112,7 +112,7 @@ export function Settings({
           <SettingsSearch
             ref={search}
             aria-label="Search settings"
-            placeholder="Search"
+            placeholder="Search…"
             value={query}
             onValueChange={(value) => setQuery(value)}
           />
@@ -166,7 +166,7 @@ function AccountPage({ account }: { account: Account }) {
           data-agent-confirm={SIGN_OUT_CONFIRM}
           onClick={signOut}
         >
-          Sign Out
+          Sign out
         </Button>
       </SettingsRow>
     </SettingsCard>

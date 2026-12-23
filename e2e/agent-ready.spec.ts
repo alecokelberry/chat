@@ -152,7 +152,7 @@ for (const { colorScheme, name, viewport } of pairs) {
         await expectAgentReady(
           page,
           `settings ${tab}`,
-          tab === "Account" ? ["Sign Out"] : []
+          tab === "Account" ? ["Sign out"] : []
         )
       }
     })

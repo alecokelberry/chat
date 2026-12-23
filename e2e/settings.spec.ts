@@ -54,8 +54,8 @@ test.describe("on a computer", () => {
     // Each test worker signs in as its own Dev (dev+N@chat.test).
     await expect(account).toContainText(/dev(\+\d+)?@chat\.test/)
 
-    // Sign Out ends the session and lands on sign-in.
-    await settings(page).getByRole("button", { name: "Sign Out" }).click()
+    // Sign out ends the session and lands on sign-in.
+    await settings(page).getByRole("button", { name: "Sign out" }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
   })
 
@@ -514,10 +514,10 @@ test.describe("on a phone", () => {
     await expect(sheet).toBeVisible()
     const account = sections(page).getByRole("tab", { name: "Account" })
     await expect(account).toBeVisible()
-    await expect(sheet.getByRole("button", { name: "Sign Out" })).toBeHidden()
+    await expect(sheet.getByRole("button", { name: "Sign out" })).toBeHidden()
 
     await tapInSheet(sheet, account)
-    await expect(sheet.getByRole("button", { name: "Sign Out" })).toBeVisible()
+    await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible()
     await expect(account).toBeHidden()
 
     await sheet.getByRole("button", { name: "Back to settings" }).tap()
