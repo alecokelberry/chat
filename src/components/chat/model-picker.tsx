@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import { MODELS, type ModelKey } from "@/lib/ai/models"
+import { keepFocus } from "@/lib/utils"
 
 const icons = {
   super: SparklesIcon,
@@ -37,7 +38,7 @@ export function ModelPicker({
         if (model !== null) onValueChange(model)
       }}
     >
-      <SelectTrigger aria-label={`Model: ${current}`}>
+      <SelectTrigger aria-label={`Model: ${current}`} onMouseDown={keepFocus}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent
