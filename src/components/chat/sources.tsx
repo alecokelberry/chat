@@ -1,4 +1,4 @@
-// A reply's sources: one "N sources" button opening a Menu of each site once, as links with rel="noopener noreferrer".
+// A reply's sources: one "N sources" button opening a Menu grouped by query searched or page read, as links with rel="noopener noreferrer".
 // No site icons: loading them would tell each site what the chat read, and the CSP blocks them (src/start.ts).
 import { GlobeIcon } from "lucide-react"
 
@@ -11,11 +11,17 @@ import {
   MenuItem,
   MenuTrigger,
 } from "@/components/ui/menu"
-import type { Source } from "@/lib/chat/searches"
+import type { SourceGroup } from "@/lib/chat/searches"
 
-export function Sources({ sources }: { sources: Source[] }) {
-  if (sources.length === 0) return null
-  const label = `${sources.length} ${sources.length === 1 ? "source" : "sources"}`
+export function Sources({
+  groups,
+  count,
+}: {
+  groups: SourceGroup[]
+  count: number
+}) {
+  if (count === 0) return null
+  const label = `${count} ${count === 1 ? "source" : "sources"}`
   return (
     <Menu>
       <MenuTrigger
@@ -25,29 +31,33 @@ export function Sources({ sources }: { sources: Source[] }) {
         {label}
       </MenuTrigger>
       <MenuContent>
-        <MenuGroup>
-          <MenuGroupLabel>Sources</MenuGroupLabel>
-          {sources.map((source) => (
-            <MenuItem
-              key={source.site}
-              render={
-                <a
-                  href={source.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={`${source.title}, ${source.site}`}
-                />
-              }
-            >
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate">{source.title}</span>
-                <span className="truncate text-xs text-muted-foreground">
-                  {source.site}
+        {groups.map((group, i) => (
+          <MenuGroup key={i}>
+            <MenuGroupLabel className="wrap-anywhere">
+              {group.label}
+            </MenuGroupLabel>
+            {group.sources.map((source) => (
+              <MenuItem
+                key={source.site}
+                render={
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${source.title}, ${source.site}`}
+                  />
+                }
+              >
+                <span className="flex min-w-0 flex-col">
+                  <span className="truncate">{source.title}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {source.site}
+                  </span>
                 </span>
-              </span>
-            </MenuItem>
-          ))}
-        </MenuGroup>
+              </MenuItem>
+            ))}
+          </MenuGroup>
+        ))}
       </MenuContent>
     </Menu>
   )
