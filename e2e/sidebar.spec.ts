@@ -547,9 +547,12 @@ test("Delete hides the open chat at once, and Undo puts it back", async ({
   await deleteForGood(page, path)
 })
 
-// The poll can catch the agent mid-wipe, when it answers 500.
+// The poll can catch the agent mid-wipe, when it answers 500 or the wipe
+// cuts its answer off.
 test.describe("a chat wiped for good", () => {
-  test.use({ allowedProblems: [/status of 500/] })
+  test.use({
+    allowedProblems: [/status of 500|ERR_INCOMPLETE_CHUNKED_ENCODING/],
+  })
 
   test("once the toast closes, a deleted chat and its messages are gone", async ({
     page,
