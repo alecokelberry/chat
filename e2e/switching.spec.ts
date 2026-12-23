@@ -218,6 +218,92 @@ test("a new chat left before its row arrives still gets its row", async ({
   await expect(row(page, path)).not.toHaveText(/New chat/, { timeout: 20_000 })
 })
 
+/** Keeps every WebSocket the page opens connecting until `release` (a
+ *  routed WebSocket reads as open at once, so it can't hold one back). Only
+ *  what partysocket uses is there: listeners, send and close. */
+async function holdSockets(page: Page) {
+  await page.addInitScript(() => {
+    const Real = window.WebSocket
+    const held = new Set<() => void>()
+    class Held extends EventTarget {
+      static readonly CONNECTING = 0
+      static readonly OPEN = 1
+      static readonly CLOSING = 2
+      static readonly CLOSED = 3
+      readyState = 0
+      binaryType: BinaryType = "blob"
+      protocol = ""
+      extensions = ""
+      bufferedAmount = 0
+      private socket?: WebSocket
+      private readonly connect = () => this.open()
+      constructor(
+        readonly url: string,
+        private readonly protocols?: string | string[]
+      ) {
+        super()
+        held.add(this.connect)
+      }
+      private open() {
+        held.delete(this.connect)
+        const socket = new Real(this.url, this.protocols)
+        socket.binaryType = this.binaryType
+        this.socket = socket
+        for (const type of ["open", "message", "close", "error"])
+          socket.addEventListener(type, (event) => {
+            this.readyState = socket.readyState
+            this.dispatchEvent(
+              event instanceof MessageEvent
+                ? new MessageEvent("message", { data: event.data })
+                : event instanceof CloseEvent
+                  ? new CloseEvent("close", event)
+                  : new Event(type)
+            )
+          })
+      }
+      send(data: string) {
+        if (this.socket === undefined) throw new Error("still connecting")
+        this.socket.send(data)
+      }
+      close(code?: number, reason?: string) {
+        if (this.socket !== undefined) return this.socket.close(code, reason)
+        held.delete(this.connect)
+        this.readyState = 3
+        this.dispatchEvent(
+          new CloseEvent("close", { code: code ?? 1000, reason })
+        )
+      }
+    }
+    Object.assign(window, { WebSocket: Held })
+    window.addEventListener("release-sockets", () => {
+      Object.assign(window, { WebSocket: Real })
+      for (const connect of held) connect()
+    })
+  })
+  return () =>
+    page.evaluate(() => window.dispatchEvent(new Event("release-sockets")))
+}
+
+// A new chat shows its question (and Stop) from the moment of Send, before
+// its socket is up (#460). Leaving it then must not lose the question (#490).
+test("a new chat left before its socket opens still sends its question", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const release = await holdSockets(page)
+  await freshHome(page)
+  await send(page, unique("Leave me unsent"))
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
+  const path = new URL(page.url()).pathname
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
+  await page.getByRole("link", { name: "New chat" }).first().click()
+  await expect(greeting(page)).toBeVisible()
+  await release()
+  await expect(row(page, path)).toBeVisible()
+  await row(page, path).click()
+  await expect(replies(page)).toContainText("Done.")
+})
+
 test("switching chats asks the server for no chat list", async ({ page }) => {
   await signInAsDev(page)
   const first = await startChat(page, unique("List once one"))
