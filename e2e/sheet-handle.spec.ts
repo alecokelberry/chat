@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright"
 
-import { expect, signInAsDev, test } from "./session"
+import { expect, openDrawer, signInAsDev, test } from "./session"
 
 // The grab bar on phone sheets (`sheet-handle`, src/styles/app.css): a
 // ::before on a Menu or Select sheet, so it is in no accessibility tree. A
@@ -39,8 +39,7 @@ test.describe("on a phone", () => {
 
   test("the Menu sheet can't be text-selected either", async ({ page }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Open sidebar" }).tap()
-    const drawer = page.getByRole("dialog", { name: "Chats" })
+    const drawer = await openDrawer(page)
     await drawer.getByRole("button", { name: "Chats options" }).tap()
     const sheet = page.locator('[data-slot="menu-content"]')
     await expect(sheet).toHaveAttribute("data-presentation", "sheet")

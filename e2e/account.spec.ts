@@ -4,11 +4,12 @@ import {
   expect,
   expectNoHeldStart,
   hydrated,
+  openDrawer,
   recordStartTimes,
   settled,
-  watchUnloads,
   signInAsDev,
   test,
+  watchUnloads,
 } from "./session"
 import { bottomBar, statusBar, watchStatusBar } from "./status-bar"
 
@@ -303,8 +304,7 @@ test.describe("on a phone", () => {
     await watchStatusBar(page)
     await signInAsDev(page)
     await expect.poll(() => statusBar(page)).toBe(LIGHT)
-    await page.getByRole("button", { name: "Open sidebar" }).tap()
-    const drawer = page.getByRole("dialog", { name: "Chats" })
+    const drawer = await openDrawer(page)
     await hydrated(page)
     await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
     await expect(menu(page)).toContainText(/dev\+\d+@chat\.test/)
@@ -435,8 +435,7 @@ test.describe("on a phone", () => {
     const loads: string[] = []
     page.on("load", () => loads.push(page.url()))
 
-    await page.getByRole("button", { name: "Open sidebar" }).tap()
-    const drawer = page.getByRole("dialog", { name: "Chats" })
+    const drawer = await openDrawer(page)
     await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
     const theme = menu(page).getByRole("menuitem", { name: "Theme" })
     await expect

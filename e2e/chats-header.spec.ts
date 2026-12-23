@@ -4,6 +4,7 @@ import {
   expect,
   greeting,
   hydrated,
+  openDrawer,
   showAllChats,
   signInAsDev,
   tapInSheet,
@@ -139,8 +140,7 @@ test.describe("on a phone", () => {
     await signInAsDev(page)
     await page.goto("/?data=worst")
     await hydrated(page)
-    await page.getByRole("button", { name: "Open sidebar" }).tap()
-    const drawer = page.getByRole("dialog", { name: "Chats" })
+    const drawer = await openDrawer(page)
     const chats = drawer.getByRole("region", { name: "Chats" })
     const firstUnpinned = chats.getByRole("listitem").first().getByRole("link")
     await expect(firstUnpinned).not.toHaveText("Worst-case chat 1000")
