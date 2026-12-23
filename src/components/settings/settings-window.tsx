@@ -1,5 +1,5 @@
 // Settings: one window for Account, Appearance, Customize and Usage; a dialog with a vertical Tabs nav on a computer, a sheet on a phone.
-// Its look is ui/settings.tsx and ui/usage.tsx; settings-dialog.tsx loads it as its own chunk.
+// Its look is ui/settings-layout.tsx and ui/usage.tsx; settings-dialog.tsx loads it as its own chunk.
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
 import {
@@ -28,7 +28,7 @@ import {
   SettingsPage,
   SettingsRow,
   SettingsSearch,
-} from "@/components/ui/settings"
+} from "@/components/ui/settings-layout"
 import {
   Select,
   SelectContent,

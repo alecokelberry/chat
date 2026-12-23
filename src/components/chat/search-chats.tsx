@@ -24,7 +24,7 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router"
 
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
-import type { SettingsController } from "@/components/chat/settings-dialog"
+import type { SettingsController } from "@/components/settings/settings-dialog"
 import { useChatList } from "@/components/chat/chat-list"
 import { ThreadPreview } from "@/components/chat/thread"
 import {

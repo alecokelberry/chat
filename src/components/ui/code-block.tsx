@@ -1,4 +1,4 @@
-// CodeBlock: shadcn's code-block shell (registry ui-sdk-luma), cut to the two parts a reply uses and restyled to DESIGN.md. Streamdown's code override (chat/code-block.tsx) draws the header and highlighted body inside it; Actions floats the toolbar over the header's end.
+// CodeBlock: shadcn's code-block shell (registry ui-sdk-luma), cut to the two parts a reply uses and restyled to DESIGN.md. Streamdown's code override (chat/reply-code.tsx) draws the header and highlighted body inside it; Actions floats the toolbar over the header's end.
 import type * as React from "react"
 
 import { cn } from "@/lib/utils"

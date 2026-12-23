@@ -24,7 +24,7 @@ import {
   DocumentReader,
   FileActions,
   LibraryViewer,
-} from "@/components/chat/library-viewer"
+} from "@/components/library/library-viewer"
 import { Button } from "@/components/ui/button"
 import { AttachmentName } from "@/components/ui/attachment"
 import {
