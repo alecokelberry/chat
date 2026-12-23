@@ -1,6 +1,6 @@
 // Delete with Undo, shared by the chat list and the Budget: useUndoDelete hides a row, toasts with Undo, and deletes on the server only when the toast closes without Undo.
 // The hidden ids are plain state, not useOptimistic: the toast outlives any transition, and a transition held open that long would hold every other update with it.
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
 
 import { toast } from "@/components/ui/toast"
@@ -17,38 +17,47 @@ export function useUndoDelete({
 }) {
   const router = useRouter()
   const [hidden, setHidden] = useState<ReadonlySet<string>>(new Set())
-  const hide = (id: string, on: boolean) =>
-    setHidden((all) => {
-      const next = new Set(all)
-      if (on) next.add(id)
-      else next.delete(id)
-      return next
-    })
-  const remove = (id: string) => {
-    hide(id, true)
-    let undone = false
-    toast(message, {
-      action: {
-        label: "Undo",
-        onAction: () => {
-          undone = true
-          hide(id, false)
+  const hide = useCallback(
+    (id: string, on: boolean) =>
+      setHidden((all) => {
+        const next = new Set(all)
+        if (on) next.add(id)
+        else next.delete(id)
+        return next
+      }),
+    []
+  )
+  const remove = useCallback(
+    (id: string) => {
+      hide(id, true)
+      let undone = false
+      toast(message, {
+        action: {
+          label: "Undo",
+          onAction: () => {
+            undone = true
+            hide(id, false)
+          },
         },
-      },
-      onDismiss: () => {
-        if (undone) return
-        void (async () => {
-          try {
-            await run(id)
-          } catch {
-            toast.error(failed)
-          }
-          // The row stays hidden until the list has loaded without it (or, after a failure, with it).
-          await router.invalidate()
-          hide(id, false)
-        })()
-      },
-    })
-  }
+        onDismiss: () => {
+          if (undone) return
+          void (async () => {
+            try {
+              await run(id)
+            } catch {
+              toast.error(failed)
+            }
+            // The row stays hidden until the list has loaded without it (or, after a failure, with it).
+            try {
+              await router.invalidate()
+            } finally {
+              hide(id, false)
+            }
+          })()
+        },
+      })
+    },
+    [hide, message, failed, run, router]
+  )
   return { hidden, remove }
 }

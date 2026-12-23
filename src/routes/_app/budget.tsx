@@ -70,6 +70,8 @@ export const Route = createFileRoute("/_app/budget")({
   component: Budget,
 })
 
+const deleteById = (id: string) => deleteBudgetTransaction({ data: { id } })
+
 function Budget() {
   const { month, transactions: loaded, used } = Route.useLoaderData()
   // What this tab changed, kept beside what the loader returned: a load that lands before a save does
@@ -78,7 +80,7 @@ function Budget() {
   const { hidden, remove } = useUndoDelete({
     message: "Transaction deleted",
     failed: "Couldn't delete the transaction",
-    run: (id) => deleteBudgetTransaction({ data: { id } }),
+    run: deleteById,
   })
   const { data } = useSearch({ from: "/_app" })
   const { category = null } = Route.useSearch()

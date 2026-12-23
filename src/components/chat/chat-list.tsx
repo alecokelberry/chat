@@ -63,6 +63,8 @@ function focusNewPage() {
     document.getElementById("main")?.focus()
 }
 
+const deleteById = (id: string) => deleteChat({ data: { id } })
+
 export function ChatListProvider({
   chats: loaded,
   children,
@@ -73,7 +75,7 @@ export function ChatListProvider({
   const { hidden, remove } = useUndoDelete({
     message: "Chat deleted",
     failed: "Couldn't delete the chat",
-    run: (id) => deleteChat({ data: { id } }),
+    run: deleteById,
   })
   const listed = useMemo(
     () =>
