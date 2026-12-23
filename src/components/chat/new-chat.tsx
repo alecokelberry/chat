@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { PrivateChatIcon } from "@/components/ui/chat-icons"
+import { Page } from "@/components/page"
 import { Toggle } from "@/components/ui/toggle"
 import {
   Tooltip,
@@ -47,11 +48,7 @@ export function NewChat({
   const [started, setStarted] = useState(false)
   const composer = useRef<ComposerHandle>(null)
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area outline-hidden"
-    >
+    <Page className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area">
       <PrivateToggle
         pressed={isPrivate}
         onFlip={() => {
@@ -102,7 +99,7 @@ export function NewChat({
           </p>
         )}
       </div>
-    </main>
+    </Page>
   )
 }
 
