@@ -367,6 +367,10 @@
   padding-right: max(--spacing(4), env(safe-area-inset-right));
   padding-bottom: max(--spacing(4), env(safe-area-inset-bottom));
   padding-left: max(--spacing(4), env(safe-area-inset-left));
+  /* In the shell fitted above the keyboard, the keyboard is the bottom edge. */
+  :root[data-keyboard-fit] .keyboard-fit & {
+    padding-bottom: 0;
+  }
 }
 
 /* iOS pans the page instead of shrinking it for its keyboard; follow ui-sdk's visual viewport so the header stays put. */
