@@ -339,13 +339,17 @@ export async function closeDeleteToast(page: Page) {
   expect((await deleted).ok()).toBe(true)
 }
 
-/** What the chat's agent holds: how many messages, or -1 while it is being wiped (it answers 500). */
+/** What the chat's agent holds: how many messages, or -1 while it is being wiped (it answers 500, or the wipe cuts its answer off). */
 export const savedMessages = (page: Page, id: string) =>
   page.evaluate(async (id) => {
-    const response = await fetch(`/api/chats/${id}/get-messages`)
-    if (!response.ok) return -1
-    const messages: unknown[] = await response.json()
-    return messages.length
+    try {
+      const response = await fetch(`/api/chats/${id}/get-messages`)
+      if (!response.ok) return -1
+      const messages: unknown[] = await response.json()
+      return messages.length
+    } catch {
+      return -1
+    }
   }, id)
 
 /** Starts deleting the chat at `path` from its row: hover, its …, Delete. The toast it leaves is the caller's. */
