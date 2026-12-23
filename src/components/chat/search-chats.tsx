@@ -173,9 +173,14 @@ export function SearchPanel({
 }) {
   // iOS draws the caret where the field was while the sheet slides and the keyboard rises: show it once both settle.
   const [settled, setSettled] = useState(false)
+  // Each open starts fresh, even one that catches the dialog as it closes.
+  const [opens, setOpens] = useState(0)
   return (
     <Dialog
       controller={controller}
+      onOpenChange={(open) => {
+        if (open) setOpens((count) => count + 1)
+      }}
       onOpenChangeComplete={(open) => {
         if (!open) return setSettled(false)
         void viewportSettled().then(() => setSettled(controller.isOpen()))
@@ -184,6 +189,7 @@ export function SearchPanel({
       <DialogContent ref={content} wide>
         <DialogTitle className="sr-only">Search</DialogTitle>
         <SearchChats
+          key={opens}
           close={() => controller.close()}
           onPick={onPick}
           tools={tools}
