@@ -35,6 +35,21 @@ function Dialog(props: React.ComponentProps<typeof DialogPrimitive>) {
   return <DialogPrimitive presentation="auto" {...props} />
 }
 
+function DialogOverlay({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogBackdropPrimitive>) {
+  return (
+    <DialogBackdropPrimitive
+      className={cn(
+        "fixed inset-0 bg-overlay transition-opacity duration-pane ease-standard data-ending-style:opacity-0 data-starting-style:opacity-0 data-[presentation=sheet]:hidden",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
 function DialogContent({
   className,
   children,
@@ -49,7 +64,7 @@ function DialogContent({
 }) {
   return (
     <>
-      <DialogBackdropPrimitive className="fixed inset-0 bg-overlay transition-opacity duration-pane ease-standard data-ending-style:opacity-0 data-starting-style:opacity-0 data-[presentation=sheet]:hidden" />
+      <DialogOverlay />
       <DialogContentPrimitive
         className={cn(
           full
