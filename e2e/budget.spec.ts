@@ -158,6 +158,69 @@ test.describe("on a computer", () => {
     await expect(rowOf(page, note)).toContainText("$9.00")
   })
 
+  test("the month shows In, Out and Left over, and a category filters the list", async ({
+    page,
+  }) => {
+    // Its own account, so a rerun or burn-in repeat starts from an empty month.
+    const { repeatEachIndex, retry } = test.info()
+    await signInAsDev(page, String(400 + repeatEachIndex * 2 + retry))
+    await page.goto("/budget?month=2018-06")
+    await expect(main(page).getByRole("term")).toHaveText([
+      "In",
+      "Out",
+      "Left over",
+    ])
+    await expect(main(page).getByRole("definition")).toHaveText([
+      "$0.00",
+      "$0.00",
+      "$0.00",
+    ])
+    for (const [kind, amount, category, day] of [
+      ["In", "1000", "Paycheck", "2018-06-01"],
+      ["Out", "300", "Groceries", "2018-06-02"],
+      ["Out", "100", "Dining", "2018-06-03"],
+    ] as const) {
+      const dialog = await fill(page, { kind, amount, category, day })
+      await dialog.getByRole("button", { name: "Add", exact: true }).click()
+      await expect(form(page)).toBeHidden()
+    }
+    await expect(main(page).getByRole("definition")).toHaveText([
+      "$1,000.00",
+      "$400.00",
+      "$600.00",
+    ])
+
+    const where = main(page).getByRole("region", { name: "Where it went" })
+    await expect(where.getByRole("link")).toHaveText([
+      /Groceries.*75%/,
+      /Dining.*25%/,
+    ])
+    await where.getByRole("link", { name: /Dining/ }).click()
+    await expect(page).toHaveURL(/category=Dining/)
+    await expect(main(page).getByText("Only Dining")).toBeVisible()
+    await expect(
+      main(page).getByRole("region", { name: /Jun 3/ })
+    ).toBeVisible()
+    await expect(main(page).getByRole("region", { name: /Jun 2/ })).toHaveCount(
+      0
+    )
+    await main(page).getByRole("link", { name: "Show all" }).click()
+    await expect(page).not.toHaveURL(/category=/)
+    await expect(
+      main(page).getByRole("region", { name: /Jun 2/ })
+    ).toBeVisible()
+  })
+
+  test("the arrows step between months", async ({ page }) => {
+    await signInAsDev(page)
+    await page.goto("/budget?month=2017-01")
+    await main(page).getByRole("link", { name: "Previous month" }).click()
+    await expect(page).toHaveURL(/month=2016-12/)
+    await expect(main(page).getByText("December 2016")).toBeVisible()
+    await main(page).getByRole("link", { name: "Next month" }).click()
+    await expect(main(page).getByText("January 2017")).toBeVisible()
+  })
+
   test("the collapsed rail keeps Budget, named by a tooltip", async ({
     page,
   }) => {
