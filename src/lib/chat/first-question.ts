@@ -1,7 +1,7 @@
 // A new chat's first question, handed over whole in memory (words, model and files) from the new-chat page to the
 // chat screen, which sends it once its socket is up. Memory, not history state, since photos pass its size limits;
 // a reload in between loses it. It is shown from the moment of Send until the chat holds its own copy.
-import { generateId, type ChatStatus, type UIMessage } from "ai"
+import type { ChatStatus, UIMessage } from "ai"
 
 import type { ModelKey } from "@/lib/ai/models"
 import { questionParts, type AttachmentPart } from "@/lib/chat/attachments"
@@ -18,7 +18,7 @@ export function handOff(
 ) {
   handed.set(chatId, {
     message: {
-      id: generateId(),
+      id: crypto.randomUUID(),
       role: "user",
       parts: questionParts(text, files),
     },
