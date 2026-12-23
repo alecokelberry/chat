@@ -36,6 +36,7 @@ import {
   textFieldAdapter,
   type TextEditorAdapter,
 } from "@/components/ui/trigger-menu"
+import { keepFocus } from "@/lib/utils"
 import { DEFAULT_MODEL, MODELS, modelOf, type ModelKey } from "@/lib/ai/models"
 import type { AttachmentPart } from "@/lib/chat/attachments"
 
@@ -248,6 +249,8 @@ function OfflineLine({ offline }: { offline: boolean }) {
   )
 }
 
+// A tap on Send or Stop leaves focus in the field, so iOS keeps its keyboard up: dropping it resizes the page between the
+// finger going down and the click, which then lands where the button was (#477).
 function SendOrStop({
   busy,
   ready,
@@ -262,7 +265,14 @@ function SendOrStop({
   return busy ? (
     <Tooltip type="label">
       <TooltipTrigger
-        render={<Button variant="stop" size="circle" onClick={onStop} />}
+        render={
+          <Button
+            variant="stop"
+            size="circle"
+            onMouseDown={keepFocus}
+            onClick={onStop}
+          />
+        }
       >
         <SquareIcon fill="currentColor" />
       </TooltipTrigger>
@@ -279,6 +289,7 @@ function SendOrStop({
             disabled={!ready || !online}
             // Stays focusable so its tooltip reaches keyboards (ui-sdk Tooltip docs, Disabled buttons).
             focusableWhenDisabled
+            onMouseDown={keepFocus}
             data-agent-confirm="Sends this message to the model"
           />
         }
