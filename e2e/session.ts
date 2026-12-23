@@ -333,6 +333,9 @@ export async function send(page: Page, text: string) {
       )
       .toBe(true)
   await message.fill(text)
+  await expect(
+    page.getByRole("button", { name: "Send", exact: true })
+  ).toBeEnabled()
   const touch = await page.evaluate(
     () => matchMedia("(pointer: coarse)").matches
   )

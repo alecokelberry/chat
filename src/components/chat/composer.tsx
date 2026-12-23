@@ -66,6 +66,7 @@ export function Composer({
   isPrivate,
   focusOnMount = false,
   busy = false,
+  connecting = false,
   model,
   onModelChange,
   onSend,
@@ -77,6 +78,8 @@ export function Composer({
   isPrivate?: boolean
   focusOnMount?: boolean
   busy?: boolean
+  /** Its chat's socket isn't up yet: Send waits, as it does offline. */
+  connecting?: boolean
   model: ModelKey
   onModelChange: (model: ModelKey) => void
   onSend: (text: string, files: AttachmentPart[]) => void
@@ -119,7 +122,7 @@ export function Composer({
   const ready = !empty && !attachments.waiting && !blind
 
   function send() {
-    if (!ready || busy || !online) return
+    if (!ready || busy || !online || connecting) return
     onSend(message, attachments.parts)
     setText("")
     attachments.clear()
@@ -167,7 +170,7 @@ export function Composer({
               <SendOrStop
                 busy={busy}
                 ready={ready}
-                online={online}
+                online={online && !connecting}
                 onStop={onStop}
               />
             </div>
