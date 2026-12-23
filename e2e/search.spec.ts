@@ -409,7 +409,7 @@ test.describe("on a touch phone", () => {
     isMobile: true,
   })
 
-  test("the sheet is the visible height, less 1rem at the top", async ({
+  test("Search is a whole screen: the visible height, no page dim behind it", async ({
     page,
   }) => {
     await signInAsDev(page)
@@ -418,9 +418,18 @@ test.describe("on a touch phone", () => {
     await tapInSheet(sheet, field(page))
     const viewport = page.viewportSize()
     if (viewport === null) throw new Error("No viewport")
-    const sheetHeight = () =>
-      sheet.evaluate((el) => el.getBoundingClientRect().height)
-    expect(await sheetHeight()).toBeCloseTo(viewport.height - 16, 0)
+    const box = () => sheet.evaluate((el) => el.getBoundingClientRect())
+    expect(await box()).toMatchObject({
+      top: 0,
+      height: viewport.height,
+      width: viewport.width,
+    })
+    // Nothing shows behind it, so nothing dims: the sheet's backdrop is clear.
+    expect(
+      await sheet.evaluate(
+        (el) => getComputedStyle(el, "::backdrop").backgroundColor
+      )
+    ).toMatch(/rgba\(0, 0, 0, 0\)|transparent/)
     // It follows ui-sdk's --available-height (which shrinks as the
     // keyboard rises), not the viewport.
     // (An !important rule, since ui-sdk rewrites its own inline value.)
@@ -428,7 +437,23 @@ test.describe("on a touch phone", () => {
       content:
         '[data-slot="dialog-content"] { --available-height: 600px !important }',
     })
-    await expect.poll(sheetHeight).toBeCloseTo(600 - 16, 0)
+    await expect.poll(async () => (await box()).height).toBeCloseTo(600, 0)
+  })
+
+  test("a clear button shows only with text, empties the field and keeps focus", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.getByRole("button", { name: "Search" }).tap()
+    const sheet = page.locator('[data-slot="dialog-content"]')
+    await tapInSheet(sheet, field(page))
+    const clear = sheet.getByRole("button", { name: "Clear text" })
+    await expect(clear).toHaveCount(0)
+    await field(page).fill("seeded")
+    await clear.tap()
+    await expect(field(page)).toHaveValue("")
+    await expect(field(page)).toBeFocused()
+    await expect(clear).toHaveCount(0)
   })
 
   test("the sheet's X closes it and hands focus back", async ({ page }) => {

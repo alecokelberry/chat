@@ -1,5 +1,6 @@
 // Dialog: ui-sdk's dialog as a raised panel, a sheet from the bottom on a touch phone. It appears at once (keyboard actions never animate, DESIGN.md › Motion); only the scrim fades.
 // The sheet's fill is carried below its edge (sheet-bleed) and moves only by ui-sdk's own translate.
+// `screen` makes the phone's sheet a whole screen instead (no handle, corners or dim, since no page shows behind it; Search): data-screen tells the status bar not to dim.
 import type * as React from "react"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 import {
@@ -54,17 +55,26 @@ function DialogOverlay({
   )
 }
 
+const sheetSize = (fit: boolean, screen: boolean) =>
+  fit
+    ? "data-[presentation=sheet]:sheet-fit"
+    : screen
+      ? "data-[presentation=sheet]:sheet-screen"
+      : "data-[presentation=sheet]:sheet-tall"
+
 function DialogContent({
   className,
   children,
   wide = false,
   fit = false,
   full = false,
+  screen = false,
   ...props
 }: React.ComponentProps<typeof DialogContentPrimitive> & {
   wide?: boolean
   fit?: boolean
   full?: boolean
+  screen?: boolean
 }) {
   return (
     <>
@@ -76,14 +86,15 @@ function DialogContent({
             : "flex flex-col overflow-hidden border border-border-strong bg-popover text-popover-foreground outline-hidden",
           !full &&
             "data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-x-4 data-[presentation=dialog]:top-dialog-top data-[presentation=dialog]:mx-auto data-[presentation=dialog]:max-h-dialog-height data-[presentation=dialog]:max-w-dialog data-[presentation=dialog]:rounded-overlay data-[presentation=dialog]:shadow-dialog",
-          fit
-            ? "data-[presentation=sheet]:sheet-fit"
-            : "data-[presentation=sheet]:sheet-tall",
+          sheetSize(fit, screen),
           wide &&
             "md:data-[presentation=dialog]:h-dialog-height md:data-[presentation=dialog]:max-w-dialog-wide",
-          "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-overlay data-[presentation=sheet]:border-b-0 data-[presentation=sheet]:pt-2 data-[presentation=sheet]:sheet-bleed",
+          screen
+            ? null
+            : "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-overlay data-[presentation=sheet]:border-b-0 data-[presentation=sheet]:pt-2 data-[presentation=sheet]:sheet-bleed",
           className
         )}
+        data-screen={screen ? "" : undefined}
         {...props}
       >
         {children}
@@ -92,16 +103,19 @@ function DialogContent({
   )
 }
 
-/** A round X that closes the dialog. */
+/** A round X that closes the dialog; `glass` is the blurred 40px button of a full-screen sheet. */
 function DialogClose({
   className,
+  glass = false,
   ...props
-}: React.ComponentProps<typeof DialogClosePrimitive>) {
+}: React.ComponentProps<typeof DialogClosePrimitive> & { glass?: boolean }) {
   return (
     <DialogClosePrimitive
       aria-label="Close"
       className={cn(
-        buttonVariants({ size: "circle" }),
+        glass
+          ? buttonVariants({ variant: "glass", size: "glass" })
+          : buttonVariants({ size: "circle" }),
         "rounded-full",
         className
       )}

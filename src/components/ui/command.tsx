@@ -2,6 +2,7 @@
 // Server results join through fuzzyThen and useAsyncOptions; CommandRow, CommandFieldEdit and CommandPreview add row menus, a stand-in field and a preview.
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import type * as React from "react"
+import { SearchIcon } from "lucide-react"
 import { useAsyncOptions } from "@ui-sdk/react/async-options"
 import {
   Command,
@@ -32,6 +33,7 @@ function CommandInput({
   hidden = false,
   caretHidden = false,
   hint,
+  clear,
   action,
   ...props
 }: React.ComponentProps<typeof CommandInputPrimitive> & {
@@ -39,22 +41,31 @@ function CommandInput({
   /** Hides the caret while a sheet slides in: iOS draws it where the field was. */
   caretHidden?: boolean
   hint?: ReactNode
+  /** A button inside a phone's field that empties it; the caller shows it only with text. */
+  clear?: ReactNode
   /** A button after the field, such as a sheet's close. */
   action?: ReactNode
 }) {
   return (
     <div
       hidden={hidden}
-      className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4"
+      className="flex h-14 shrink-0 items-center gap-3 border-b border-border px-4 in-data-[presentation=sheet]:h-auto in-data-[presentation=sheet]:border-b-0 in-data-[presentation=sheet]:py-2"
     >
-      <CommandInputPrimitive
-        className={cn(
-          "min-w-0 flex-1 bg-transparent field-text font-medium text-foreground outline-hidden placeholder:font-normal placeholder:text-muted-foreground",
-          caretHidden && "caret-transparent",
-          className
-        )}
-        {...props}
-      />
+      <div className="flex min-w-0 flex-1 items-center gap-2 in-data-[presentation=sheet]:h-11 in-data-[presentation=sheet]:rounded-full in-data-[presentation=sheet]:border in-data-[presentation=sheet]:border-border-strong in-data-[presentation=sheet]:bg-popover/60 in-data-[presentation=sheet]:ps-3.5 in-data-[presentation=sheet]:pe-1 in-data-[presentation=sheet]:shadow-tooltip in-data-[presentation=sheet]:backdrop-blur-lg in-data-[presentation=sheet]:backdrop-saturate-150 in-data-[presentation=sheet]:focus-within:bg-popover in-data-[presentation=sheet]:reduced-transparency:bg-popover in-data-[presentation=sheet]:reduced-transparency:backdrop-filter-none">
+        <SearchIcon
+          aria-hidden
+          className="hidden size-icon shrink-0 text-muted-foreground in-data-[presentation=sheet]:block"
+        />
+        <CommandInputPrimitive
+          className={cn(
+            "min-w-0 flex-1 bg-transparent field-text font-medium text-foreground outline-hidden placeholder:font-normal placeholder:text-muted-foreground",
+            caretHidden && "caret-transparent",
+            className
+          )}
+          {...props}
+        />
+        {clear}
+      </div>
       {hint !== undefined && (
         <span
           aria-hidden
