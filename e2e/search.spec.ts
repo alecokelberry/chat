@@ -134,6 +134,16 @@ test("⌘K again or Escape closes it, even with text typed", async ({ page }) =>
   await expect(dialog(page)).toHaveCount(0)
 })
 
+test("Search opens empty even while it's still closing", async ({ page }) => {
+  await signInAsDev(page)
+  await page.keyboard.press("ControlOrMeta+k")
+  await field(page).fill("seeded")
+  // No wait for the close: the dialog is still on its way out (#497).
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(field(page)).toHaveValue("")
+})
+
 test("the search icon opens it, and a click on a chat goes there", async ({
   page,
 }) => {
