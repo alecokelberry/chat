@@ -7,7 +7,6 @@ import {
   TriggerMenuItem as TriggerMenuItemPrimitive,
 } from "@ui-sdk/react/trigger-menu"
 
-import { menuItemClass } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 function TriggerMenuContent({
@@ -37,7 +36,10 @@ function TriggerMenuItem<T>({
 }: React.ComponentProps<typeof TriggerMenuItemPrimitive<T>>) {
   return (
     <TriggerMenuItemPrimitive<T>
-      className={cn(menuItemClass, className)}
+      className={cn(
+        "relative flex min-h-8 items-center gap-1.5 rounded-item px-2 py-0.75 text-sm outline-hidden select-none active:bg-accent active:text-accent-foreground data-disabled:opacity-50 highlighted:bg-accent highlighted:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+        className
+      )}
       {...props}
     />
   )
