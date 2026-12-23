@@ -1,5 +1,5 @@
 // On iOS the status bar is painted from the page's top edge, not from our scrims, so it stayed light while a sheet or the drawer dimmed everything below it.
-// watchScrim (src/lib/status-bar.ts) colors it with the scrim once the sheet or drawer has settled, and back when it's gone. e2e/status-bar.ts models how iOS reads the bar.
+// watchScrim (src/lib/scrim-status-bar.ts) colors it with the scrim once the sheet or drawer has settled, and back when it's gone. e2e/status-bar.ts models how iOS reads the bar.
 import { expect, openDrawer, signInAsDev, test } from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 

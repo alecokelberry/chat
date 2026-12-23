@@ -1,5 +1,5 @@
 // Saved choices: ui-sdk's Preferences in localStorage. The color scheme and code wrap go on <html> as data attributes, set by an inline script before first paint.
-// The status bar follows the theme through a cookie (src/lib/theme.ts), StatusBarColor and nudgeStatusBar (src/lib/status-bar.ts), and dims with the scrims (watchScrim).
+// The status bar follows the theme through a cookie (src/lib/theme.ts), StatusBarColor and nudgeStatusBar (src/lib/status-bar.ts), and dims with the scrims (src/lib/scrim-status-bar.ts).
 import * as React from "react"
 import { useRouter } from "@tanstack/react-router"
 
@@ -15,7 +15,7 @@ import {
 import { Preferences, usePreference } from "@ui-sdk/react/preferences"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 
-import { nudgeStatusBar, watchScrim } from "@/lib/status-bar"
+import { nudgeStatusBar } from "@/lib/status-bar"
 import { nextTheme, saveTheme, THEME_COLOR, themeCookie } from "@/lib/theme"
 
 const STORAGE_KEY = "theme"
@@ -94,7 +94,19 @@ function StatusBarColor() {
     shown.current = resolved
     return nudgeStatusBar()
   }, [resolved])
-  React.useEffect(() => watchScrim(), [])
+  React.useEffect(() => {
+    // navigator.standalone is iOS's alone.
+    if (!("standalone" in navigator)) return
+    let stop = () => {}
+    let gone = false
+    void import("@/lib/scrim-status-bar").then(({ watchScrim }) => {
+      if (!gone) stop = watchScrim()
+    })
+    return () => {
+      gone = true
+      stop()
+    }
+  }, [])
   return null
 }
 
