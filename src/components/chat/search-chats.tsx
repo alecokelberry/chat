@@ -56,6 +56,7 @@ import {
 } from "@/components/ui/command"
 import {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogTitle,
   type DialogController,
@@ -478,6 +479,7 @@ function SearchChats({
         caretHidden={!settled}
         hidden={renamed !== undefined}
         aria-label="Search chats and actions"
+        action={<DialogClose />}
         placeholder="Search or type an action"
         hint={
           <>

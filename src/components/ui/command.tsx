@@ -39,12 +39,15 @@ function CommandInput({
   hidden = false,
   caretHidden = false,
   hint,
+  action,
   ...props
 }: React.ComponentProps<typeof CommandInputPrimitive> & {
   hidden?: boolean
   /** Hides the caret while a sheet slides in: iOS draws it where the field was. */
   caretHidden?: boolean
   hint?: ReactNode
+  /** A button after the field, such as a sheet's close. */
+  action?: ReactNode
 }) {
   return (
     <div
@@ -67,6 +70,7 @@ function CommandInput({
           {hint}
         </span>
       )}
+      {action}
     </div>
   )
 }

@@ -431,6 +431,17 @@ test.describe("on a touch phone", () => {
     await expect.poll(sheetHeight).toBeCloseTo(600 - 16, 0)
   })
 
+  test("the sheet's X closes it and hands focus back", async ({ page }) => {
+    await signInAsDev(page)
+    const opener = page.getByRole("button", { name: "Search" }).first()
+    await opener.tap()
+    const sheet = page.locator('[data-slot="dialog-content"]')
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole("button", { name: "Close" }).tap()
+    await expect(sheet).toBeHidden()
+    await expect(opener).toBeFocused()
+  })
+
   test("the header's icon opens a sheet, and so does the drawer's, over it", async ({
     page,
   }) => {
