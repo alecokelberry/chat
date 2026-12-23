@@ -13,7 +13,7 @@ import {
   text,
 } from "drizzle-orm/sqlite-core"
 
-import { KINDS, type Transaction } from "@/lib/budget/items"
+import { KINDS, type Kind, type Transaction } from "@/lib/budget/items"
 import { monthRange } from "@/lib/budget/month"
 
 // Better Auth's user table (migrations/0001_auth.sql); not exported, so drizzle-kit leaves it alone.
@@ -69,6 +69,20 @@ export async function listMonth<Result>(
       )
     )
     .orderBy(desc(transaction.day), desc(transaction.createdAt))
+}
+
+/** Every category `userId` has used, per kind, each once (the picker adds them after the starters). */
+export async function usedCategories<Result>(
+  db: BaseSQLiteDatabase<"async", Result>,
+  userId: string
+): Promise<Record<Kind, string[]>> {
+  const rows = await db
+    .selectDistinct({ kind: transaction.kind, category: transaction.category })
+    .from(transaction)
+    .where(eq(transaction.userId, userId))
+  const used: Record<Kind, string[]> = { in: [], out: [] }
+  for (const { kind, category } of rows) used[kind].push(category)
+  return used
 }
 
 /** Saves `row` for `userId`. A row whose id exists already (a retry of the same save) is left as it is. */

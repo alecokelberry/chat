@@ -25,11 +25,14 @@ test("a question that says search shows the step, then its sources, kept on relo
   await expect(searching).toBeVisible()
   await expect(searching).toHaveAttribute("aria-expanded", "false")
   await page.reload()
-  const searched = page.getByRole("button", { name: "Searched · 5 sites" })
-  await expect(searched).toBeVisible()
-  await expect(replies(page)).toHaveText(SEARCHED_REPLY)
-
   const sources = page.getByRole("button", { name: "5 sources" })
+  await expect(sources).toBeVisible()
+  await expect(replies(page)).toHaveText(SEARCHED_REPLY)
+  // A finished reply shows its sources once: the button, not a "Searched" step.
+  await expect(page.getByRole("button", { name: /^Searched · / })).toHaveCount(
+    0
+  )
+
   await sources.click()
   const menu = page.getByRole("menu")
   await expect(menu.getByRole("menuitem")).toHaveCount(SEARCH_RESULTS.length)
@@ -42,12 +45,7 @@ test("a question that says search shows the step, then its sources, kept on relo
   await page.keyboard.press("Escape")
 
   await page.reload()
-  await expect(searched).toHaveAttribute("aria-expanded", "false")
   await expect(sources).toBeVisible()
-  await searched.click()
-  await expect(searched).toHaveAttribute("aria-expanded", "true")
-  const thread = page.getByRole("log", { name: "Messages" })
-  await expect(thread.getByText("Example Domain · example.com")).toBeVisible()
 })
 
 test("a simple question doesn't search", async ({ page }) => {
@@ -88,9 +86,6 @@ test("Stop during a search stops it", async ({ page }) => {
   ).toBeVisible()
   // A second search, started after Stop, finishing leaves one reply and one set of sources, the second question's.
   await send(page, unique("Then search for the weather"))
-  await expect(
-    page.getByRole("button", { name: "Searched · 5 sites" })
-  ).toBeVisible()
   await expect(replies(page)).toHaveText([SEARCHED_REPLY])
   await expect(page.getByRole("button", { name: /sources?$/ })).toHaveCount(1)
 })
@@ -98,11 +93,10 @@ test("Stop during a search stops it", async ({ page }) => {
 test("a reply searches at most three times", async ({ page }) => {
   await signInAsDev(page)
   await send(page, unique("Please search for the news (search 5)"))
-  const searched = page.getByRole("button", { name: "Searched · 5 sites" })
   await expect(replies(page)).toHaveText(SEARCHED_REPLY, { timeout: 15_000 })
-  await searched.click()
-  const thread = page.getByRole("log", { name: "Messages" })
-  await expect(thread.getByText("Example Domain · example.com")).toHaveCount(3)
+  await page.getByRole("button", { name: /sources?$/ }).click()
+  // One group per search, three at most.
+  await expect(page.getByRole("menu").getByRole("group")).toHaveCount(3)
 })
 
 test("a reply searches at most three times, even all at once", async ({
@@ -111,9 +105,9 @@ test("a reply searches at most three times, even all at once", async ({
   await signInAsDev(page)
   await send(page, unique("Please search for the news (search 5) (at once)"))
   await expect(replies(page)).toContainText("Done.")
-  await page.getByRole("button", { name: "Searched · 5 sites" }).click()
+  await page.getByRole("button", { name: /sources?$/ }).click()
   const thread = page.getByRole("log", { name: "Messages" })
-  await expect(thread.getByText("Example Domain · example.com")).toHaveCount(3)
+  await expect(page.getByRole("menu").getByRole("group")).toHaveCount(3)
   // The refusals past the cap are the model's business, not shown.
   await expect(thread.getByText(/searches this reply can make/)).toHaveCount(0)
 })
