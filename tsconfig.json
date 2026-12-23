@@ -8,7 +8,7 @@
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
     "types": ["./worker-configuration.d.ts", "vite/client"],
-    "paths": { "@/*": ["./src/*"] },
+    "paths": { "@/*": ["./src/*"], "cn": ["./src/lib/utils.ts"] },
     "allowJs": true,
     "allowImportingTsExtensions": true,
     "verbatimModuleSyntax": true,
