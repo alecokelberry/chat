@@ -3,7 +3,7 @@
 import { env } from "cloudflare:workers"
 import { getAgentByName } from "agents"
 
-import { getAuth } from "@/lib/auth/server"
+import { readSession } from "@/lib/auth/server"
 import { AGENT_CHAT_ID, agentName } from "@/lib/chat/id"
 
 const CHAT_PATH = /^\/api\/chats\/([^/]+)(?:\/|$)/
@@ -20,7 +20,7 @@ export async function routeChatRequest(
   if (origin !== null && origin !== url.origin) {
     return new Response(null, { status: 403 })
   }
-  const session = await getAuth().api.getSession({ headers: request.headers })
+  const session = await readSession(request.headers)
   if (session === null) return new Response(null, { status: 401 })
   const agent = await getAgentByName(
     env.ChatAgent,

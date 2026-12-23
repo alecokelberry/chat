@@ -1,5 +1,3 @@
-import { drizzle } from "drizzle-orm/sqlite-proxy"
-import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core"
 import { beforeEach, expect, test } from "vitest"
 
 import type { Transaction } from "@/lib/budget/items"
@@ -14,7 +12,7 @@ import { testD1 } from "@/lib/chat/test-d1"
 
 // Runs against a real SQLite (D1 is SQLite) with the app's migrations, via test-d1.ts.
 let sqlite: ReturnType<typeof testD1>["sqlite"]
-let db: BaseSQLiteDatabase<"async", unknown>
+let db: D1Database
 
 beforeEach(() => {
   const made = testD1()
@@ -24,20 +22,7 @@ beforeEach(() => {
     sqlite.exec(
       `insert into user (id, name, email, emailVerified, createdAt, updatedAt) values ('${id}', 'U', '${id}@x', 0, 0, 0)`
     )
-  db = drizzle(async (sql, params, method) => {
-    const statement = sqlite.prepare(sql)
-    // A null param (a missing note) must stay in place, which isInput alone would drop.
-    const values = params.filter(
-      (param) => param === null || made.isInput(param)
-    )
-    if (method === "run") {
-      statement.run(...values)
-      return { rows: [] }
-    }
-    return {
-      rows: statement.all(...values).map((row) => Object.values(row)),
-    }
-  })
+  db = made.d1
 })
 
 const row = (id: string, fields: Partial<Transaction> = {}): Transaction => ({

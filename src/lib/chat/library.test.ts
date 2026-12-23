@@ -1,6 +1,5 @@
 import { fc, it } from "@fast-check/vitest"
 import type { UIMessage } from "ai"
-import { drizzle } from "drizzle-orm/sqlite-proxy"
 import { beforeEach, expect, test } from "vitest"
 
 import {
@@ -20,10 +19,9 @@ import { testD1 } from "@/lib/chat/test-d1"
 // Runs against a real SQLite (D1 is SQLite) with the app's migrations, via test-d1.ts.
 let sqlite: ReturnType<typeof testD1>["sqlite"]
 let d1: D1Database
-let isInput: ReturnType<typeof testD1>["isInput"]
 
 beforeEach(() => {
-  ;({ sqlite, d1, isInput } = testD1())
+  ;({ sqlite, d1 } = testD1())
   sqlite.exec(
     "insert into user (id, name, email, emailVerified, createdAt, updatedAt) values ('u', 'U', 'u@x', 0, 0, 0)"
   )
@@ -237,20 +235,8 @@ it.prop([
   }
 )
 
-const proxy = drizzle(async (sql, params, method) => {
-  const statement = sqlite.prepare(sql)
-  const values = params.filter(isInput)
-  if (method === "run") {
-    statement.run(...values)
-    return { rows: [] }
-  }
-  return {
-    rows: statement.all(...values).map((row) => Object.values(row)),
-  }
-})
-
 const list = (query: Partial<LibraryQuery> = {}) =>
-  listAttachments(proxy, "u", {
+  listAttachments(d1, "u", {
     tab: "all",
     name: "",
     order: "newest",

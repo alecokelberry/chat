@@ -4,8 +4,8 @@
 // totalled on the server. Every query is scoped to a user, and a user's rows go with the user.
 // The table is the schema: `pnpm db:generate` writes its migrations into migrations/.
 import { and, desc, eq, gte, lte, sql } from "drizzle-orm"
+import { drizzle } from "drizzle-orm/d1"
 import {
-  type BaseSQLiteDatabase,
   check,
   index,
   integer,
@@ -44,13 +44,13 @@ export const transaction = sqliteTable(
 )
 
 /** One user's transactions dated in `month` (`YYYY-MM`), newest day first, then newest first. */
-export async function listMonth<Result>(
-  db: BaseSQLiteDatabase<"async", Result>,
+export async function listMonth(
+  d1: D1Database,
   userId: string,
   month: string
 ): Promise<Transaction[]> {
   const { from, to } = monthRange(month)
-  return db
+  return drizzle(d1)
     .select({
       id: transaction.id,
       kind: transaction.kind,
@@ -72,11 +72,11 @@ export async function listMonth<Result>(
 }
 
 /** Every category `userId` has used, per kind, each once (the picker adds them after the starters). */
-export async function usedCategories<Result>(
-  db: BaseSQLiteDatabase<"async", Result>,
+export async function usedCategories(
+  d1: D1Database,
   userId: string
 ): Promise<Record<Kind, string[]>> {
-  const rows = await db
+  const rows = await drizzle(d1)
     .selectDistinct({ kind: transaction.kind, category: transaction.category })
     .from(transaction)
     .where(eq(transaction.userId, userId))
@@ -86,24 +86,24 @@ export async function usedCategories<Result>(
 }
 
 /** Saves `row` for `userId`. A row whose id exists already (a retry of the same save) is left as it is. */
-export async function addTransaction<Result>(
-  db: BaseSQLiteDatabase<"async", Result>,
+export async function addTransaction(
+  d1: D1Database,
   userId: string,
   row: Transaction
 ): Promise<void> {
-  await db
+  await drizzle(d1)
     .insert(transaction)
     .values({ ...row, userId })
     .onConflictDoNothing()
 }
 
 /** Changes `row`'s fields (not its id or createdAt) when it is `userId`'s own. False when there is no such row to change. */
-export async function updateTransaction<Result>(
-  db: BaseSQLiteDatabase<"async", Result>,
+export async function updateTransaction(
+  d1: D1Database,
   userId: string,
   row: Transaction
 ): Promise<boolean> {
-  const changed = await db
+  const changed = await drizzle(d1)
     .update(transaction)
     .set({
       kind: row.kind,
@@ -118,12 +118,12 @@ export async function updateTransaction<Result>(
 }
 
 /** Deletes `userId`'s transaction `id`. False when there was none, so a repeat is harmless. */
-export async function deleteTransaction<Result>(
-  db: BaseSQLiteDatabase<"async", Result>,
+export async function deleteTransaction(
+  d1: D1Database,
   userId: string,
   id: string
 ): Promise<boolean> {
-  const gone = await db
+  const gone = await drizzle(d1)
     .delete(transaction)
     .where(and(eq(transaction.id, id), eq(transaction.userId, userId)))
     .returning({ id: transaction.id })

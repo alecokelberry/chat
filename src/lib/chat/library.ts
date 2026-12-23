@@ -10,8 +10,8 @@
 // up to date and indexes an older chat whole. Rows belong to their chat's
 // row in the chat list, so deleting a chat (or its user) deletes them too.
 import { and, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm"
+import { drizzle } from "drizzle-orm/d1"
 import {
-  type BaseSQLiteDatabase,
   foreignKey,
   index,
   integer,
@@ -143,19 +143,19 @@ const KINDS_OF: Record<LibraryTab, AttachmentKind[] | null> = {
   files: ["pdf", "text"],
 }
 
-/** One page of the user's attachments that `query` asks for, from `db`
- *  (D1's Drizzle in the app). A name matches anywhere (SQLite's instr,
+/** One page of the user's attachments that `query` asks for, from `d1`
+ *  (D1 binding). A name matches anywhere (SQLite's instr,
  *  so nothing typed is read as a pattern), A to Z in either case: D1's
  *  lower() folds only ASCII, so what's typed is folded the same way. */
-export async function listAttachments<Result>(
-  db: BaseSQLiteDatabase<"async", Result>,
+export async function listAttachments(
+  d1: D1Database,
   userId: string,
   { tab, name, order, cursor }: LibraryQuery
 ): Promise<LibraryItem[]> {
   const newest = order === "newest"
   const before = newest ? lt : gt
   const kinds = KINDS_OF[tab]
-  return db
+  return drizzle(d1)
     .select({
       seq: attachment.seq,
       chatId: attachment.chatId,

@@ -1,11 +1,15 @@
-// The signed-in user's id for a server function, or null when nobody is signed in.
+// The signed-in guard for server functions: add `signedIn` to one and its handler gets `context.userId`;
+// a signed-out call is refused here, before the handler runs. Only getApp and getSession answer a signed-out
+// visitor (with null), because the layout and /sign-in ask them before anyone is signed in.
+import { createMiddleware } from "@tanstack/react-start"
 import { getRequest } from "@tanstack/react-start/server"
 
-import { getAuth } from "@/lib/auth/server"
+import { readSession } from "@/lib/auth/server"
 
-export async function userId(): Promise<string | null> {
-  const session = await getAuth().api.getSession({
-    headers: getRequest().headers,
-  })
-  return session?.user.id ?? null
-}
+export const signedIn = createMiddleware({ type: "function" }).server(
+  async ({ next }) => {
+    const session = await readSession(getRequest().headers)
+    if (session === null) throw new Error("Not signed in")
+    return next({ context: { userId: session.user.id } })
+  }
+)

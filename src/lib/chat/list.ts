@@ -5,11 +5,10 @@ import { env } from "cloudflare:workers"
 import { createServerFn } from "@tanstack/react-start"
 import { getRequest } from "@tanstack/react-start/server"
 import { getAgentByName } from "agents"
-import { drizzle } from "drizzle-orm/d1"
 import { z } from "zod"
 
-import { getAuth } from "@/lib/auth/server"
-import { userId } from "@/lib/auth/user-id"
+import { readSession } from "@/lib/auth/server"
+import { signedIn } from "@/lib/auth/user-id"
 import { accountOf } from "@/lib/auth/session"
 import { agentName, CHAT_ID } from "@/lib/chat/id"
 import { listAttachments } from "@/lib/chat/library"
@@ -26,9 +25,7 @@ import { usageByModel } from "@/lib/chat/usage"
 import { splitUsage } from "@/lib/settings/usage-split"
 
 export const getApp = createServerFn({ method: "GET" }).handler(async () => {
-  const session = await getAuth().api.getSession({
-    headers: getRequest().headers,
-  })
+  const session = await readSession(getRequest().headers)
   if (session === null) return null
   return {
     user: accountOf(session.user),
@@ -36,10 +33,11 @@ export const getApp = createServerFn({ method: "GET" }).handler(async () => {
   }
 })
 
-export const getUsage = createServerFn({ method: "GET" }).handler(async () => {
-  const user = await userId()
-  return splitUsage(user === null ? [] : await usageByModel(env.DB, user))
-})
+export const getUsage = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .handler(async ({ context }) =>
+    splitUsage(await usageByModel(env.DB, context.userId))
+  )
 
 export const NAME_MAX = 255
 
@@ -51,11 +49,9 @@ const Library = z.object({
 })
 
 export const getLibrary = createServerFn({ method: "GET" })
+  .middleware([signedIn])
   .validator(Library)
-  .handler(async ({ data }) => {
-    const user = await userId()
-    return user === null ? [] : listAttachments(drizzle(env.DB), user, data)
-  })
+  .handler(({ data, context }) => listAttachments(env.DB, context.userId, data))
 
 export const TITLE_MAX = 200
 
@@ -70,20 +66,13 @@ const Pin = z.object({ id: chatId, pinned: z.boolean() })
 const Delete = z.object({ id: chatId })
 const Find = z.object({ query: z.string().max(QUERY_MAX) })
 
-async function ownChat(id: string): Promise<ChatOwner> {
-  const user = await userId()
-  if (user === null) throw new Error("Not signed in")
-  return { userId: user, id }
-}
-
 const agentOf = (owner: ChatOwner) =>
   getAgentByName(env.ChatAgent, agentName(owner))
 
 async function changeChat(
-  id: string,
+  owner: ChatOwner,
   fields: Parameters<typeof updateChat>[2]
 ) {
-  const owner = await ownChat(id)
   if (!(await updateChat(env.DB, owner, fields)))
     throw new Error("No such chat")
   try {
@@ -94,36 +83,42 @@ async function changeChat(
 }
 
 export const renameChat = createServerFn({ method: "POST" })
+  .middleware([signedIn])
   .validator(Rename)
-  .handler(({ data: { id, title } }) => changeChat(id, { title }))
+  .handler(({ data: { id, title }, context }) =>
+    changeChat({ userId: context.userId, id }, { title })
+  )
 
 export const pinChat = createServerFn({ method: "POST" })
+  .middleware([signedIn])
   .validator(Pin)
-  .handler(({ data: { id, pinned } }) => changeChat(id, { pinned }))
+  .handler(({ data: { id, pinned }, context }) =>
+    changeChat({ userId: context.userId, id }, { pinned })
+  )
 
 export const deleteChat = createServerFn({ method: "POST" })
+  .middleware([signedIn])
   .validator(Delete)
-  .handler(async ({ data: { id } }) => {
-    const owner = await ownChat(id)
+  .handler(async ({ data: { id }, context }) => {
+    const owner = { userId: context.userId, id }
     if (!(await deleteChatRow(env.DB, owner))) throw new Error("No such chat")
     await (await agentOf(owner)).deleteChat()
   })
 
 export const findInMessages = createServerFn({ method: "GET" })
+  .middleware([signedIn])
   .validator(Find)
-  .handler(async ({ data: { query } }) => {
-    const user = await userId()
-    return user === null ? [] : searchMessages(env.DB, user, query)
-  })
+  .handler(({ data: { query }, context }) =>
+    searchMessages(env.DB, context.userId, query)
+  )
 
 // Each is a call to its agent: well inside the free plan's 50 subrequests a request.
 const INDEX_BATCH = 10
 
-export const indexOlderChats = createServerFn({ method: "POST" }).handler(
-  async () => {
-    const user = await userId()
-    if (user === null) return 0
-    const chats = await unindexedChats(env.DB, user, INDEX_BATCH)
+export const indexOlderChats = createServerFn({ method: "POST" })
+  .middleware([signedIn])
+  .handler(async ({ context }) => {
+    const chats = await unindexedChats(env.DB, context.userId, INDEX_BATCH)
     const results = await Promise.allSettled(
       chats.map(async (owner) => (await agentOf(owner)).indexAll())
     )
@@ -131,5 +126,4 @@ export const indexOlderChats = createServerFn({ method: "POST" }).handler(
       if (result.status === "rejected")
         console.error("Couldn't index an older chat", result.reason)
     return results.filter((result) => result.status === "fulfilled").length
-  }
-)
+  })
