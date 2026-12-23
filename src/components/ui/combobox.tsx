@@ -4,7 +4,6 @@ import {
   Combobox as ComboboxPrimitive,
   ComboboxContent as ComboboxContentPrimitive,
   ComboboxCreate as ComboboxCreatePrimitive,
-  ComboboxEmpty as ComboboxEmptyPrimitive,
   ComboboxInput as ComboboxInputPrimitive,
   ComboboxItem as ComboboxItemPrimitive,
   ComboboxItemIndicator,
@@ -112,18 +111,6 @@ function ComboboxItem<T = string>({
   )
 }
 
-function ComboboxEmpty({
-  className,
-  ...props
-}: React.ComponentProps<typeof ComboboxEmptyPrimitive>) {
-  return (
-    <ComboboxEmptyPrimitive
-      className={cn("px-2 py-1.5 text-sm text-muted-foreground", className)}
-      {...props}
-    />
-  )
-}
-
 /** The option that offers the typed text as a new choice when no option matches it. */
 function ComboboxCreate({
   className,
@@ -144,7 +131,6 @@ export {
   Combobox,
   ComboboxContent,
   ComboboxCreate,
-  ComboboxEmpty,
   ComboboxField,
   ComboboxItem,
   ComboboxLabel,
