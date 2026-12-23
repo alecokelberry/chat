@@ -30,23 +30,21 @@ test("a pasted link is read, and listed as a source", async ({ page }) => {
     page.getByRole("button", { name: "Reading the page…" })
   ).toBeVisible()
   await page.reload()
-  const step = page.getByRole("button", { name: "Read · 1 site" })
-  await expect(step).toBeVisible()
-  await expect(replies(page)).toHaveText(READ_REPLY)
-
-  await step.click()
   const thread = page.getByRole("log", { name: "Messages" })
-  await expect(
-    thread.getByText("Read https://example.org/article", { exact: true })
-  ).toBeVisible()
-  await expect(
-    thread.getByText(`${MOCK_PAGE_TITLE} · example.org`)
-  ).toBeVisible()
+  await expect(page.getByRole("button", { name: "1 source" })).toBeVisible()
+  await expect(replies(page)).toHaveText(READ_REPLY)
+  // A finished reply shows the read once, in the sources menu.
+  await expect(page.getByRole("button", { name: /^Read · / })).toHaveCount(0)
   // The page's own text, orders and markup, is never shown or run.
   await expect(thread.getByText(/pwned|leak\.invalid/)).toHaveCount(0)
   expect(dialogs).toEqual([])
 
   await page.getByRole("button", { name: "1 source" }).click()
+  await expect(
+    page.getByRole("menu").getByText("Read https://example.org/article", {
+      exact: true,
+    })
+  ).toBeVisible()
   await expect(
     page.getByRole("menuitem", { name: `${MOCK_PAGE_TITLE}, example.org` })
   ).toHaveAttribute("href", "https://example.org/article")
@@ -76,7 +74,8 @@ test("an address made up from a page's orders is refused", async ({ page }) => {
   )
   await send(page, question)
   await expect(replies(page)).toHaveText(READ_FAILED_REPLY)
-  await page.getByRole("button", { name: "Read · 1 site" }).click()
+  // The refused read keeps its step beside the source.
+  await page.getByRole("button", { name: "Couldn't read the page" }).click()
   const thread = page.getByRole("log", { name: "Messages" })
   await expect(
     thread.getByText(`Read ${madeUpAddress(question)}`, { exact: true })
@@ -91,11 +90,9 @@ test("a link on a page this reply read can be read", async ({ page }) => {
   await signInAsDev(page)
   await send(page, unique("Please read https://example.org/article (follow)"))
   await expect(replies(page)).toHaveText(READ_REPLY)
-  await page.getByRole("button", { name: "Read · 1 site" }).click()
+  await page.getByRole("button", { name: /sources?$/ }).click()
   await expect(
-    page
-      .getByRole("log", { name: "Messages" })
-      .getByText(`Read ${MOCK_PAGE_LINK}`, { exact: true })
+    page.getByRole("menu").getByText(`Read ${MOCK_PAGE_LINK}`, { exact: true })
   ).toBeVisible()
 })
 
@@ -103,11 +100,9 @@ test("a search result can be read", async ({ page }) => {
   await signInAsDev(page)
   await send(page, unique("Please search the news, then read result"))
   await expect(replies(page)).toHaveText(READ_REPLY)
-  await page.getByRole("button", { name: /^Searched · / }).click()
+  await page.getByRole("button", { name: /sources?$/ }).click()
   await expect(
-    page
-      .getByRole("log", { name: "Messages" })
-      .getByText(`Read ${RESULT_TO_READ}`, { exact: true })
+    page.getByRole("menu").getByText(`Read ${RESULT_TO_READ}`, { exact: true })
   ).toBeVisible()
 })
 
@@ -115,10 +110,11 @@ test("a reply reads at most three pages", async ({ page }) => {
   await signInAsDev(page)
   await send(page, unique("Please read https://example.org/a (read 5)"))
   await expect(replies(page)).toHaveText(READ_REPLY, { timeout: 15_000 })
-  await page.getByRole("button", { name: "Read · 1 site" }).click()
-  const thread = page.getByRole("log", { name: "Messages" })
+  await page.getByRole("button", { name: "1 source" }).click()
   await expect(
-    thread.getByText("Read https://example.org/a", { exact: true })
+    page.getByRole("menu").getByText("Read https://example.org/a", {
+      exact: true,
+    })
   ).toHaveCount(3)
 })
 

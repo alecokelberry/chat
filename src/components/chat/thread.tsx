@@ -27,6 +27,7 @@ import { answeredBy, thoughtFor } from "@/lib/chat/reply-metadata"
 import {
   searchedLabel,
   searchesOf,
+  sourceGroupsOf,
   sourcesOf,
   type Search,
 } from "@/lib/chat/searches"
@@ -207,11 +208,12 @@ const ReplyMessage = memo(function ReplyMessage({
 }) {
   const text = textOf(message)
   const searches = searchesOf(message)
+  const sourceCount = sourcesOf(searches).length
   return (
     <div data-slot="message" className="group/message flex flex-col gap-2.5">
       <Thinking message={message} running={streaming && text === ""} />
       <Searching
-        searches={searches}
+        searches={streaming ? searches : searches.filter(unsourced)}
         running={streaming && searches.some((search) => search.running)}
       />
       {text !== "" && (
@@ -221,7 +223,9 @@ const ReplyMessage = memo(function ReplyMessage({
           </Suspense>
         </article>
       )}
-      {!streaming && <Sources sources={sourcesOf(searches)} />}
+      {!streaming && (
+        <Sources groups={sourceGroupsOf(searches)} count={sourceCount} />
+      )}
       {!streaming && (
         <ReplyActions
           text={text}
@@ -257,6 +261,9 @@ function Thinking({
     </ReplyStep>
   )
 }
+
+// Once a reply finishes, the Sources button covers searches with results; only the failed or empty ones keep their step.
+const unsourced = (search: Search) => search.results.length === 0
 
 function Searching({
   searches,
