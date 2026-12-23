@@ -246,6 +246,18 @@ export async function tapInSheet(sheet: Locator, item: Locator) {
     .touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
 }
 
+/** Opens a phone's chat drawer by touch and returns it once it has slid in: a tap while it moves lands where its buttons are going, not where they are. */
+export async function openDrawer(page: Page) {
+  await page.getByRole("button", { name: "Open sidebar" }).tap()
+  const drawer = page.getByRole("dialog", { name: "Chats" })
+  await expect
+    .poll(() =>
+      drawer.evaluate((el) => el.style.getPropertyValue("--drawer-progress"))
+    )
+    .toBe("1")
+  return drawer
+}
+
 export async function pickModel(page: Page, name: string) {
   const picker = page.getByRole("combobox", { name: "Model" })
   await picker.click()

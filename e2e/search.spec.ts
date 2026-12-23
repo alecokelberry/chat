@@ -7,12 +7,13 @@ import {
   expect,
   findWords,
   madeUpWord,
+  openDrawer,
   pick,
   questions,
   replies,
   send,
-  signInAsDev,
   sidebar,
+  signInAsDev,
   tapInSheet,
   test,
 } from "./session"
@@ -443,8 +444,7 @@ test.describe("on a touch phone", () => {
 
     // From the drawer, Search opens over it: closing Search goes back to
     // the drawer, and picking a chat closes both.
-    await page.getByRole("button", { name: "Open sidebar" }).tap()
-    const drawer = page.getByRole("dialog", { name: "Chats" })
+    const drawer = await openDrawer(page)
     const drawerSearch = drawer.getByRole("button", { name: "Search" })
     await drawerSearch.tap()
     await expect(dialog(page)).toBeVisible()

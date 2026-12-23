@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test"
 import {
   expect,
   hydrated,
+  openDrawer,
   pickModel,
   replies,
   send,
@@ -504,8 +505,7 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Open sidebar" }).tap()
-    const drawer = page.getByRole("dialog", { name: "Chats" })
+    const drawer = await openDrawer(page)
     await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
     const menu = page.getByRole("menu")
     await tapInSheet(menu, menu.getByRole("menuitem", { name: "Settings" }))
