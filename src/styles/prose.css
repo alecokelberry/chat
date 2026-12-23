@@ -61,14 +61,6 @@
     color: var(--muted-foreground);
   }
 
-  .typeset-docs [data-slot="code-block"] {
-    margin-block-start: var(--typeset-flow);
-    border-radius: var(--radius-xl);
-    background-color: var(--popover);
-    box-shadow: 0 0 0 1px var(--border-strong);
-    overflow: hidden;
-    direction: ltr;
-  }
   .typeset-docs [data-streamdown="code-block"] {
     margin: 0;
     border-radius: 0;
@@ -94,7 +86,7 @@
   .typeset-docs
     [data-slot="code-block"][data-folded]
     [data-streamdown="code-block-body"] {
-    max-height: calc(16lh + 1rem);
+    max-height: calc(16lh + 0.25rem);
     overflow-y: hidden;
   }
   .typeset-docs [data-streamdown="code-block-body"] pre {
