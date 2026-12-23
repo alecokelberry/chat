@@ -2,6 +2,13 @@
 // Forced colors strips fills, so each block and dot also gets a border; colors are the chart tokens in src/styles/app.css, by fixed slot.
 import type * as React from "react"
 
+import {
+  Item,
+  ItemActions,
+  ItemContent,
+  ItemDescription,
+  ItemTitle,
+} from "@/components/ui/item"
 import { cn } from "@/lib/utils"
 
 declare module "react" {
@@ -119,7 +126,7 @@ function UsageLegendItem({
   value,
   className,
   ...props
-}: Omit<React.ComponentProps<"li">, "children"> & {
+}: Omit<React.ComponentProps<typeof Item>, "children"> & {
   series: number
   name: React.ReactNode
   share?: React.ReactNode
@@ -127,10 +134,11 @@ function UsageLegendItem({
   value: React.ReactNode
 }) {
   return (
-    <li
+    <Item
+      render={<li />}
       data-slot="usage-legend-item"
       className={cn(
-        "flex min-h-16 items-center gap-3 border-t border-border px-4 py-3",
+        "min-h-16 flex-nowrap gap-3 rounded-none border-0 border-t border-border px-4 py-3",
         className
       )}
       {...props}
@@ -142,23 +150,23 @@ function UsageLegendItem({
           fillOf(series)
         )}
       />
-      <div className="flex min-w-0 flex-1 flex-col">
-        <span className="truncate text-base text-foreground">
+      <ItemContent className="min-w-0 gap-0">
+        <ItemTitle className="block w-auto max-w-full truncate text-base leading-6 font-normal text-foreground">
           {name}
           {share !== undefined && (
             <span className="text-muted-foreground"> · {share}</span>
           )}
-        </span>
+        </ItemTitle>
         {detail !== undefined && (
-          <span className="truncate text-sm text-muted-foreground">
+          <ItemDescription className="line-clamp-none truncate text-sm leading-5">
             {detail}
-          </span>
+          </ItemDescription>
         )}
-      </div>
-      <span className="shrink-0 text-sm text-foreground tabular-nums">
+      </ItemContent>
+      <ItemActions className="shrink-0 text-sm text-foreground tabular-nums">
         {value}
-      </span>
-    </li>
+      </ItemActions>
+    </Item>
   )
 }
 

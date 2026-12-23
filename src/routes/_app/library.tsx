@@ -1,19 +1,13 @@
 // The Library: every image and document attached to a question, in Grok's layout, under the sidebar's day
 // groups. Tab and search live in the address (?tab=&q=); view and order in a cookie. Pages load as the list's
 // end scrolls into view.
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import {
   createFileRoute,
   Link,
   useNavigate,
   useRouter,
+  useHydrated,
   useSearch,
 } from "@tanstack/react-router"
 import {
@@ -33,8 +27,14 @@ import {
 } from "@/components/chat/library-viewer"
 import { Button } from "@/components/ui/button"
 import { AttachmentName } from "@/components/ui/attachment"
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyTitle,
+} from "@/components/ui/empty"
 import { Input } from "@/components/ui/input"
-import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { ToggleIcon } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
@@ -124,15 +124,6 @@ const KIND = { image: "Image", pdf: "PDF", text: "Text" } as const
 
 const TYPING_PAUSE = 250
 
-const noSubscribe = () => () => {}
-
-const useInBrowser = () =>
-  useSyncExternalStore(
-    noSubscribe,
-    () => true,
-    () => false
-  )
-
 function Library() {
   const { data } = useSearch({ from: "/_app" })
   const { query, items } = Route.useLoaderData()
@@ -173,7 +164,7 @@ function Library() {
         >
           <TabsList aria-label="Show" className="mx-3 mb-3">
             {LIBRARY_TABS.map((tab) => (
-              <TabsTab
+              <TabsTrigger
                 key={tab}
                 value={tab}
                 render={
@@ -187,10 +178,10 @@ function Library() {
                 }
               >
                 {TABS[tab].label}
-              </TabsTab>
+              </TabsTrigger>
             ))}
           </TabsList>
-          <TabsPanel value={tab}>
+          <TabsContent value={tab}>
             <div className="flex items-center justify-end gap-2 px-3 pb-3">
               <NameSearch
                 name={query.name}
@@ -223,7 +214,7 @@ function Library() {
               view={view}
               more={data === undefined}
             />
-          </TabsPanel>
+          </TabsContent>
         </Tabs>
       </div>
     </main>
@@ -331,22 +322,32 @@ function Options({
   )
 }
 
-function Empty({ title, children }: { title: string; children: ReactNode }) {
+function NothingHere({
+  title,
+  children,
+}: {
+  title: string
+  children: ReactNode
+}) {
   return (
-    <div className="mx-3 rounded-xl border border-border px-4 py-3">
-      <p className="text-base">{title}</p>
-      <p className="text-sm text-muted-foreground">{children}</p>
-    </div>
+    <Empty className="mx-3 w-auto">
+      <EmptyHeader>
+        <EmptyTitle>{title}</EmptyTitle>
+        <EmptyDescription>{children}</EmptyDescription>
+      </EmptyHeader>
+    </Empty>
   )
 }
 
 function Nothing({ query }: { query: Query }) {
   if (query.name !== "")
     return (
-      <Empty title="No files found">No file name holds “{query.name}”.</Empty>
+      <NothingHere title="No files found">
+        No file name holds “{query.name}”.
+      </NothingHere>
     )
   const { title, body } = TABS[query.tab].empty
-  return <Empty title={title}>{body}</Empty>
+  return <NothingHere title={title}>{body}</NothingHere>
 }
 
 function Files({
@@ -360,7 +361,7 @@ function Files({
   view: LibraryView
   more: boolean
 }) {
-  const inBrowser = useInBrowser()
+  const inBrowser = useHydrated()
   const { chats } = useChatList()
   const [loadedItems, setItems] = useState(first)
   const [done, setDone] = useState(!more || first.length < LIBRARY_PAGE)
