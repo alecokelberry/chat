@@ -1,4 +1,4 @@
-// Trigger menu: ui-sdk's TriggerMenu (opens at the caret as `/` is typed, keeps focus in the text field) with Menu's look.
+// Trigger menu: ui-sdk's TriggerMenu (opens at the caret as `/` is typed, keeps focus in the text field) with Dropdown Menu's look.
 // Only a popover, never a sheet: the keyboard is up while typing.
 import type * as React from "react"
 import {

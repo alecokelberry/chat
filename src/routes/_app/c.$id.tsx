@@ -20,7 +20,10 @@ import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import { NotFoundPage } from "@/components/error-page"
 import { Button } from "@/components/ui/button"
 import { HeaderTitle, HeaderTitleEdit } from "@/components/ui/header-title"
-import { Menu, MenuTrigger } from "@/components/ui/menu"
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { CHAT_ID } from "@/lib/chat/id"
 import { isLoaded, messagesUrl, preload } from "@/lib/chat/messages-cache"
 import { pageTitle } from "@/lib/utils"
@@ -106,16 +109,16 @@ function ChatHeader({ chat }: { chat: ChatRef }) {
         chat.title !== null && <HeaderTitle>{chat.title}</HeaderTitle>
       )}
       <div className="pointer-events-auto absolute end-4 bottom-0 flex h-header items-center">
-        <Menu>
-          <MenuTrigger
+        <DropdownMenu>
+          <DropdownMenuTrigger
             render={
               <Button ref={actions} size="header" aria-label="Chat actions" />
             }
           >
             <EllipsisIcon aria-hidden />
-          </MenuTrigger>
+          </DropdownMenuTrigger>
           <ChatMenuContent chat={chat} onRename={() => setRenaming(true)} />
-        </Menu>
+        </DropdownMenu>
       </div>
     </ChatHeaderBar>
   )

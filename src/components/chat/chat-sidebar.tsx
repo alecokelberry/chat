@@ -28,13 +28,13 @@ import {
   SettingsDialog,
 } from "@/components/chat/settings-dialog"
 import {
-  Menu,
-  MenuContent,
-  MenuGroupLabel,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuTrigger,
-} from "@/components/ui/menu"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { useChatsSection, useThemeShortcut } from "@/components/ui/preferences"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -413,29 +413,29 @@ function ChatList({
           onOpenChange={setOpen}
           actions={
             <>
-              <Menu>
-                <MenuTrigger
+              <DropdownMenu>
+                <DropdownMenuTrigger
                   render={<SidebarSectionAction aria-label="Chats options" />}
                 >
                   <EllipsisIcon aria-hidden />
-                </MenuTrigger>
-                <MenuContent align="end">
-                  <MenuRadioGroup
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuRadioGroup
                     value={sort}
                     onValueChange={(value) => {
                       if (isChatSort(value)) setSort(value)
                     }}
                   >
-                    <MenuGroupLabel>Sort chats by</MenuGroupLabel>
-                    <MenuRadioItem value="updatedAt" closeOnSelect>
+                    <DropdownMenuLabel>Sort chats by</DropdownMenuLabel>
+                    <DropdownMenuRadioItem value="updatedAt" closeOnSelect>
                       Last activity
-                    </MenuRadioItem>
-                    <MenuRadioItem value="createdAt" closeOnSelect>
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="createdAt" closeOnSelect>
                       Date created
-                    </MenuRadioItem>
-                  </MenuRadioGroup>
-                </MenuContent>
-              </Menu>
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </>
           }
         >
@@ -499,7 +499,7 @@ const ChatRow = memo(function ChatRow({
       >
         <span dir="auto">{name}</span>
       </SidebarRow>
-      <Menu>
+      <DropdownMenu>
         <SidebarRowAction ref={action} aria-label={`Actions for ${name}`}>
           <EllipsisIcon aria-hidden />
         </SidebarRowAction>
@@ -512,7 +512,7 @@ const ChatRow = memo(function ChatRow({
             movedRow = { id, until: Date.now() + 3000 }
           }}
         />
-      </Menu>
+      </DropdownMenu>
     </SidebarItem>
   )
 })

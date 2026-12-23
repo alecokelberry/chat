@@ -31,7 +31,7 @@ import {
   matchSegments,
 } from "@ui-sdk/react/text-match"
 
-import { MenuTrigger } from "@/components/ui/menu"
+import { DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 function CommandInput({
@@ -297,9 +297,9 @@ function CommandRow({ className, ...props }: React.ComponentProps<"div">) {
 function CommandRowAction({
   className,
   ...props
-}: React.ComponentProps<typeof MenuTrigger>) {
+}: React.ComponentProps<typeof DropdownMenuTrigger>) {
   return (
-    <MenuTrigger
+    <DropdownMenuTrigger
       data-slot="command-row-action"
       tabIndex={-1}
       aria-hidden

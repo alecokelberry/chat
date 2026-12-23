@@ -21,7 +21,12 @@ import {
 import { Button } from "@/components/ui/button"
 import { ChatIcon } from "@/components/ui/chat-icons"
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
 import {
   Tooltip,
@@ -269,8 +274,8 @@ export function FileActions({
   className?: string
 }) {
   return (
-    <Menu>
-      <MenuTrigger
+    <DropdownMenu>
+      <DropdownMenuTrigger
         render={
           <Button
             variant={variant}
@@ -281,9 +286,9 @@ export function FileActions({
         }
       >
         <EllipsisIcon aria-hidden />
-      </MenuTrigger>
-      <MenuContent align="end">
-        <MenuItem
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem
           render={
             <a
               href={fileUrl(item)}
@@ -294,12 +299,14 @@ export function FileActions({
         >
           <DownloadIcon aria-hidden />
           Download
-        </MenuItem>
-        <MenuItem render={<Link to="/c/$id" params={{ id: item.chatId }} />}>
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          render={<Link to="/c/$id" params={{ id: item.chatId }} />}
+        >
           <ChatIcon aria-hidden />
           Open chat
-        </MenuItem>
-      </MenuContent>
-    </Menu>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

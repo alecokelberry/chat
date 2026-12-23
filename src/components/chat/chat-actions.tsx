@@ -14,11 +14,11 @@ import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import { EditActions } from "@/components/ui/edit-actions"
 import { Input } from "@/components/ui/input"
 import {
-  MenuContent,
-  MenuGroup,
-  MenuItem,
-  MenuSeparator,
-} from "@/components/ui/menu"
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from "@/components/ui/dropdown-menu"
 import { TITLE_MAX } from "@/lib/chat/list"
 import { useStandalone } from "@/lib/media"
 
@@ -42,7 +42,7 @@ export function ChatMenuContent({
   const list = useChatList()
   const deleting = useRef(false)
   return (
-    <MenuContent
+    <DropdownMenuContent
       align="end"
       alignOffset={alignOffset}
       side="bottom"
@@ -50,8 +50,8 @@ export function ChatMenuContent({
       finalFocus={() => (deleting.current ? deletedFocus() : null)}
       container={container}
     >
-      <MenuGroup>
-        <MenuItem
+      <DropdownMenuGroup>
+        <DropdownMenuItem
           onSelect={() => {
             onPin?.()
             list.pin(chat, !chat.pinned)
@@ -59,15 +59,15 @@ export function ChatMenuContent({
         >
           {chat.pinned ? <PinOffIcon aria-hidden /> : <PinIcon aria-hidden />}
           {chat.pinned ? "Unpin" : "Pin"}
-        </MenuItem>
-        <MenuItem onSelect={onRename}>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={onRename}>
           <PencilIcon aria-hidden />
           Rename
-        </MenuItem>
-      </MenuGroup>
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
       <OpenInNewTab id={chat.id} />
-      <MenuSeparator />
-      <MenuItem
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
         destructive
         data-agent-confirm="Delete this chat"
         onSelect={() => {
@@ -77,8 +77,8 @@ export function ChatMenuContent({
       >
         <Trash2Icon aria-hidden />
         Delete
-      </MenuItem>
-    </MenuContent>
+      </DropdownMenuItem>
+    </DropdownMenuContent>
   )
 }
 
@@ -137,15 +137,15 @@ function OpenInNewTab({ id }: { id: string }) {
   if (useStandalone() === true) return null
   return (
     <>
-      <MenuSeparator />
-      <MenuItem
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
         render={
           <Link to="/c/$id" params={{ id }} target="_blank" rel="noopener" />
         }
       >
         <ExternalLinkIcon aria-hidden />
         Open in new tab
-      </MenuItem>
+      </DropdownMenuItem>
     </>
   )
 }
