@@ -8,6 +8,7 @@ import {
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
+import { keepFocus } from "@/lib/utils"
 
 function EditAction({
   label,
@@ -20,7 +21,7 @@ function EditAction({
           <Button
             size="edit"
             aria-label={label}
-            onMouseDown={(event) => event.preventDefault()}
+            onMouseDown={keepFocus}
             {...props}
           />
         }

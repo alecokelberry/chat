@@ -34,3 +34,8 @@ export const cn = createCn({
 })
 
 export const pageTitle = (name: string) => `${name} – Chat`
+
+/** For a button's onMouseDown: the press leaves focus where it was (in the field beside it), as a tap on a button would
+ *  otherwise take it. Keyboard focus still reaches the button. */
+export const keepFocus = (event: { preventDefault: () => void }) =>
+  event.preventDefault()
