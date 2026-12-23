@@ -176,6 +176,10 @@ test("a reply still streaming when its chat opens keeps streaming", async ({
   await send(page, unique("Resume me (paced)"))
   await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
   const path = new URL(page.url()).pathname
+  // Its row shows once the agent has the question. Stop alone isn't enough:
+  // it shows with the question as soon as the chat opens, before the
+  // socket is up and the question sent (#460), and leaving then loses it (#490).
+  await expect(row(page, path)).toBeVisible()
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
   await page.getByRole("link", { name: "New chat" }).first().click()
   await expect(greeting(page)).toBeVisible()
