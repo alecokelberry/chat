@@ -124,7 +124,9 @@ test("the Chats header has only its …, and New Chat stays one click away", asy
   await expect(
     chats.getByRole("button", { name: "Chats options" })
   ).toBeVisible()
-  await sidebar(page).getByRole("link", { name: "New Chat" }).click()
+  await sidebar(page)
+    .getByRole("link", { name: "New Chat", exact: true })
+    .click()
   await expect(page).toHaveURL(/\/$/)
   await expect(greeting(page)).toBeVisible()
 })
