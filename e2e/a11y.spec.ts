@@ -139,6 +139,12 @@ for (const { colorScheme, name, viewport } of pairs) {
       const field = page.getByRole("combobox", { name: "Search chats" })
       await field.fill("seeded")
       await expect(page.getByRole("option").first()).toBeVisible()
+      // The field names the list it controls (ui-sdk beta.24 leaves it off).
+      const listId = await field.getAttribute("aria-controls")
+      expect(listId).toBeTruthy()
+      await expect(
+        page.locator(`[id="${listId}"][role="listbox"]`)
+      ).toBeVisible()
       await scan(page)
       // A result's … open.
       const row = page.locator('[data-slot="command-row"]').first()

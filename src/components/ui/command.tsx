@@ -50,8 +50,16 @@ function CommandInput({
   const row = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const input = row.current?.querySelector("input")
-    if (input && !input.hasAttribute("aria-controls")) {
-      input.setAttribute("aria-controls", input.id.replace(/-input$/, "-list"))
+    const list = input
+      ?.closest("[data-slot=command]")
+      ?.querySelector("[role=listbox]")
+    if (
+      input &&
+      list?.id !== undefined &&
+      list.id !== "" &&
+      !input.hasAttribute("aria-controls")
+    ) {
+      input.setAttribute("aria-controls", list.id)
     }
   })
   return (
