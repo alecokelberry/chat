@@ -27,6 +27,7 @@ import { answeredBy, thoughtFor } from "@/lib/chat/reply-metadata"
 import {
   searchedLabel,
   searchesOf,
+  sourceGroupsOf,
   sourcesOf,
   type Search,
 } from "@/lib/chat/searches"
@@ -207,13 +208,16 @@ const ReplyMessage = memo(function ReplyMessage({
 }) {
   const text = textOf(message)
   const searches = searchesOf(message)
+  const sourceCount = sourcesOf(searches).length
   return (
     <div data-slot="message" className="group/message flex flex-col gap-2.5">
       <Thinking message={message} running={streaming && text === ""} />
-      <Searching
-        searches={searches}
-        running={streaming && searches.some((search) => search.running)}
-      />
+      {(streaming || sourceCount === 0) && (
+        <Searching
+          searches={searches}
+          running={streaming && searches.some((search) => search.running)}
+        />
+      )}
       {text !== "" && (
         <article aria-label="Reply">
           <Suspense>
@@ -221,7 +225,9 @@ const ReplyMessage = memo(function ReplyMessage({
           </Suspense>
         </article>
       )}
-      {!streaming && <Sources sources={sourcesOf(searches)} />}
+      {!streaming && (
+        <Sources groups={sourceGroupsOf(searches)} count={sourceCount} />
+      )}
       {!streaming && (
         <ReplyActions
           text={text}
