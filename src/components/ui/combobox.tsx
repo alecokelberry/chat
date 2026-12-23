@@ -3,7 +3,7 @@ import type * as React from "react"
 import {
   Combobox as ComboboxPrimitive,
   ComboboxContent as ComboboxContentPrimitive,
-  ComboboxEmpty as ComboboxEmptyPrimitive,
+  ComboboxCreate as ComboboxCreatePrimitive,
   ComboboxInput as ComboboxInputPrimitive,
   ComboboxItem as ComboboxItemPrimitive,
   ComboboxItemIndicator,
@@ -98,7 +98,7 @@ function ComboboxItem<T = string>({
   return (
     <ComboboxItemPrimitive<T>
       className={cn(
-        "relative flex min-h-8 items-center rounded-item py-0.75 ps-2 pe-8 text-sm outline-hidden select-none active:bg-accent active:text-accent-foreground in-data-[presentation=sheet]:min-h-12 in-data-[presentation=sheet]:ps-3 in-data-[presentation=sheet]:text-base highlighted:bg-accent highlighted:text-accent-foreground",
+        "relative flex min-h-8 items-center rounded-item py-0.75 ps-2 pe-8 text-sm wrap-anywhere outline-hidden select-none active:bg-accent active:text-accent-foreground in-data-[presentation=sheet]:min-h-12 in-data-[presentation=sheet]:ps-3 in-data-[presentation=sheet]:text-base highlighted:bg-accent highlighted:text-accent-foreground",
         className
       )}
       {...props}
@@ -111,13 +111,17 @@ function ComboboxItem<T = string>({
   )
 }
 
-function ComboboxEmpty({
+/** The option that offers the typed text as a new choice when no option matches it. */
+function ComboboxCreate({
   className,
   ...props
-}: React.ComponentProps<typeof ComboboxEmptyPrimitive>) {
+}: React.ComponentProps<typeof ComboboxCreatePrimitive>) {
   return (
-    <ComboboxEmptyPrimitive
-      className={cn("px-2 py-1.5 text-sm text-muted-foreground", className)}
+    <ComboboxCreatePrimitive
+      className={cn(
+        "flex min-h-8 items-center gap-2 rounded-item px-2 py-0.75 text-sm outline-hidden select-none active:bg-accent active:text-accent-foreground in-data-[presentation=sheet]:min-h-12 in-data-[presentation=sheet]:px-3 in-data-[presentation=sheet]:text-base highlighted:bg-accent highlighted:text-accent-foreground [&_svg]:size-4 [&_svg]:shrink-0",
+        className
+      )}
       {...props}
     />
   )
@@ -126,7 +130,7 @@ function ComboboxEmpty({
 export {
   Combobox,
   ComboboxContent,
-  ComboboxEmpty,
+  ComboboxCreate,
   ComboboxField,
   ComboboxItem,
   ComboboxLabel,

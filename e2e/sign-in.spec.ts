@@ -59,6 +59,8 @@ test("the owner adds a passkey with the setup code and signs in with it", async 
 
 test("Dev signs in on this machine without a passkey", async ({ page }) => {
   await page.goto("/sign-in")
+  // A tap before React hydrates the button is lost.
+  await hydrated(page)
   await page.getByRole("button", { name: "Sign in as Dev" }).click()
   await expectSignedInAs(page, "Dev")
 })

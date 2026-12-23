@@ -1,7 +1,8 @@
 // A chat's thread and composer, live over a WebSocket to the chat's agent
 // (src/lib/chat/agent.ts). A new chat gets its first message as a prop and
-// sends it once the socket opens, showing it with the waiting marker from
-// the moment of Send; a reload mid-reply resumes the stream.
+// sends it at once on the layout's socket, else once its own opens, showing
+// it with the waiting marker from the moment of Send; a reload mid-reply
+// resumes the stream.
 import {
   memo,
   useCallback,
@@ -100,8 +101,10 @@ export const Chat = memo(function Chat({
   const router = useRouter()
   const listChanged = useListChanged()
   const { data } = useSearch({ from: "/_app" })
-  // useAgent can swap the socket before it opens, losing a queued send.
-  const { agent, open } = useChatConnection(id, (event) => {
+  // The first send waits for `open` or `held`: one made in the first commit
+  // is lost to StrictMode's dev remount (#318), and one queued on this screen's
+  // own socket dies with it if the screen is left before it opens (#490).
+  const { agent, open, held } = useChatConnection(id, (event) => {
     if (event.data === CHATS_CHANGED) void listChanged()
     if (event.data === CHAT_DELETED) {
       forget(id)
@@ -143,7 +146,7 @@ export const Chat = memo(function Chat({
   )
 
   useEffect(() => {
-    if (firstMessage === undefined || sent.current || !open) return
+    if (firstMessage === undefined || sent.current || !(open || held)) return
     sent.current = true
     onFirstSent?.()
     const files = takeHandedOffFiles(id)
@@ -156,7 +159,7 @@ export const Chat = memo(function Chat({
       parts: question.parts,
       metadata: sentWith(firstMessage.model),
     })
-  }, [firstMessage, sendMessage, onFirstSent, id, open, question])
+  }, [firstMessage, sendMessage, onFirstSent, id, open, held, question])
 
   const previewing = previewEnabled && data !== undefined
   const { thread } = waiting

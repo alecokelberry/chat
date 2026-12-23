@@ -71,6 +71,20 @@ export function sourcesOf(searches: Search[]): Source[] {
   return [...bySite.values()]
 }
 
+export type SourceGroup = { label: string; sources: Source[] }
+
+// The sources menu's groups: one per query searched or page read, each site once within it.
+export function sourceGroupsOf(searches: Search[]): SourceGroup[] {
+  return searches.flatMap((search) => {
+    const bySite = new Map<string, Source>()
+    for (const result of search.results)
+      if (!bySite.has(result.site)) bySite.set(result.site, result)
+    if (bySite.size === 0) return []
+    const label = search.kind === "read" ? `Read ${search.query}` : search.query
+    return [{ label, sources: [...bySite.values()] }]
+  })
+}
+
 export function searchedLabel(searches: Search[], running: boolean) {
   const reading = searches.every((search) => search.kind === "read")
   if (running)

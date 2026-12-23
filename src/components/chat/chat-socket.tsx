@@ -50,9 +50,10 @@ export function Connection({
 }
 
 /** Chat `id`'s socket: the layout's, if it was warming that chat (it may be
- *  open already), else one of its own. `open` says it is, so a first send
- *  can go; `onMessage` hears the agent's own messages (list changed, chat
- *  deleted). */
+ *  open already), else one of its own. `open` says it is. `held` says it is
+ *  the layout's, which outlives this screen, so a send queued on it before
+ *  it opens still goes. Both turn true after mount. `onMessage` hears the
+ *  agent's own messages (list changed, chat deleted). */
 export function useChatConnection(
   id: string,
   onMessage: (event: { data: unknown }) => void
@@ -62,6 +63,7 @@ export function useChatConnection(
   const [takesWarm] = useState(warm?.id === id)
   const shared = takesWarm && warm?.id === id ? warm.agent : null
   const [open, setOpen] = useState(false)
+  const [held, setHeld] = useState(false)
   const latest = useRef(onMessage)
   latest.current = onMessage
   const own = useChatSocket(id, {
@@ -75,6 +77,8 @@ export function useChatConnection(
   })
   useEffect(() => {
     if (shared === null) return
+    // oxlint-disable-next-line react/set-state-in-effect -- a first send waits a commit: StrictMode's dev remount aborts one made in the first (#318)
+    setHeld(true)
     // The layout hears its sockets' CHATS_CHANGED (Connection).
     const message = (event: MessageEvent) => {
       if (event.data !== CHATS_CHANGED) latest.current(event)
@@ -88,5 +92,5 @@ export function useChatConnection(
       shared.removeEventListener("open", opened)
     }
   }, [shared])
-  return { agent: shared ?? own, open }
+  return { agent: shared ?? own, open, held }
 }

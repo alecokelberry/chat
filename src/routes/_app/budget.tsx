@@ -22,6 +22,7 @@ import {
   addBudgetTransaction,
   deleteBudgetTransaction,
   getBudget,
+  getBudgetCategories,
   updateBudgetTransaction,
 } from "@/lib/budget/functions"
 import type { Transaction } from "@/lib/budget/items"
@@ -58,15 +59,18 @@ export const Route = createFileRoute("/_app/budget")({
     return { month: search.month }
   },
   loaderDeps: ({ search }) => ({ month: search.month }),
-  loader: async ({ context: { month } }) => ({
-    month,
-    transactions: await getBudget({ data: { month } }),
-  }),
+  loader: async ({ context: { month } }) => {
+    const [transactions, used] = await Promise.all([
+      getBudget({ data: { month } }),
+      getBudgetCategories(),
+    ])
+    return { month, transactions, used }
+  },
   component: Budget,
 })
 
 function Budget() {
-  const { month, transactions: loaded } = Route.useLoaderData()
+  const { month, transactions: loaded, used } = Route.useLoaderData()
   // What this tab changed, kept beside what the loader returned: a load that lands before a save does
   // (any router.invalidate) must not undo it, and each row is shown once.
   const [saved, setSaved] = useState<Transaction[]>([])
@@ -82,6 +86,12 @@ function Budget() {
     category,
     today: dayOf(Date.now()),
   })
+  // The categories the server knows plus those this tab just saved, so a new one is offered at once.
+  const usedNow = {
+    in: [...used.in],
+    out: [...used.out],
+  }
+  for (const one of saved) usedNow[one.kind].push(one.category)
   const [form] = useState(createDialogController)
   const [editing, setEditing] = useState<Transaction | null>(null)
 
@@ -194,6 +204,7 @@ function Budget() {
       <TransactionDialog
         controller={form}
         editing={editing}
+        used={usedNow}
         onSave={(one) => void save(one)}
       />
     </main>

@@ -32,6 +32,25 @@ export const STARTER_CATEGORIES: Record<Kind, readonly string[]> = {
   in: ["Paycheck", "Other"],
 }
 
+/** The picker's categories for a kind: the starters, then the owner's own in order, each name once whatever its case. */
+export function categoriesFor(
+  kind: Kind,
+  own: readonly string[]
+): readonly string[] {
+  const seen = new Set(
+    STARTER_CATEGORIES[kind].map((name) => name.toLowerCase())
+  )
+  const added = own
+    .toSorted((a, b) => a.localeCompare(b))
+    .filter((name) => {
+      const key = name.toLowerCase()
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
+  return [...STARTER_CATEGORIES[kind], ...added]
+}
+
 export const CATEGORY_MAX = 40
 export const NOTE_MAX = 200
 
