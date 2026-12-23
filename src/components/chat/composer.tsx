@@ -6,6 +6,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type MouseEvent,
   type Ref,
   type RefObject,
 } from "react"
@@ -260,6 +261,10 @@ function OfflineLine({ offline }: { offline: boolean }) {
   )
 }
 
+/** A tap on Send or Stop leaves focus in the field, so iOS keeps its keyboard up: dropping it resizes the page between the
+ *  finger going down and the click, which then lands where the button was (#477). Keyboard focus still reaches them. */
+const keepFieldFocus = (event: MouseEvent) => event.preventDefault()
+
 function SendOrStop({
   busy,
   ready,
@@ -274,7 +279,14 @@ function SendOrStop({
   return busy ? (
     <Tooltip type="label">
       <TooltipTrigger
-        render={<Button variant="stop" size="circle" onClick={onStop} />}
+        render={
+          <Button
+            variant="stop"
+            size="circle"
+            onMouseDown={keepFieldFocus}
+            onClick={onStop}
+          />
+        }
       >
         <SquareIcon fill="currentColor" />
       </TooltipTrigger>
@@ -291,6 +303,7 @@ function SendOrStop({
             disabled={!ready || !online}
             // Stays focusable so its tooltip reaches keyboards (ui-sdk Tooltip docs, Disabled buttons).
             focusableWhenDisabled
+            onMouseDown={keepFieldFocus}
             data-agent-confirm="Sends this message to the model"
           />
         }

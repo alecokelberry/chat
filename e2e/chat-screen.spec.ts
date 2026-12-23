@@ -385,3 +385,23 @@ test("on a computer the last question rests 80px down, under the title", async (
     .poll(async () => Math.round((await question.boundingBox())?.y ?? 0))
     .toBe(80)
 })
+
+test.describe("on a phone, with the keyboard up", () => {
+  test.use(phone)
+
+  // A tap on Send or Stop leaves the field focused, so iOS keeps its
+  // keyboard up: dropping it would resize the page between the finger
+  // going down and the tap, and move the button out from under it (#477).
+  test("Send and Stop keep the field focused", async ({ page }) => {
+    await signInAsDev(page)
+    await send(page, "First (paced)")
+    const message = page.getByRole("textbox", { name: "Message" })
+    await message.tap()
+    await page.getByRole("button", { name: "Stop", exact: true }).tap()
+    await expect(message).toBeFocused()
+    await message.fill("Second")
+    await page.getByRole("button", { name: "Send", exact: true }).tap()
+    await expect(message).toHaveValue("")
+    await expect(message).toBeFocused()
+  })
+})
