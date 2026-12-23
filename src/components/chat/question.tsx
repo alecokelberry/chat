@@ -18,11 +18,12 @@ import {
   useAttachments,
 } from "@/components/chat/attachments"
 import { CopyAction, MessageAction } from "@/components/chat/message-action"
+import { Bubble, BubbleContent } from "@/components/ui/bubble"
+import { Message, MessageContent } from "@/components/ui/message"
 import { MessageToolbar } from "@/components/ui/message-toolbar"
 import { Textarea } from "@/components/ui/textarea"
 import { DEFAULT_MODEL, modelOf, type ModelKey } from "@/lib/ai/models"
 import type { AttachmentPart } from "@/lib/chat/attachments"
-import { cn } from "@/lib/utils"
 
 export function Question({
   text,
@@ -62,21 +63,27 @@ export function Question({
     )
 
   return (
-    <div data-slot="message" className="group/message flex flex-col gap-2.5">
-      <QuestionAttachments attachments={attachments} />
-      {text !== "" && <QuestionBubble>{text}</QuestionBubble>}
-      <MessageToolbar aria-label="Question actions" reveal="hover" align="end">
-        <MessageAction
-          ref={editButton}
-          label="Edit message"
-          onClick={() => setEditing(true)}
-          disabled={busy}
+    <Message align="end">
+      <MessageContent>
+        <QuestionAttachments attachments={attachments} />
+        {text !== "" && <QuestionBubble>{text}</QuestionBubble>}
+        <MessageToolbar
+          aria-label="Question actions"
+          reveal="hover"
+          align="end"
         >
-          <PencilIcon aria-hidden />
-        </MessageAction>
-        {text !== "" && <CopyAction text={text} label="Copy message" />}
-      </MessageToolbar>
-    </div>
+          <MessageAction
+            ref={editButton}
+            label="Edit message"
+            onClick={() => setEditing(true)}
+            disabled={busy}
+          >
+            <PencilIcon aria-hidden />
+          </MessageAction>
+          {text !== "" && <CopyAction text={text} label="Copy message" />}
+        </MessageToolbar>
+      </MessageContent>
+    </Message>
   )
 }
 
@@ -135,68 +142,68 @@ function EditQuestion({
 
   return (
     <AttachmentsInput attachments={attachments} label="Edit attachments">
-      <div
+      <Message
         ref={form}
+        align="end"
         role="group"
         aria-label="Editing your message"
-        data-slot="message"
-        className="flex flex-col gap-2.5"
       >
-        <AttachmentTiles attachments={attachments} align="end" />
-        <QuestionBubble className="w-full">
-          <Textarea
-            ref={field}
-            variant="inline"
-            aria-label="Edit question"
-            defaultValue={text}
-            rows={1}
-            autoResize
-            submitShortcut="enter"
-            onSubmit={(value) => save(value)}
+        <MessageContent>
+          <AttachmentTiles attachments={attachments} align="end" />
+          <QuestionBubble fill>
+            <Textarea
+              ref={field}
+              variant="inline"
+              aria-label="Edit question"
+              defaultValue={text}
+              rows={1}
+              autoResize
+              submitShortcut="enter"
+              onSubmit={(value) => save(value)}
+            />
+          </QuestionBubble>
+          <CantSeeImages
+            blind={blind}
+            model={chosen.name}
+            to={modelOf(DEFAULT_MODEL).name}
+            onSwitch={() => onModelChange(DEFAULT_MODEL)}
           />
-        </QuestionBubble>
-        <CantSeeImages
-          blind={blind}
-          model={chosen.name}
-          to={modelOf(DEFAULT_MODEL).name}
-          onSwitch={() => onModelChange(DEFAULT_MODEL)}
-        />
-        <MessageToolbar aria-label="Edit actions" align="end">
-          <MessageAction
-            label="Add files"
-            onClick={() => attachments.controller.open()}
-          >
-            <PlusIcon aria-hidden />
-          </MessageAction>
-          <MessageAction label="Cancel" onClick={onClose}>
-            <XIcon aria-hidden />
-          </MessageAction>
-          <MessageAction
-            label="Save"
-            onClick={() => save()}
-            disabled={waiting}
-            confirm="Replaces this question and every reply after it, then asks the model again"
-          >
-            <CheckIcon aria-hidden />
-          </MessageAction>
-        </MessageToolbar>
-      </div>
+          <MessageToolbar aria-label="Edit actions" align="end">
+            <MessageAction
+              label="Add files"
+              onClick={() => attachments.controller.open()}
+            >
+              <PlusIcon aria-hidden />
+            </MessageAction>
+            <MessageAction label="Cancel" onClick={onClose}>
+              <XIcon aria-hidden />
+            </MessageAction>
+            <MessageAction
+              label="Save"
+              onClick={() => save()}
+              disabled={waiting}
+              confirm="Replaces this question and every reply after it, then asks the model again"
+            >
+              <CheckIcon aria-hidden />
+            </MessageAction>
+          </MessageToolbar>
+        </MessageContent>
+      </Message>
     </AttachmentsInput>
   )
 }
 
 export function QuestionBubble({
-  className,
+  fill = false,
   ...props
-}: ComponentProps<"article">) {
+}: ComponentProps<typeof BubbleContent> & { fill?: boolean }) {
   return (
-    <article
-      aria-label="Your message"
-      className={cn(
-        "max-w-4/5 self-end rounded-3xl bg-bubble-user px-4 py-3 break-words whitespace-pre-wrap",
-        className
-      )}
-      {...props}
-    />
+    <Bubble align="end" className={fill ? "w-full" : undefined}>
+      <BubbleContent
+        render={<article aria-label="Your message" />}
+        className={fill ? "w-full" : undefined}
+        {...props}
+      />
+    </Bubble>
   )
 }
