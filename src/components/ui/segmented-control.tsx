@@ -26,7 +26,7 @@ function SegmentedControl<T extends string = string>({
       )}
       {...props}
     >
-      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-full border border-border bg-popover" />
+      <SegmentedControlIndicator className="absolute top-(--segmented-control-indicator-top) left-(--segmented-control-indicator-left) h-(--segmented-control-indicator-height) w-(--segmented-control-indicator-width) rounded-full border border-border bg-popover dark:border-border-strong dark:bg-secondary-active" />
       {children}
     </SegmentedControlPrimitive>
   )
