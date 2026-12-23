@@ -1,13 +1,14 @@
 // The Budget: one month's transactions, opened from the sidebar under Library or from Search's actions. The month lives in the address
 // (?month=YYYY-MM) and defaults to the current month in the browser's time zone, which is why the page renders in the browser only.
 // Above the list: In, Out and Left over, and Where it went; tapping a category sets ?category= and the list shows just that spending.
-// Add and Edit show the change at once and save it (useChange); a failed save takes it back out with an error toast. Delete hides the row and
+// Add and Edit show the change at once and save it (a transition); a failed save takes it back out with an error toast. Delete hides the row and
 // offers Undo (useUndoDelete): the server delete runs only when the toast closes without Undo (as deleting a chat does).
-import { useOptimistic, useState } from "react"
+import { startTransition, useOptimistic, useState } from "react"
 import {
   createFileRoute,
   Link,
   redirect,
+  useRouter,
   useSearch,
 } from "@tanstack/react-router"
 import { ChevronLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react"
@@ -17,7 +18,8 @@ import { Totals, WhereItWent } from "@/components/budget/month-summary"
 import { TransactionList } from "@/components/budget/transaction-list"
 import { Button } from "@/components/ui/button"
 import { createDialogController } from "@/components/ui/dialog"
-import { useChange, useUndoDelete } from "@/components/ui/optimistic"
+import { toast } from "@/components/ui/toast"
+import { useUndoDelete } from "@/components/ui/undo-delete"
 import {
   addBudgetTransaction,
   deleteBudgetTransaction,
@@ -73,7 +75,7 @@ function Budget() {
   const { month, transactions: loaded, used } = Route.useLoaderData()
   const { data } = useSearch({ from: "/_app" })
   const { category = null } = Route.useSearch()
-  const [change] = useChange()
+  const router = useRouter()
   const { hidden, remove } = useUndoDelete({
     message: "Transaction deleted",
     failed: "Couldn't delete the transaction",
@@ -106,15 +108,20 @@ function Budget() {
     void form.open()
   }
 
+  // The change shows while the transition runs (write, then reload); React drops it once the load has landed, or at once if the write fails.
   function save(transaction: Transaction) {
-    change(
-      () => show(transaction),
-      () =>
-        (editing !== null ? updateBudgetTransaction : addBudgetTransaction)({
-          data: transaction,
-        }),
-      "Couldn't save the transaction"
-    )
+    const write =
+      editing !== null ? updateBudgetTransaction : addBudgetTransaction
+    startTransition(async () => {
+      show(transaction)
+      try {
+        await write({ data: transaction })
+      } catch {
+        toast.error("Couldn't save the transaction")
+        return
+      }
+      await router.invalidate({ sync: true })
+    })
   }
 
   return (

@@ -1,17 +1,29 @@
 // The chat list the signed-in pages share, with optimistic rename, pin and delete (Delete has Undo: docs/decisions.md).
-// Rename and pin run through useChange (src/components/ui/optimistic.ts): the change shows over the loaded list until the load after its write has landed, so a write in flight never flicks the row back.
+// A change stays shown until a load lands after its write finished and has it (src/lib/chat/list-changes.ts), so a write in flight never flicks the row back.
 import {
   createContext,
   use,
   useCallback,
+  useEffect,
   useMemo,
-  useOptimistic,
+  useRef,
+  useState,
   type ReactNode,
 } from "react"
 import { useRouter } from "@tanstack/react-router"
 
-import { useChange, useUndoDelete } from "@/components/ui/optimistic"
+import { toast } from "@/components/ui/toast"
+import { useUndoDelete } from "@/components/ui/undo-delete"
 import { deleteChat, pinChat, renameChat } from "@/lib/chat/list"
+import {
+  addChange,
+  afterLoad,
+  applyChanges,
+  dropChange,
+  finishChange,
+  type Patch,
+  type Pending,
+} from "@/lib/chat/list-changes"
 import { forget } from "@/lib/chat/messages-cache"
 import type { ChatSummary } from "@/lib/chat/store"
 
@@ -41,20 +53,7 @@ export function useListChanged() {
   return listChanged
 }
 
-/** What a change sets on a chat. */
-type Patch = Pick<ChatSummary, "id"> & Partial<ChatSummary>
-
-/** The list with `patch` applied, sorted the way the server sorts it (listChats): pins first, then latest activity, then id. */
-function patched(chats: ChatSummary[], patch: Patch): ChatSummary[] {
-  return chats
-    .map((chat) => (chat.id === patch.id ? { ...chat, ...patch } : chat))
-    .toSorted(
-      (a, b) =>
-        Number(b.pinned) - Number(a.pinned) ||
-        b.updatedAt - a.updatedAt ||
-        (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
-    )
-}
+const SHOWN_FOR = 10_000
 
 function focusNewPage() {
   if (
@@ -71,8 +70,6 @@ export function ChatListProvider({
   chats: ChatSummary[]
   children: ReactNode
 }) {
-  const router = useRouter()
-  const [change, writing] = useChange()
   const { hidden, remove } = useUndoDelete({
     message: "Chat deleted",
     failed: "Couldn't delete the chat",
@@ -85,25 +82,65 @@ export function ChatListProvider({
         : loaded.filter((chat) => !hidden.has(chat.id)),
     [loaded, hidden]
   )
-  const [chats, show] = useOptimistic(listed, patched)
+  const [changes, setChanges] = useState<Pending[]>([])
+  const router = useRouter()
+  const writing = useRef(0)
+  const counter = useRef(0)
   const listChanged = useCallback(
     () => (writing.current > 0 ? Promise.resolve() : router.invalidate()),
-    [router, writing]
+    [router]
+  )
+  const chats = useMemo(() => applyChanges(listed, changes), [listed, changes])
+  const [seen, setSeen] = useState(loaded)
+  if (seen !== loaded) {
+    setSeen(loaded)
+    const waiting = afterLoad(changes, loaded)
+    if (waiting !== changes) setChanges(waiting)
+  }
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>())
+  useEffect(() => {
+    const pending = timers.current
+    return () => pending.forEach(clearTimeout)
+  }, [])
+  const change = useCallback(
+    async (next: Patch, write: () => Promise<unknown>, failed: string) => {
+      const seq = (counter.current += 1)
+      const drop = () => setChanges((shown) => dropChange(shown, seq))
+      setChanges((shown) => addChange(shown, next, seq))
+      const timer = setTimeout(drop, SHOWN_FOR)
+      timers.current.add(timer)
+      writing.current += 1
+      try {
+        try {
+          await write()
+          setChanges((shown) => finishChange(shown, seq))
+        } catch {
+          drop()
+          toast.error(failed)
+        }
+        // Held until the list has loaded, so the change's own broadcast
+        // landing meanwhile doesn't start a second load.
+        await router.invalidate({ sync: true })
+      } finally {
+        writing.current -= 1
+      }
+    },
+    [router]
   )
   const actions = useMemo<Omit<ChatList, "chats">>(
     () => ({
       rename: (chat, title) => {
         const clean = title.trim()
         if (clean === "" || clean === chat.title) return
-        change(
-          () => show({ id: chat.id, title: clean }),
+        void change(
+          { id: chat.id, title: clean },
           () => renameChat({ data: { id: chat.id, title: clean } }),
           "Couldn't rename the chat"
         )
       },
       pin: (chat, pinned) =>
-        change(
-          () => show({ id: chat.id, pinned }),
+        void change(
+          { id: chat.id, pinned },
           () => pinChat({ data: { id: chat.id, pinned } }),
           pinned ? "Couldn't pin the chat" : "Couldn't unpin the chat"
         ),
@@ -114,7 +151,7 @@ export function ChatListProvider({
           void router.navigate({ to: "/" }).then(focusNewPage)
       },
     }),
-    [change, show, remove, router]
+    [change, remove, router]
   )
   const list = useMemo(() => ({ chats, ...actions }), [chats, actions])
   return (
