@@ -170,7 +170,7 @@ export function ThreadPreview({ messages }: { messages: UIMessage[] }) {
   )
 }
 
-// memo kept: while a reply streams, it skips every older message (re-renders counted, #371).
+// memo kept on both message parts: the compiler caches the whole mapped list, not each item, so without memo every older turn would re-render on each streamed chunk.
 const QuestionMessage = memo(function QuestionMessage({
   message,
   busy,

@@ -1,5 +1,5 @@
 // The signed-in shell: sidebar column on a computer (rail via toggle or ⌘B), drawer on a phone.
-// The chat list renders only in the browser (it needs the time zone); rows are memoized.
+// The chat list renders only in the browser (it needs the time zone).
 // ScriptOnce notes a phone-header tap before hydration and the button replays it.
 import {
   useDeferredValue,
