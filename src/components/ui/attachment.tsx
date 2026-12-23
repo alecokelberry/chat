@@ -125,12 +125,4 @@ function DocumentAttachment({
   )
 }
 
-export {
-  Attachment,
-  AttachmentContent,
-  AttachmentDescription,
-  AttachmentMedia,
-  AttachmentName,
-  AttachmentTitle,
-  DocumentAttachment,
-}
+export { AttachmentName, DocumentAttachment }
