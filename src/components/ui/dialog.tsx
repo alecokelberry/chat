@@ -5,11 +5,15 @@ import { useShortcut } from "@ui-sdk/react/shortcuts"
 import {
   Dialog as DialogPrimitive,
   DialogBackdrop as DialogBackdropPrimitive,
+  DialogClose as DialogClosePrimitive,
   DialogContent as DialogContentPrimitive,
   DialogTitle,
   createDialogController,
 } from "@ui-sdk/react/dialog"
 
+import { XIcon } from "lucide-react"
+
+import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 type DialogController = ReturnType<typeof createDialogController>
@@ -88,8 +92,29 @@ function DialogContent({
   )
 }
 
+/** A round X that closes the dialog. */
+function DialogClose({
+  className,
+  ...props
+}: React.ComponentProps<typeof DialogClosePrimitive>) {
+  return (
+    <DialogClosePrimitive
+      aria-label="Close"
+      className={cn(
+        buttonVariants({ size: "circle" }),
+        "rounded-full",
+        className
+      )}
+      {...props}
+    >
+      <XIcon className="size-icon" aria-hidden />
+    </DialogClosePrimitive>
+  )
+}
+
 export {
   Dialog,
+  DialogClose,
   DialogContent,
   DialogTitle,
   createDialogController,
