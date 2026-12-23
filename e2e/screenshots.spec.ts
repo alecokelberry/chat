@@ -1,6 +1,14 @@
 import type { Page } from "@playwright/test"
 
-import { expect, replies, send, settled, signInAsDev, test } from "./session"
+import {
+  expect,
+  openDrawer,
+  replies,
+  send,
+  settled,
+  signInAsDev,
+  test,
+} from "./session"
 
 // Screenshot tests: the key screens as pictures, so a change that moves
 // a pixel by accident fails here and one meant shows up in the PR's diff.
@@ -53,22 +61,10 @@ async function chatOnce(page: Page) {
   await expect(page).toHaveURL(/\/c\//)
 }
 
-/** Opens the chat list on a phone, where it's a drawer, once it's in place. */
-async function openDrawer(page: Page) {
-  await page.getByRole("button", { name: "Open sidebar" }).click()
-  const drawer = page.getByRole("dialog", { name: "Chats" })
-  await expect
-    .poll(() =>
-      drawer.evaluate((el) => el.style.getPropertyValue("--drawer-progress"))
-    )
-    .toBe("1")
-  return drawer
-}
-
 /** The chat list: the drawer on a phone, the column on a computer. */
 async function chatList(page: Page, phone: boolean) {
   return phone
-    ? openDrawer(page)
+    ? openDrawer(page, { touch: false })
     : page.getByRole("navigation", { name: "Chats" })
 }
 

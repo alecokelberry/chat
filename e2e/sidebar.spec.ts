@@ -2,11 +2,12 @@ import type { Page } from "@playwright/test"
 
 import { CHATS_CHANGED } from "../src/lib/chat/events"
 import {
-  deleteChatAt,
   closeDeleteToast,
+  deleteChatAt,
   expect,
   expectNoHeldStart,
   greeting,
+  openDrawer,
   recordStartTimes,
   savedMessages,
   send,
@@ -814,8 +815,7 @@ test.describe("on a phone", () => {
   // Rename edits the row without closing the drawer.
   test("a row's menu works in the drawer", async ({ page }) => {
     await startChat(page, "Rename from my phone")
-    await page.getByRole("button", { name: "Open sidebar" }).tap()
-    const drawer = page.getByRole("dialog", { name: "Chats" })
+    const drawer = await openDrawer(page)
     const row = drawer
       .getByRole("listitem")
       .filter({ has: page.locator("a[aria-current=page]") })
