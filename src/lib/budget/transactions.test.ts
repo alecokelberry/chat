@@ -8,6 +8,7 @@ import {
   deleteTransaction,
   listMonth,
   updateTransaction,
+  usedCategories,
 } from "@/lib/budget/transactions"
 import { testD1 } from "@/lib/chat/test-d1"
 
@@ -165,4 +166,26 @@ test("a delete removes the row, and a second delete is harmless", async () => {
   expect((await listMonth(db, "u", "2026-12")).map((item) => item.id)).toEqual([
     "b",
   ])
+})
+
+test("used categories are each kind's distinct names, for that user only, from any month", async () => {
+  await addTransaction(
+    db,
+    "u",
+    row("a", { category: "Pets", day: "2026-01-05" })
+  )
+  await addTransaction(
+    db,
+    "u",
+    row("b", { category: "Pets", day: "2026-12-05" })
+  )
+  await addTransaction(db, "u", row("c", { kind: "in", category: "Gifts" }))
+  await addTransaction(db, "other", row("d", { category: "Secret" }))
+  const used = await usedCategories(db, "u")
+  expect(used.out).toEqual(["Pets"])
+  expect(used.in).toEqual(["Gifts"])
+})
+
+test("a user with no transactions has no used categories", async () => {
+  expect(await usedCategories(db, "u")).toEqual({ in: [], out: [] })
 })

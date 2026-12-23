@@ -161,6 +161,57 @@ test.describe("on a computer", () => {
     await expect(page.getByRole("option", { name: "Dining" })).toHaveCount(0)
   })
 
+  test("a new category typed in the picker is saved and offered next time for the same kind only", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openBudget(page)
+    const name = unique("Pets")
+    const note = unique("Kibble")
+    await page.getByRole("button", { name: "Add", exact: true }).first().click()
+    const dialog = form(page)
+    await dialog.getByRole("textbox", { name: "Amount" }).fill("12")
+    await dialog.getByRole("combobox", { name: "Category" }).fill(name)
+    await page.getByRole("option", { name: `Use “${name}”` }).click()
+    await expect(
+      dialog.getByRole("combobox", { name: "Category" })
+    ).toHaveValue(name)
+    await dialog.getByRole("textbox", { name: "Note (optional)" }).fill(note)
+    await dialog.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(form(page)).toBeHidden()
+    await expect(rowOf(page, note)).toContainText(name)
+
+    for (const reload of [false, true]) {
+      if (reload) {
+        await page.reload()
+        await expect(rowOf(page, note)).toBeVisible()
+      }
+      await page
+        .getByRole("button", { name: "Add", exact: true })
+        .first()
+        .click()
+      const again = form(page)
+      await again.getByRole("combobox", { name: "Category" }).click()
+      await expect(page.getByRole("option", { name })).toBeVisible()
+      await page.keyboard.press("Escape")
+      await again.getByRole("radio", { name: "In" }).click()
+      await again.getByRole("combobox", { name: "Category" }).click()
+      await expect(page.getByRole("option", { name })).toHaveCount(0)
+      await page.keyboard.press("Escape")
+      await page.keyboard.press("Escape")
+      await expect(form(page)).toBeHidden()
+    }
+
+    await page.getByRole("button", { name: "Add", exact: true }).first().click()
+    const typed = form(page).getByRole("combobox", { name: "Category" })
+    await typed.fill(name.toLowerCase())
+    await expect(
+      page.getByRole("option", { name: `Use “${name.toLowerCase()}”` })
+    ).toHaveCount(0)
+    await page.getByRole("option", { name }).click()
+    await expect(typed).toHaveValue(name)
+  })
+
   test("a transaction dated in another month lands in that month", async ({
     page,
   }) => {
@@ -471,5 +522,49 @@ test.describe("on a phone", () => {
     await expect(
       sheet.getByRole("textbox", { name: "Amount" })
     ).toHaveAttribute("inputmode", "decimal")
+  })
+
+  test("a very long category name stays readable in the picker, the breakdown and the list", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.getByRole("button", { name: "Open sidebar" }).click()
+    await page
+      .getByRole("dialog", { name: "Chats" })
+      .getByRole("link", { name: "Budget" })
+      .click()
+    const name = `${unique("Long").replaceAll("-", "")}${"x".repeat(40)}`.slice(
+      0,
+      40
+    )
+    const note = unique("Wide")
+    const overflows = () =>
+      page.evaluate(
+        () => document.documentElement.scrollWidth > window.innerWidth
+      )
+    await main(page)
+      .getByRole("button", { name: "Add", exact: true })
+      .first()
+      .click()
+    const sheet = form(page)
+    await sheet.getByRole("textbox", { name: "Amount" }).fill("9")
+    await sheet.getByRole("combobox", { name: "Category" }).fill(name)
+    await page.getByRole("option", { name: `Use “${name}”` }).click()
+    await expect(sheet.getByRole("combobox", { name: "Category" })).toHaveValue(
+      name
+    )
+    await sheet.getByRole("textbox", { name: "Note (optional)" }).fill(note)
+    await sheet.getByRole("button", { name: "Add", exact: true }).click()
+    await expect(form(page)).toBeHidden()
+    await expect(rowOf(page, note)).toContainText(name)
+    expect(await overflows()).toBe(false)
+
+    await main(page)
+      .getByRole("button", { name: "Add", exact: true })
+      .first()
+      .click()
+    await form(page).getByRole("combobox", { name: "Category" }).click()
+    await expect(page.getByRole("option", { name })).toBeVisible()
+    expect(await overflows()).toBe(false)
   })
 })
