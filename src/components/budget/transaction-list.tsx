@@ -4,7 +4,12 @@ import { useRef } from "react"
 import { EllipsisIcon, PlusIcon, Trash2Icon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@/components/ui/menu"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import type { Transaction } from "@/lib/budget/items"
 import { formatSigned } from "@/lib/budget/money"
 import type { DayGroup } from "@/lib/budget/month"
@@ -90,8 +95,8 @@ function TransactionRow({
           {formatSigned(item.amount, item.kind)}
         </span>
       </Button>
-      <Menu>
-        <MenuTrigger
+      <DropdownMenu>
+        <DropdownMenuTrigger
           render={
             <Button
               variant="ghost"
@@ -101,14 +106,14 @@ function TransactionRow({
           }
         >
           <EllipsisIcon aria-hidden />
-        </MenuTrigger>
-        <MenuContent
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
           align="end"
           finalFocus={() =>
             deleting.current ? document.getElementById("main") : null
           }
         >
-          <MenuItem
+          <DropdownMenuItem
             destructive
             data-agent-confirm="Delete this transaction"
             onSelect={() => {
@@ -118,9 +123,9 @@ function TransactionRow({
           >
             <Trash2Icon aria-hidden />
             Delete
-          </MenuItem>
-        </MenuContent>
-      </Menu>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </li>
   )
 }

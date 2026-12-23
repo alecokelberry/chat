@@ -63,7 +63,7 @@ import {
 import { ChatIcon } from "@/components/ui/chat-icons"
 import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
-import { Menu } from "@/components/ui/menu"
+import { DropdownMenu } from "@/components/ui/dropdown-menu"
 import { useToggleTheme } from "@/components/ui/preferences"
 import {
   NEW_CHAT_SHORTCUT,
@@ -248,7 +248,7 @@ function ChatRow({ id, children }: { id: string; children: ReactNode }) {
   return (
     <CommandRow>
       {children}
-      <Menu>
+      <DropdownMenu>
         <CommandRowAction
           aria-label={`Actions for ${chat.title ?? "New chat"}`}
         >
@@ -260,7 +260,7 @@ function ChatRow({ id, children }: { id: string; children: ReactNode }) {
           deletedFocus={() => state.field.current}
           container={state.menus}
         />
-      </Menu>
+      </DropdownMenu>
     </CommandRow>
   )
 }

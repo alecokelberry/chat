@@ -554,11 +554,11 @@ test.describe("actions", () => {
 
   test("Toggle sidebar collapses the rail and back", async ({ page }) => {
     await signInAsDev(page)
-    await expect(sidebar(page)).not.toHaveAttribute("data-collapsed")
+    await expect(sidebar(page)).not.toHaveAttribute("data-collapsible")
     await run(page, "toggle", "Toggle sidebar")
-    await expect(sidebar(page)).toHaveAttribute("data-collapsed")
+    await expect(sidebar(page)).toHaveAttribute("data-collapsible", "icon")
     await run(page, "toggle", "Toggle sidebar")
-    await expect(sidebar(page)).not.toHaveAttribute("data-collapsed")
+    await expect(sidebar(page)).not.toHaveAttribute("data-collapsible")
   })
 
   test("a phone's palette has no Toggle sidebar", async ({ page }) => {

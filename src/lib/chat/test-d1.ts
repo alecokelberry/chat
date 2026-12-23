@@ -4,7 +4,7 @@ import { readdirSync, readFileSync } from "node:fs"
 import { DatabaseSync, type SQLInputValue } from "node:sqlite"
 
 const isInput = (value: unknown): value is SQLInputValue =>
-  typeof value === "string" || typeof value === "number"
+  value === null || typeof value === "string" || typeof value === "number"
 
 export function testD1() {
   const sqlite = new DatabaseSync(":memory:")
@@ -45,5 +45,5 @@ export function testD1() {
     },
   } as unknown as D1Database
 
-  return { sqlite, d1, isInput }
+  return { sqlite, d1 }
 }

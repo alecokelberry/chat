@@ -307,7 +307,7 @@ const fixture = (path: string, mimeType: string) => ({
 const chips = (page: Page) =>
   page
     .getByRole("list", { name: "Attached files" })
-    .locator("[data-slot=file-chip]")
+    .locator("[data-slot=attachment]")
 
 test("a PDF, a text file and a code file reach the model as text, and stay as chips", async ({
   page,

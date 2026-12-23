@@ -153,7 +153,7 @@ function AccountPage({ account }: { account: Account }) {
     <SettingsCard>
       <SettingsRow
         leading={
-          <Avatar>
+          <Avatar size="lg">
             <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
           </Avatar>
         }

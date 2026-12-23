@@ -15,7 +15,7 @@ import {
 import { FocusModality } from "@/components/ui/focus-modality"
 import { AppPreferences, THEME_COLOR_SCRIPT } from "@/components/ui/preferences"
 import { PressFeedback } from "@/components/ui/press-feedback"
-import { Toasts } from "@/components/ui/toast"
+import { Toaster } from "@/components/ui/toast"
 import { Viewport } from "@/components/ui/viewport"
 import { ACCENT_SCRIPT, savedTheme, THEME_COLOR } from "@/lib/theme"
 
@@ -70,7 +70,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <FocusModality />
         <PressFeedback />
         <Viewport />
-        <Toasts />
+        <Toaster />
         <Scripts />
       </body>
     </html>

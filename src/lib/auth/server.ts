@@ -181,3 +181,12 @@ export function getAuth() {
   auth ??= createAuth()
   return auth
 }
+
+/** The session these request headers carry, or null when nobody is signed in: the one place a session is
+ *  read. `fresh` skips Better Auth's cookie cache, for a value that must show an edit made a moment ago. */
+export function readSession(headers: Headers, { fresh = false } = {}) {
+  return getAuth().api.getSession({
+    headers,
+    ...(fresh ? { query: { disableCookieCache: true } } : {}),
+  })
+}

@@ -35,7 +35,7 @@ test("the toggle collapses the sidebar to a rail, and it stays after a reload", 
 
   // The server renders the rail, so a reload never shows the column.
   const html = await (await page.request.get("/")).text()
-  expect(html).toMatch(/<nav[^>]*data-collapsed/)
+  expect(html).toMatch(/<nav[^>]*data-collapsible="icon"/)
   await page.reload()
   expect(await width(page)).toBe(56)
 
@@ -57,7 +57,7 @@ test("⌘B or Ctrl+B toggles it at once, even while typing", async ({ page }) =>
   })
   await page.getByRole("textbox", { name: "Message" }).click()
   await page.keyboard.press("ControlOrMeta+b")
-  await expect(sidebar(page)).toHaveAttribute("data-collapsed")
+  await expect(sidebar(page)).toHaveAttribute("data-collapsible", "icon")
   await expect(sidebar(page)).toHaveAttribute("data-was-instant")
   expect(await width(page)).toBe(56)
   await page.keyboard.press("ControlOrMeta+b")

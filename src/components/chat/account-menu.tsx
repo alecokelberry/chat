@@ -6,16 +6,16 @@ import type { SettingsController } from "@/components/chat/settings-dialog"
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItem,
-  MenuSeparator,
-  MenuTrigger,
-} from "@/components/ui/menu"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuLabel,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { useToggleTheme } from "@/components/ui/preferences"
-import { SidebarRow } from "@/components/ui/sidebar"
+import { SidebarMenuButton } from "@/components/ui/sidebar"
 import { ThemeIcon } from "@/components/ui/theme-icon"
 import {
   Tooltip,
@@ -40,13 +40,13 @@ export function AccountMenu({
   const signOut = useSignOut()
   return (
     <>
-      <Menu>
+      <DropdownMenu>
         <Tooltip disabled={!tooltip}>
           <TooltipTrigger
             render={
-              <MenuTrigger
+              <DropdownMenuTrigger
                 render={
-                  <SidebarRow
+                  <SidebarMenuButton
                     variant="account"
                     aria-label={tooltip ? account.name : undefined}
                   />
@@ -61,7 +61,7 @@ export function AccountMenu({
           </TooltipTrigger>
           <TooltipContent side="right">{account.name}</TooltipContent>
         </Tooltip>
-        <MenuContent
+        <DropdownMenuContent
           side="top"
           data-theme-menu
           className={
@@ -70,28 +70,33 @@ export function AccountMenu({
               : "data-[presentation=popover]:w-(--anchor-width)"
           }
         >
-          <MenuGroup>
-            <MenuGroupLabel>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>
               {account.name}
               <small>{account.email}</small>
-            </MenuGroupLabel>
-          </MenuGroup>
-          <MenuSeparator />
-          <MenuItem onSelect={() => void settings.open({ payload: "account" })}>
+            </DropdownMenuLabel>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            onSelect={() => void settings.open({ payload: "account" })}
+          >
             <SettingsIcon aria-hidden />
             Settings
-          </MenuItem>
-          <MenuItem closeOnSelect={false} onSelect={toggleTheme}>
+          </DropdownMenuItem>
+          <DropdownMenuItem closeOnSelect={false} onSelect={toggleTheme}>
             <ThemeIcon />
             Theme
-          </MenuItem>
-          <MenuSeparator />
-          <MenuItem data-agent-confirm={SIGN_OUT_CONFIRM} onSelect={signOut}>
+          </DropdownMenuItem>
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            data-agent-confirm={SIGN_OUT_CONFIRM}
+            onSelect={signOut}
+          >
             <LogOutIcon aria-hidden />
             Sign out
-          </MenuItem>
-        </MenuContent>
-      </Menu>
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </>
   )
 }
