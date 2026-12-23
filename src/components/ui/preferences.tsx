@@ -1,5 +1,5 @@
 // Saved choices: ui-sdk's Preferences in localStorage. The color scheme and code wrap go on <html> as data attributes, set by an inline script before first paint.
-// The status bar follows the theme through a cookie (src/lib/theme.ts), StatusBarColor and nudgeStatusBar.
+// The status bar follows the theme through a cookie (src/lib/theme.ts), StatusBarColor and nudgeStatusBar (src/lib/status-bar.ts), and dims with the scrims (src/lib/scrim-status-bar.ts).
 import * as React from "react"
 import { useRouter } from "@tanstack/react-router"
 
@@ -15,6 +15,7 @@ import {
 import { Preferences, usePreference } from "@ui-sdk/react/preferences"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 
+import { nudgeStatusBar } from "@/lib/status-bar"
 import { nextTheme, saveTheme, THEME_COLOR, themeCookie } from "@/lib/theme"
 
 const STORAGE_KEY = "theme"
@@ -93,6 +94,19 @@ function StatusBarColor() {
     shown.current = resolved
     return nudgeStatusBar()
   }, [resolved])
+  React.useEffect(() => {
+    // navigator.standalone is iOS's alone.
+    if (!("standalone" in navigator)) return
+    let stop = () => {}
+    let gone = false
+    void import("@/lib/scrim-status-bar").then(({ watchScrim }) => {
+      if (!gone) stop = watchScrim()
+    })
+    return () => {
+      gone = true
+      stop()
+    }
+  }, [])
   return null
 }
 
@@ -120,81 +134,6 @@ function schemeShowing() {
   const scheme = choiceShowing()
   if (scheme === "light" || scheme === "dark") return scheme
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
-}
-
-/** Makes iOS recolor the status bar from the new background: WebKit samples the top and bottom edges only when a fixed or sticky bar is added or removed,
- *  never while a top-layer popover shows, so one frame shows such a bar and lifts the open popovers out (liftOut). Returns its cleanup. */
-function nudgeStatusBar() {
-  let undo = () => {}
-  let second = 0
-  const first = requestAnimationFrame(() => {
-    const strips = ["top:0", "bottom:0"].map((edge) => {
-      const strip = document.createElement("div")
-      strip.ariaHidden = "true"
-      strip.dataset.slot = "status-bar-nudge"
-      strip.style.cssText = `position:fixed;left:0;right:0;${edge};height:16px;background:var(--background);opacity:0.12;pointer-events:none;z-index:2147483647`
-      return strip
-    })
-    // navigator.standalone is iOS's alone.
-    const putBack =
-      "standalone" in navigator
-        ? [...document.querySelectorAll<HTMLElement>(":popover-open")].map(
-            liftOut
-          )
-        : []
-    for (const strip of strips) document.body.appendChild(strip)
-    undo = () => {
-      for (const strip of strips) strip.remove()
-      for (const back of putBack) back()
-      undo = () => {}
-    }
-    second = requestAnimationFrame(() => undo())
-  })
-  return () => {
-    cancelAnimationFrame(first)
-    cancelAnimationFrame(second)
-    undo()
-  }
-}
-
-function liftOut(el: HTMLElement, index: number) {
-  const box = el.getBoundingClientRect()
-  const focused = document.activeElement
-  const dim = backdropFill(el)
-  const set: [string, string][] = [
-    ["display", getComputedStyle(el).display],
-    ["z-index", String(2147483000 + index)],
-    ["width", `${box.width}px`],
-    ["height", `${box.height}px`],
-  ]
-  if (dim !== null) set.push(["background-color", dim])
-  const before = set.map(([name]): [string, string] => [
-    name,
-    el.style.getPropertyValue(name),
-  ])
-  for (const [name, value] of set) el.style.setProperty(name, value)
-  el.hidePopover()
-  const moved = el.getBoundingClientRect()
-  const shift = `${box.x - moved.x}px ${box.y - moved.y}px`
-  const translate = el.style.getPropertyValue("translate")
-  if (moved.x !== box.x || moved.y !== box.y)
-    el.style.setProperty("translate", shift)
-  return () => {
-    el.showPopover()
-    for (const [name, value] of before) el.style.setProperty(name, value)
-    el.style.setProperty("translate", translate)
-    if (focused instanceof HTMLElement && document.activeElement !== focused)
-      focused.focus({ preventScroll: true })
-  }
-}
-
-function backdropFill(el: HTMLElement) {
-  const backdrop = getComputedStyle(el, "::backdrop")
-  const rgb = /rgba?\(([^)]+)\)/.exec(backdrop.backgroundColor)?.[1]
-  if (rgb === undefined) return null
-  const [r, g, b, a = 1] = rgb.split(",").map(Number)
-  const alpha = a * Number(backdrop.opacity)
-  return alpha > 0 ? `rgb(${r} ${g} ${b} / ${alpha})` : null
 }
 
 function useToggleTheme() {
