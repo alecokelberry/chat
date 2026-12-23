@@ -3,7 +3,8 @@
 // model in history state (its files go ahead in memory,
 // src/lib/chat/attachments.ts), which that page sends once it's connected
 // (src/routes/_app/c.$id.tsx). The id is picked as the page opens, and the
-// layout connects to that chat's agent then (src/components/chat/warm-agent.tsx).
+// layout connects to that chat's agent then (src/components/chat/warm-agent.tsx);
+// a press of Send waits for that socket to exist, so a question can't die with this page.
 // The chat screen's code loads once the browser is idle (src/routes/_app/route.tsx), or
 // sooner, as the composer takes focus: the router keeps this page up until that code is
 // in, so a send that beat it would look like nothing happened (#482).
@@ -26,10 +27,11 @@ function SavedNewChat() {
   // The chat this page will start, picked as it opens so its connection
   // can open before the first send (warm-agent.tsx).
   const [id] = useState(() => crypto.randomUUID())
-  useWarmChat(id)
+  const connected = useWarmChat(id)
   return (
     <NewChat
       isPrivate={false}
+      connecting={!connected}
       onWriting={() =>
         void router.loadRouteChunk(router.routesById["/_app/c/$id"])
       }
