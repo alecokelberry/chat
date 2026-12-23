@@ -50,8 +50,9 @@ function freshAccount(look: number, testNumber: number) {
   return String(100 + attempt * 12 + look * 6 + testNumber)
 }
 
-/** A reply's "Super · 0.1s": how long the mock took varies. */
-const took = (page: Page) => [page.getByText(/ · \d+(\.\d)?s$/)]
+/** A reply's "Super · <1s" or "Super · 1.2s": how long the mock took varies
+ *  with the runner, and a slow one pushes it past a second. */
+const took = (page: Page) => [page.getByText(/ · (<1|\d+(\.\d)?)s$/)]
 
 /** Sends a message in a new chat and waits for the mock's reply. */
 async function chatOnce(page: Page) {
