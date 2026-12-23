@@ -5,19 +5,12 @@ import {
   PopoverContent as PopoverContentPrimitive,
   Popover as PopoverPrimitive,
   PopoverTitle as PopoverTitlePrimitive,
-  PopoverTrigger as PopoverTriggerPrimitive,
 } from "@ui-sdk/react/popover"
 
 import { cn } from "@/lib/utils"
 
 function Popover(props: React.ComponentProps<typeof PopoverPrimitive>) {
   return <PopoverPrimitive presentation="auto" {...props} />
-}
-
-function PopoverTrigger(
-  props: React.ComponentProps<typeof PopoverTriggerPrimitive>
-) {
-  return <PopoverTriggerPrimitive {...props} />
 }
 
 function PopoverContent({
@@ -57,4 +50,5 @@ function PopoverTitle({
   )
 }
 
-export { Popover, PopoverContent, PopoverTitle, PopoverTrigger }
+export { PopoverTrigger } from "@ui-sdk/react/popover"
+export { Popover, PopoverContent, PopoverTitle }
