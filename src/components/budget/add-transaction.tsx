@@ -123,6 +123,7 @@ function AddForm({ onAdd }: { onAdd: (transaction: Transaction) => void }) {
         <FieldLabel>Amount</FieldLabel>
         <NumberInput
           locale="en-US"
+          placeholder="$0.00"
           format={{ style: "currency", currency: "USD" }}
           min={0}
           max={AMOUNT_MAX / 100}

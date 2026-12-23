@@ -11,14 +11,20 @@ import { cn } from "@/lib/utils"
 
 function NumberInput({
   className,
+  placeholder,
   ...props
-}: Omit<React.ComponentProps<typeof NumberInputPrimitive>, "children">) {
+}: Omit<React.ComponentProps<typeof NumberInputPrimitive>, "children"> & {
+  placeholder?: string
+}) {
   return (
     <NumberInputPrimitive className={cn("flex", className)} {...props}>
       <NumberInputGroup
         className={cn("flex w-full items-center px-3", fieldGroupBox)}
       >
-        <NumberInputControl className="w-full min-w-0 bg-transparent field-text text-foreground tabular-nums outline-hidden selection:bg-secondary-active placeholder:text-muted-foreground" />
+        <NumberInputControl
+          placeholder={placeholder}
+          className="w-full min-w-0 bg-transparent field-text text-foreground tabular-nums outline-hidden selection:bg-secondary-active placeholder:text-muted-foreground"
+        />
       </NumberInputGroup>
     </NumberInputPrimitive>
   )
