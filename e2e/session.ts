@@ -5,6 +5,7 @@ import {
   type FileChooser,
   type Locator,
   type Page,
+  type Request,
 } from "@playwright/test"
 
 import { BASE_URL, E2E_SETUP_CODE } from "../playwright.config"
@@ -15,6 +16,7 @@ import { BASE_URL, E2E_SETUP_CODE } from "../playwright.config"
 export const test = base.extend<{
   allowedProblems: RegExp[]
   pageProblems: void
+  stuckRequests: void
 }>({
   allowedProblems: [[], { option: true }],
   pageProblems: [
@@ -35,6 +37,29 @@ export const test = base.extend<{
         (problem) => !allowedProblems.some((allowed) => allowed.test(problem))
       )
       expect(unexpected, "the page reported problems").toEqual([])
+    },
+    { auto: true },
+  ],
+  // A failed test gets the requests still waiting for an answer, and each page's address, attached: CI keeps no trace of a
+  // first attempt, and a page stuck on a slow download shows nothing else (#472).
+  stuckRequests: [
+    async ({ context }, use, testInfo) => {
+      const waiting = new Map<Request, number>()
+      context.on("request", (request) => waiting.set(request, Date.now()))
+      const done = (request: Request) => waiting.delete(request)
+      context.on("requestfinished", done)
+      context.on("requestfailed", done)
+      await use()
+      if (testInfo.status === testInfo.expectedStatus) return
+      const now = Date.now()
+      const lines = [
+        ...context.pages().map((page) => `page ${page.url()}`),
+        ...[...waiting].map(
+          ([request, at]) =>
+            `waiting ${Math.round((now - at) / 100) / 10} s: ${request.method()} ${request.url()}`
+        ),
+      ]
+      await testInfo.attach("stuck-requests", { body: lines.join("\n") })
     },
     { auto: true },
   ],
@@ -273,12 +298,27 @@ export async function tokensOf(page: Page, model: string) {
   return Number(/([\d,]+) tokens?$/.exec(text)?.[1]?.replaceAll(",", "") ?? 0)
 }
 
-/** Sends once the last reply is over: the composer ignores Enter while a reply streams, and the last word shows before the stream ends. */
+/** Sends once the last reply is over: the composer ignores Enter while a reply streams, and the last word shows before the stream ends.
+ *  From a new chat, it also waits for the chat screen's code, which the page loads once it's idle (src/routes/_app/route.tsx): a send
+ *  moments after hydration, as no person types, would otherwise wait on that download, and the router keeps the new chat's page up
+ *  until it lands (#472: over 10 s once on a busy runner). */
 export async function send(page: Page, text: string) {
   const message = page.getByRole("textbox", { name: "Message" })
   await expect(
     page.getByRole("button", { name: "Stop", exact: true })
   ).toHaveCount(0)
+  if (new URL(page.url()).pathname === "/")
+    await expect
+      .poll(
+        () =>
+          page.evaluate(() =>
+            performance
+              .getEntriesByType("resource")
+              .some((entry) => /\/c\._id-[\w-]+\.js$/.test(entry.name))
+          ),
+        { message: "the chat screen's code loads while the new chat is idle" }
+      )
+      .toBe(true)
   await message.fill(text)
   const touch = await page.evaluate(
     () => matchMedia("(pointer: coarse)").matches
