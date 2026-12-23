@@ -15,7 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useToggleTheme } from "@/components/ui/preferences"
-import { SidebarRow } from "@/components/ui/sidebar"
+import { SidebarMenuButton } from "@/components/ui/sidebar"
 import { ThemeIcon } from "@/components/ui/theme-icon"
 import {
   Tooltip,
@@ -46,7 +46,7 @@ export function AccountMenu({
             render={
               <DropdownMenuTrigger
                 render={
-                  <SidebarRow
+                  <SidebarMenuButton
                     variant="account"
                     aria-label={tooltip ? account.name : undefined}
                   />
