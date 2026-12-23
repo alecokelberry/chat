@@ -72,6 +72,14 @@ WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the re
 - **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it.
 - **Copy:** loading states and placeholders end in "…" (`Loading…`, `Ask anything…`).
 
+## Components
+
+`src/components/ui` holds every part, in shadcn's file shapes on ui-sdk (`docs/decisions.md` says why each is as it is). Feature parts live in `components/chat`, `budget`, `library` and `settings`.
+
+- **From shadcn's registry, restyled:** Attachment, Avatar, Bubble, Card, Code Block (shell only), Dropdown Menu (names only), Empty, Input Group, Item, Message, Popover, Sidebar (names and attributes only), Tabs, Toast, Toggle, Toggle Group, Trace.
+- **Ours, same names as shadcn's:** Button, Command, Dialog, Field, Kbd, Spinner, Tooltip, and the Message Scroller. The registry's versions would drop the phone sheet, keyboard lift, windowed rows, shortcut hints or a smooth long-chat scroll.
+- **Not in shadcn:** Carousel, Date Picker, File Input, Image Viewer, Meter, Segmented Control, Usage, Settings layout and the rest of the app's own parts.
+
 ## Which ui-sdk part
 
 Every control is a ui-sdk part, so keyboards, screen readers and agents all see it. Pick from the ui-sdk skill's table; anything pressable is a Button, never a raw `<button>`, and a destructive action offers Undo in a toast instead of a confirm (Delete), or confirms in an AlertDialog where nothing can be put back.

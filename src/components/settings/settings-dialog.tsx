@@ -17,7 +17,7 @@ export const createSettingsController = () =>
 
 export type SettingsController = ReturnType<typeof createSettingsController>
 
-const load = () => import("@/components/chat/settings")
+const load = () => import("@/components/settings/settings-window")
 const Settings = lazy(() =>
   load().then(({ Settings }) => ({ default: Settings }))
 )

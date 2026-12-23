@@ -1,4 +1,4 @@
-// Settings' look (the window is src/components/chat/settings.tsx): a left nav of Tabs and the section's page of Cards of Items.
+// Settings' look (the window is src/components/settings/settings-window.tsx): a left nav of Tabs and the section's page of Cards of Items.
 // Below md the nav and the page take turns in the sheet: `page` on SettingsLayout shows the page, with a back button.
 import type * as React from "react"
 import {
