@@ -8,19 +8,12 @@ import { cn } from "@/lib/utils"
 
 const TAIL = 8
 
-function Attachment({
-  className,
-  state = "done",
-  ...props
-}: React.ComponentProps<"div"> & {
-  state?: "idle" | "uploading" | "processing" | "error" | "done"
-}) {
+function Attachment({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="attachment"
-      data-state={state}
       className={cn(
-        "group/attachment flex h-14 w-44 max-w-full min-w-0 shrink-0 items-center gap-2.5 rounded-xl border border-border bg-muted px-2.5 text-start text-sm",
+        "flex h-14 w-44 max-w-full min-w-0 shrink-0 items-center gap-2.5 rounded-xl border border-border bg-muted px-2.5 text-start text-sm",
         className
       )}
       {...props}
