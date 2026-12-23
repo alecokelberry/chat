@@ -3,11 +3,12 @@
 // Test builds put toast() on window so e2e can show one. Agents see the region while a toast shows (so they can press Undo); empty, it's left out.
 import { OverlayHost } from "@ui-sdk/react/overlays"
 import * as ToastPrimitive from "@ui-sdk/react/toast"
-import { toast } from "@ui-sdk/react/toast"
 import type * as React from "react"
 
 import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/media"
+
+const toast = ToastPrimitive.toast
 
 if (import.meta.env.MODE === "test" && typeof window !== "undefined") {
   Object.assign(window, { toast })
