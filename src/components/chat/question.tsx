@@ -18,7 +18,11 @@ import {
   QuestionAttachments,
   useAttachments,
 } from "@/components/chat/attachments"
-import { CopyAction, MessageAction } from "@/components/chat/message-action"
+import {
+  CopyAction,
+  copyText,
+  MessageAction,
+} from "@/components/chat/message-action"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
 import {
   DropdownMenu,
@@ -83,7 +87,8 @@ export function Question({
           {text !== "" && <QuestionBubble>{text}</QuestionBubble>}
           <MessageToolbar
             aria-label="Question actions"
-            reveal="menu"
+            reveal="hover"
+            menuOnTouch
             align="end"
           >
             <MessageAction
@@ -106,7 +111,7 @@ export function Question({
         {text !== "" && (
           <DropdownMenuItem
             onSelect={() => {
-              navigator.clipboard.writeText(text).catch(() => undefined)
+              void copyText(text)
             }}
           >
             <CopyIcon aria-hidden />

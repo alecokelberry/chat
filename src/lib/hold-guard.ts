@@ -17,13 +17,19 @@ export function useHoldGuard() {
       const event = details.event
       if (event instanceof PointerEvent && event.pointerType === "touch") {
         holding.current = true
-        document.addEventListener(
-          "pointerup",
-          () => {
-            setTimeout(() => (holding.current = false), 400)
-          },
-          { once: true, capture: true }
-        )
+        // A hold can end in pointercancel (the browser takes the gesture over); a timeout covers neither firing.
+        const release = () => {
+          clearTimeout(giveUp)
+          for (const type of ["pointerup", "pointercancel"])
+            document.removeEventListener(type, release, true)
+          setTimeout(() => (holding.current = false), 400)
+        }
+        const giveUp = setTimeout(release, 10_000)
+        for (const type of ["pointerup", "pointercancel"])
+          document.addEventListener(type, release, {
+            once: true,
+            capture: true,
+          })
       }
     } else if (holding.current && details.reason === "outside-press") {
       details.cancel()
