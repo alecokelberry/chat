@@ -36,7 +36,6 @@ export function useUndoDelete({
           label: "Undo",
           onAction: () => {
             undone = true
-            hide(id, false)
           },
         },
         onDismiss: () => {
@@ -46,13 +45,10 @@ export function useUndoDelete({
               await run(id)
             } catch {
               toast.error(failed)
-            }
-            // The row stays hidden until the list has loaded without it (or, after a failure, with it).
-            try {
-              await router.invalidate()
-            } finally {
               hide(id, false)
             }
+            // Deleted rows stay hidden: a list that still holds one (a row this tab added, a load before the delete) must not bring it back.
+            await router.invalidate().catch(() => undefined)
           })()
         },
       })

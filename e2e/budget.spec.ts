@@ -388,6 +388,8 @@ test.describe("on a computer", () => {
     await page.evaluate(() => window.toast.dismiss())
     await expect(toasts(page)).toHaveCount(0)
     await settled(page)
+    // A row this tab added is still in its saved list, and must not come back.
+    await expect(rowOf(page, note)).toHaveCount(0)
     await page.reload()
     await expect(
       main(page).getByText("Nothing logged this month.")
