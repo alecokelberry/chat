@@ -33,18 +33,16 @@ const KB = 1024
 // Nov 30 for ui-sdk beta.20 (measured 262.8, under 1 KB more), then to 268
 // Dec 3 for React Compiler (measured 264.8): its memo cache code adds about
 // 2 KB to sign-in, 10 KB to a new chat and 14 KB to a saved chat, the last
-// two still under their budgets. A new chat's rose to 392 the same day for the
-// Budget route (measured 387.4, about 4 KB more): its loader, search checks and
-// month helpers sit in the route tree's entry, and its page is a chunk.
+// two still under their budgets.
 // Dec 23, ui-sdk beta.26: sign-in rose to 276, a new chat to 402, a saved chat to 696
-// (measured 274.8, 400.2 and 691: about 7 KB more in each, from core). A new chat's rose to 404 for the
-// Budget's edit and delete (#428): two more server function stubs in the route tree's entry (measured 402.2).
+// (measured 274.8, 400.2 and 691: about 7 KB more in each, from core).
 // Server functions with middleware (the signed-in guard, #503) add 1.2 KB to sign-in (measured 276.7): 278, and a new chat 404 to 406 (measured 404.1).
 // Trace for a reply's steps (#441): a saved chat 696 to 697 (measured 696.01, 8 bytes over; the step moved from one file to Trace, Collapsible and step).
+// The Budget page's removal (Dec 23) brought them down: sign-in 277, a new chat 401, a saved chat 693 (measured 274.5, 397.4 and 689.0).
 const budgets = {
-  "sign-in": 278,
-  "a new chat": 406,
-  "a saved chat": 697,
+  "sign-in": 277,
+  "a new chat": 401,
+  "a saved chat": 693,
 }
 
 /** Strings only the sign-in code's scripts hold, one per package the client
