@@ -3,15 +3,7 @@
 // memory (src/lib/chat/first-question.ts) and sends it at once on the layout's
 // socket, else once its own opens, showing it with the waiting marker from the
 // moment of Send; a reload mid-reply resumes the stream.
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter, useSearch } from "@tanstack/react-router"
 import { useAgentChat } from "@cloudflare/ai-chat/react"
 import type { ChatStatus } from "ai"
@@ -65,13 +57,7 @@ const sentWith = (model: ModelKey) => ({
 const replying = (status: ChatStatus, isStreaming: boolean) =>
   status === "submitted" || status === "streaming" || isStreaming
 
-export const Chat = memo(function Chat({
-  id,
-  isPrivate,
-}: {
-  id: string
-  isPrivate?: boolean
-}) {
+export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
   const [first] = useState(() => handedOff(id))
   const isNew = first !== undefined
   const router = useRouter()
@@ -133,19 +119,20 @@ export const Chat = memo(function Chat({
 
   const previewing = previewEnabled && data !== undefined
   const { thread } = waiting
-  const shown = useMemo(() => previewMessages(thread, data), [thread, data])
-  const onEdit = useCallback(
-    (messageId: string, text: string, attachments: AttachmentPart[]) => {
-      if (previewing) return
-      setStopped(false)
-      void sendMessage({
-        parts: questionParts(text, attachments),
-        messageId,
-        metadata: sentWith(model),
-      })
-    },
-    [previewing, sendMessage, model]
-  )
+  const shown = previewMessages(thread, data)
+  const onEdit = (
+    messageId: string,
+    text: string,
+    attachments: AttachmentPart[]
+  ) => {
+    if (previewing) return
+    setStopped(false)
+    void sendMessage({
+      parts: questionParts(text, attachments),
+      messageId,
+      metadata: sentWith(model),
+    })
+  }
   const busy = waiting.unsent || replying(status, isStreaming)
   return (
     <>
@@ -189,4 +176,4 @@ export const Chat = memo(function Chat({
       </div>
     </>
   )
-})
+}

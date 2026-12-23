@@ -70,6 +70,7 @@ function useAnchors(
 ) {
   const lastAnchor = React.useRef<Element | null>(null)
   const holding = React.useRef(true)
+  // Kept: the compiler skips useAnchors (it mutates a ref's value).
   const letGo = React.useCallback(() => {
     holding.current = false
   }, [])

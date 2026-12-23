@@ -2,11 +2,8 @@
 // The chat list renders only in the browser (it needs the time zone); rows are memoized.
 // ScriptOnce notes a phone-header tap before hydration and the button replays it.
 import {
-  memo,
-  useCallback,
   useDeferredValue,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -119,7 +116,7 @@ export function ChatSidebar({
   const { chats } = useChatList()
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
-  const close = useCallback(() => setOpen(false), [])
+  const close = () => setOpen(false)
   const [search] = useState(createSearchController)
   const [settings] = useState(createSettingsController)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -342,25 +339,15 @@ function ChatList({
   const [renaming, setRenaming] = useState<string | null>(null)
   const [all, setAll] = useState(false)
   const { open, setOpen, sort, setSort } = useChatsSection()
-  const sorted = useMemo(() => sortChats(chats, sort), [chats, sort])
+  const sorted = sortChats(chats, sort)
   const pinCount = sorted.filter((chat) => chat.pinned).length
   const more = !all && sorted.length - pinCount > SHOW_FIRST
-  const listed = useMemo(() => {
-    const shown = more ? sorted.slice(0, pinCount + SHOW_FIRST) : sorted
-    return limit === undefined ? shown : shown.slice(0, limit)
-  }, [sorted, more, pinCount, limit])
+  const capped = more ? sorted.slice(0, pinCount + SHOW_FIRST) : sorted
+  const listed = limit === undefined ? capped : capped.slice(0, limit)
   const shown = useDeferredValue(listed, NO_CHATS)
-  const groups = useMemo(
-    () => groupChats(shown, Date.now(), sort),
-    [shown, sort]
-  )
-  const [pinned, dated] = useMemo(
-    () => [
-      groups.filter((group) => group.label === "Pinned"),
-      groups.filter((group) => group.label !== "Pinned"),
-    ],
-    [groups]
-  )
+  const groups = groupChats(shown, Date.now(), sort)
+  const pinned = groups.filter((group) => group.label === "Pinned")
+  const dated = groups.filter((group) => group.label !== "Pinned")
   const list = useRef<HTMLDivElement>(null)
   const focusNext = useRef<string | null>(null)
   useEffect(() => {
@@ -377,7 +364,7 @@ function ChatList({
     focusNext.current = sorted[pinCount + SHOW_FIRST]?.id ?? null
     setAll(true)
   }
-  const stopRenaming = useCallback(() => setRenaming(null), [])
+  const stopRenaming = () => setRenaming(null)
   const rows = (chats: ChatSummary[]) =>
     chats.map((chat) => (
       <ChatRow
@@ -469,7 +456,7 @@ function ChatGroup({
   )
 }
 
-const ChatRow = memo(function ChatRow({
+function ChatRow({
   id,
   title,
   pinned,
@@ -525,4 +512,4 @@ const ChatRow = memo(function ChatRow({
       </DropdownMenu>
     </SidebarMenuItem>
   )
-})
+}

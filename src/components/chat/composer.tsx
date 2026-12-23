@@ -92,6 +92,7 @@ export function Composer({
   const field = useRef<HTMLTextAreaElement>(null)
   const [editor, setEditor] = useState<TextEditorAdapter>()
   const [pill, setPill] = useState<HTMLFormElement | null>(null)
+  // Kept: the compiler skips Composer (default values in a destructured assignment).
   const fieldRef = useCallback((el: HTMLTextAreaElement | null) => {
     field.current = el
     if (el)

@@ -170,6 +170,7 @@ export function ThreadPreview({ messages }: { messages: UIMessage[] }) {
   )
 }
 
+// memo kept: while a reply streams, it skips every older message (re-renders counted, #371).
 const QuestionMessage = memo(function QuestionMessage({
   message,
   busy,

@@ -62,6 +62,7 @@ function focusNewPage() {
     document.getElementById("main")?.focus()
 }
 
+// Memos kept: the compiler skips this component (try without catch).
 export function ChatListProvider({
   chats: loaded,
   children,

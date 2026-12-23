@@ -1,13 +1,6 @@
 // Command: ui-sdk's command list with the sidebar's look. A long flat list renders only the rows in view (CommandWindow).
 // Server results join through fuzzyThen and useAsyncOptions; CommandRow, CommandFieldEdit and CommandPreview add row menus, a stand-in field and a preview.
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import type * as React from "react"
 import { useAsyncOptions } from "@ui-sdk/react/async-options"
 import {
@@ -162,10 +155,7 @@ function CommandItemText() {
 }
 
 function CommandMatchText({ text, query }: { text: string; query: string }) {
-  const segments = useMemo(
-    () => matchSegments(text, matchRanges(text, query, "fuzzy")),
-    [text, query]
-  )
+  const segments = matchSegments(text, matchRanges(text, query, "fuzzy"))
   return (
     <span dir="auto">
       <Segments segments={segments} />
@@ -234,7 +224,7 @@ function useCommandWindow() {
       resize.disconnect()
     }
   }, [])
-  const reveal = useCallback((index: number) => {
+  const reveal = (index: number) => {
     const element = list.current
     if (element === null || index < 0) return
     const row = element.querySelector(`[aria-posinset="${index + 1}"]`)
@@ -244,7 +234,7 @@ function useCommandWindow() {
     if (top < element.scrollTop) element.scrollTop = top
     else if (bottom > element.scrollTop + element.clientHeight)
       element.scrollTop = bottom - element.clientHeight
-  }, [])
+  }
   return { list, view, reveal }
 }
 
