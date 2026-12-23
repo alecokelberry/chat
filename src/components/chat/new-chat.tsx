@@ -28,9 +28,12 @@ let carried: Draft | undefined
 
 export function NewChat({
   isPrivate,
+  onWriting,
   onSend,
 }: {
   isPrivate: boolean
+  /** The composer took focus: a send may come soon. */
+  onWriting?: () => void
   onSend: (text: string, files: AttachmentPart[], model: ModelKey) => void
 }) {
   const [draft] = useState(() => carried)
@@ -75,7 +78,10 @@ export function NewChat({
           </ul>
         )}
       </div>
-      <div className="mx-auto w-full max-w-composer px-2 pb-2 sm:px-0">
+      <div
+        className="mx-auto w-full max-w-composer px-2 pb-2 sm:px-0"
+        onFocus={onWriting}
+      >
         <Composer
           ref={composer}
           initialDraft={draft}
