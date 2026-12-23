@@ -194,7 +194,7 @@ for (const { colorScheme, name, viewport } of pairs) {
       if (name === "390")
         await settings.getByRole("tab", { name: "Account" }).click()
       await expect(
-        settings.getByRole("button", { name: "Sign Out" })
+        settings.getByRole("button", { name: "Sign out" })
       ).toBeVisible()
       await scan(page)
       // Usage's bar and legend, once loaded.
