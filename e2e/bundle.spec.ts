@@ -41,10 +41,11 @@ const KB = 1024
 // Budget's edit and delete (#428): two more server function stubs in the route tree's entry (measured 402.2).
 // Server functions with middleware (the signed-in guard, #503) add 1.2 KB to sign-in (measured 276.7): 278, and a new chat 404 to 406 (measured 404.1).
 // Trace for a reply's steps (#441): a saved chat 696 to 697 (measured 696.01, 8 bytes over; the step moved from one file to Trace, Collapsible and step).
+// Budget page removed Dec 23: sign-in 277, a new chat 401, a saved chat 693 (measured 274.5, 397.4 and 689.0).
 const budgets = {
-  "sign-in": 278,
-  "a new chat": 406,
-  "a saved chat": 697,
+  "sign-in": 277,
+  "a new chat": 401,
+  "a saved chat": 693,
 }
 
 /** Strings only the sign-in code's scripts hold, one per package the client
