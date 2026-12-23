@@ -1,7 +1,7 @@
 // The Library: every image and document attached to a question, in Grok's layout, under the sidebar's day
 // groups. Tab and search live in the address (?tab=&q=); view and order in a cookie. Pages load as the list's
 // end scrolls into view.
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
   createFileRoute,
   Link,
@@ -137,7 +137,7 @@ function Library() {
     setShownTab(query.tab)
     setTab(query.tab)
   }
-  const shown = useMemo(() => previewLibrary(items, data), [items, data])
+  const shown = previewLibrary(items, data)
   const navigate = useNavigate({ from: Route.fullPath })
   const router = useRouter()
   useEffect(() => {

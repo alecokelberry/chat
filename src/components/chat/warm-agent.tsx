@@ -16,9 +16,7 @@ import {
   lazy,
   Suspense,
   use,
-  useCallback,
   useEffect,
-  useMemo,
   useState,
   type ReactNode,
 } from "react"
@@ -40,6 +38,11 @@ const Connection = lazy(() =>
 // comes (naming failed) shows on the next list load.
 const SETTLE_FOR = 5 * 60_000
 
+const warmingOn = (id: string | undefined, pathname: string) =>
+  id !== undefined && (pathname === "/" || pathname === `/c/${id}`)
+    ? id
+    : undefined
+
 export function WarmAgentProvider({ children }: { children: ReactNode }) {
   const [id, setId] = useState<string>()
   const [sockets, setSockets] = useState<ReadonlyMap<string, Socket>>(new Map())
@@ -53,35 +56,27 @@ export function WarmAgentProvider({ children }: { children: ReactNode }) {
     setEntered(id)
     setStarted(new Set(started).add(id))
   }
-  const warming =
-    id !== undefined && (pathname === "/" || pathname === `/c/${id}`)
-      ? id
-      : undefined
-  const onAgent = useCallback((chat: string, agent: Socket | null) => {
+  const warming = warmingOn(id, pathname)
+  const onAgent = (chat: string, agent: Socket | null) => {
     setSockets((all) => {
       const next = new Map(all)
       if (agent === null) next.delete(chat)
       else next.set(chat, agent)
       return next
     })
-  }, [])
-  const settle = useCallback((chat: string) => {
+  }
+  const settle = (chat: string) => {
     setStarted((all) => {
       const next = new Set(all)
       next.delete(chat)
       return next
     })
-  }, [])
+  }
   const held = new Set(started)
   if (warming !== undefined) held.add(warming)
   const agent = warming === undefined ? undefined : sockets.get(warming)
-  const warm = useMemo(
-    () =>
-      warming === undefined || agent === undefined
-        ? null
-        : { id: warming, agent },
-    [warming, agent]
-  )
+  const warm =
+    warming === undefined || agent === undefined ? null : { id: warming, agent }
   return (
     <SetWarmId value={setId}>
       <WarmAgent value={warm}>
