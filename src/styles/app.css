@@ -1,5 +1,5 @@
 /* The design tokens (DESIGN.md); ui-sdk's own rules sit in the ui-sdk layer, under ours. */
-@layer ui-sdk;
+@import "@ui-sdk/core/layer.css";
 @import "tailwindcss" source(none);
 @import "./typeset.css";
 @import "./prose.css";

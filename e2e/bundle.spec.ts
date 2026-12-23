@@ -35,9 +35,11 @@ const KB = 1024
 // 2 KB to sign-in, 10 KB to a new chat and 14 KB to a saved chat, the last
 // two still under their budgets. A new chat's rose to 392 the same day for the
 // Budget route (measured 387.4, about 4 KB more): its loader, search checks and
-// month helpers sit in the route tree's entry, and its page is a chunk.
+// month helpers sit in the route tree's entry, and its page is a chunk. Sign-in's
+// rose to 270 Dec 23 for the Budget's ?category= check in that same entry
+// (measured 268.4, under 1 KB more with ui-sdk beta.24).
 const budgets = {
-  "sign-in": 268,
+  "sign-in": 270,
   "a new chat": 392,
   "a saved chat": 684,
 }

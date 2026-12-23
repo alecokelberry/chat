@@ -3,6 +3,7 @@
 import type { UIMessage } from "ai"
 
 import type { Account } from "@/components/chat/account-menu"
+import type { Transaction } from "@/lib/budget/items"
 import type { LibraryItem } from "@/lib/chat/library-items"
 import type { ChatSummary } from "@/lib/chat/store"
 import { devBuild } from "@/lib/dev/dev-build"
@@ -94,6 +95,52 @@ export function previewLibrary(
     size: 1000,
     at: chat.updatedAt,
   }))
+}
+
+const CATEGORIES = [
+  "Groceries",
+  "Supercalifragilisticexpialidocious-category-with-no-spaces-at-all",
+  "Housing and utilities, insurance, repairs and everything else the house needs",
+  "نفقات الأسرة والمنزل",
+  "東京旅行",
+  "👩🏽‍💻 Fun 🦊",
+  "<script>alert(1)</script>",
+  "J",
+]
+
+const NOTES = [
+  null,
+  "Reimbursement for the team offsite, split three ways with the people who stayed the extra night and ordered room service on the company card",
+  "https://example.com/receipts/9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c3b2a1f0e9d8c7b6a5f4e3d2c1b0a",
+  "ملاحظة طويلة جدا عن هذا الإنفاق",
+  "👩🏽‍💻🦊🚀",
+]
+
+const AMOUNTS = [1, 99, 1250, 4_5099, 250_000, 99_999_999_999]
+
+/** A month of made-up transactions in `month`: many categories, huge and tiny amounts, long notes, empty or one. */
+export function previewBudget(
+  transactions: Transaction[],
+  state: DataState | undefined,
+  month: string
+): Transaction[] {
+  if (!previewEnabled || state === undefined) return transactions
+  if (state === "empty") return []
+  const count = state === "one" ? 1 : 60
+  return Array.from({ length: count }, (_, i): Transaction => {
+    const income = state === "worst" && i % 9 === 0
+    return {
+      id: `fixture-${i}`,
+      kind: income ? "in" : "out",
+      amount: AMOUNTS[(i * 5) % AMOUNTS.length] ?? 100,
+      category: income
+        ? "Paycheck"
+        : (CATEGORIES[i % CATEGORIES.length] ?? "Other"),
+      day: `${month}-${String(1 + ((i * 3) % 28)).padStart(2, "0")}`,
+      note: NOTES[i % NOTES.length] ?? null,
+      createdAt: i,
+    }
+  })
 }
 
 export function previewAccount(
