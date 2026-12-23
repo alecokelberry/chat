@@ -21,6 +21,7 @@ import { Composer } from "@/components/chat/composer"
 import { Thread } from "@/components/chat/thread"
 import { useChatConnection } from "@/components/chat/chat-socket"
 import { useFreshMessages } from "@/components/chat/use-fresh-messages"
+import { Page } from "@/components/page"
 import { toast } from "@/components/ui/toast"
 import { lastModel, type ModelKey } from "@/lib/ai/models"
 import {
@@ -36,13 +37,9 @@ import { previewEnabled, previewMessages } from "@/lib/dev/worst-case"
 
 export function ChatPage({ children }: { children: ReactNode }) {
   return (
-    <main
-      id="main"
-      tabIndex={-1}
-      className="flex min-h-0 flex-1 flex-col safe-area pt-0 outline-hidden"
-    >
+    <Page className="flex min-h-0 flex-1 flex-col safe-area pt-0">
       {children}
-    </main>
+    </Page>
   )
 }
 
