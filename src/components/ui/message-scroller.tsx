@@ -43,7 +43,7 @@ function MessageScroller({
       </ScrollAreaViewport>
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 z-1 h-header-edge bg-linear-to-b from-background/80 to-transparent mask-t-from-85% mask-b-from-50% opacity-100 backdrop-blur-md transition-opacity duration-menu group-data-at-y-start/scroller:opacity-0 forced-colors:border-b reduced-transparency:bg-background reduced-transparency:backdrop-filter-none"
+        className="pointer-events-none absolute inset-x-0 top-0 z-1 h-header-edge bg-linear-to-b from-background/80 to-transparent mask-t-from-85% mask-b-from-50% opacity-100 backdrop-blur-md transition-opacity duration-menu group-data-at-y-start/scroller:opacity-0 forced-colors:border-b forced-colors:mask-none reduced-transparency:bg-background reduced-transparency:backdrop-filter-none"
       />
       <div className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto flex w-full max-w-composer justify-end px-2 sm:px-6">
         <ScrollAreaScrollToEnd
