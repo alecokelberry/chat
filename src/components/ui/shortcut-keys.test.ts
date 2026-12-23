@@ -7,8 +7,8 @@ import { shortcutKeys } from "@/components/ui/shortcut-keys"
 test("splits a Mac shortcut into its symbols and its key", () => {
   expect(shortcutKeys(formatShortcut("mod+k", true))).toEqual(["⌘", "K"])
   expect(shortcutKeys(formatShortcut("mod+shift+enter", true))).toEqual([
-    "⌘",
     "⇧",
+    "⌘",
     "↩",
   ])
 })
