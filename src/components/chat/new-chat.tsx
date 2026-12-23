@@ -6,7 +6,7 @@ import { useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { PrivateChatIcon } from "@/components/ui/chat-icons"
-import { PillToggle } from "@/components/ui/pill-toggle"
+import { Toggle } from "@/components/ui/toggle"
 import {
   Tooltip,
   TooltipContent,
@@ -110,7 +110,8 @@ function PrivateToggle({
       <Tooltip type="label">
         <TooltipTrigger
           render={
-            <PillToggle
+            <Toggle
+              variant="pill"
               pressed={on}
               onPressedChange={(next) => {
                 setOn(next)
