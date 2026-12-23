@@ -8,6 +8,13 @@ import { expect, replies, send, signInAsDev, test } from "./session"
 
 const TURNS = 6
 
+type Frame = { top: number | null; older: boolean }
+declare global {
+  interface Window {
+    questionFrames?: Frame[]
+  }
+}
+
 /** Signs in and has a TURNS-turn chat answered and saved; returns its URL. */
 async function seedChat(page: Page) {
   await signInAsDev(page)
@@ -102,4 +109,53 @@ test("a question sent while the older turns fill in lands last, in order", async
   } finally {
     await context.close()
   }
+})
+
+test("in a long chat a new question goes to the top and holds there while its reply streams", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await seedChat(page)
+  await page.reload()
+  await expect(replies(page)).toHaveCount(TURNS)
+  // Every frame from here to the end of the reply: where the newest question sits in the log, and whether an older one shows.
+  await page.evaluate(() => {
+    const recorded: Frame[] = []
+    window.questionFrames = recorded
+    const log = document.querySelector("[role=log]")
+    const inView = (el: Element, box: DOMRect) => {
+      const rect = el.getBoundingClientRect()
+      return rect.bottom > box.top && rect.top < box.bottom
+    }
+    const tick = () => {
+      if (log === null) return
+      const box = log.getBoundingClientRect()
+      const questions = [
+        ...document.querySelectorAll('article[aria-label="Your message"]'),
+      ]
+      const newest = questions.at(-1)
+      recorded.push({
+        top:
+          newest?.textContent.startsWith("Paced") === true
+            ? Math.round(newest.getBoundingClientRect().top - box.top)
+            : null,
+        older: questions.slice(0, -1).some((el) => inView(el, box)),
+      })
+      requestAnimationFrame(tick)
+    }
+    requestAnimationFrame(tick)
+  })
+  await send(page, "Paced question (paced)")
+  await expect(replies(page).last()).toContainText("Done.", { timeout: 20_000 })
+  const frames = await page.evaluate(() => window.questionFrames ?? [])
+  const tops = frames.flatMap((f) => (f.top === null ? [] : [f.top]))
+  // The new question reaches the top (under the header padding)...
+  expect(tops.at(-1)).toBeLessThanOrEqual(100)
+  // ...once it is there, it never moves while the reply streams in...
+  const settled = tops.findIndex((t) => t === tops.at(-1))
+  expect([...new Set(tops.slice(settled))]).toHaveLength(1)
+  // ...and no older question comes into view on the way.
+  expect(frames.some((f) => f.top !== null && f.older && f.top <= 100)).toBe(
+    false
+  )
 })
