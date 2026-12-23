@@ -5,6 +5,7 @@ import { defaultComponents, useIsCodeFenceIncomplete } from "streamdown"
 
 import { CopyAction } from "@/components/chat/message-action"
 import { Button } from "@/components/ui/button"
+import { CodeBlock, CodeBlockActions } from "@/components/ui/code-block"
 import { MessageToolbar } from "@/components/ui/message-toolbar"
 
 const FOLD_LINES = 16
@@ -38,11 +39,7 @@ function Block(props: ComponentProps<typeof defaultComponents.code>) {
   const foldable =
     !incomplete && code.replace(/\n$/, "").split("\n").length > FOLD_LINES
   return (
-    <div
-      data-slot="code-block"
-      data-folded={foldable && !open ? "" : undefined}
-      className="relative [&_[data-streamdown=code-block-body]:focus-visible]:ring-2 [&_[data-streamdown=code-block-body]:focus-visible]:ring-ring [&_[data-streamdown=code-block-body]:focus-visible]:outline-hidden"
-    >
+    <CodeBlock data-folded={foldable && !open ? "" : undefined}>
       <defaultComponents.code
         {...props}
         tabIndex={0}
@@ -50,17 +47,16 @@ function Block(props: ComponentProps<typeof defaultComponents.code>) {
         aria-label={`${language} code`}
       />
       {code !== "" && (
-        <MessageToolbar
-          aria-label="Code actions"
-          className="absolute end-1.5 top-1 h-6"
-        >
-          <CopyAction
-            text={code.replace(/\n$/, "")}
-            label="Copy code"
-            size="edit"
-            glyph="size-4"
-          />
-        </MessageToolbar>
+        <CodeBlockActions>
+          <MessageToolbar aria-label="Code actions" className="h-6">
+            <CopyAction
+              text={code.replace(/\n$/, "")}
+              label="Copy code"
+              size="edit"
+              glyph="size-4"
+            />
+          </MessageToolbar>
+        </CodeBlockActions>
       )}
       {foldable && (
         <div className="flex h-9 items-center justify-center border-t border-border-strong">
@@ -74,6 +70,6 @@ function Block(props: ComponentProps<typeof defaultComponents.code>) {
           </Button>
         </div>
       )}
-    </div>
+    </CodeBlock>
   )
 }
