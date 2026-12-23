@@ -1,4 +1,4 @@
-// Trigger menu: ui-sdk's TriggerMenu (opens at the caret as `/` is typed, keeps focus in the text field) with Menu's look.
+// Trigger menu: ui-sdk's TriggerMenu (opens at the caret as `/` is typed, keeps focus in the text field) with Dropdown Menu's look.
 // Only a popover, never a sheet: the keyboard is up while typing.
 import type * as React from "react"
 import {
@@ -7,6 +7,7 @@ import {
   TriggerMenuItem as TriggerMenuItemPrimitive,
 } from "@ui-sdk/react/trigger-menu"
 
+import { menuItemClass } from "@/components/ui/dropdown-menu"
 import { cn } from "@/lib/utils"
 
 function TriggerMenuContent({
@@ -36,10 +37,7 @@ function TriggerMenuItem<T>({
 }: React.ComponentProps<typeof TriggerMenuItemPrimitive<T>>) {
   return (
     <TriggerMenuItemPrimitive<T>
-      className={cn(
-        "relative flex min-h-8 items-center gap-1.5 rounded-item px-2 py-0.75 text-sm outline-hidden select-none active:bg-accent active:text-accent-foreground data-disabled:opacity-50 highlighted:bg-accent highlighted:text-accent-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-        className
-      )}
+      className={cn(menuItemClass, className)}
       {...props}
     />
   )

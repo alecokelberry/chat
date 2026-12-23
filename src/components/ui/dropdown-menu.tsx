@@ -1,27 +1,27 @@
-// Menu: ui-sdk's menu with Grok's look; a sheet from the bottom on a phone (presentation "auto", DESIGN.md › Phones).
+// Dropdown Menu: shadcn's names (registry ui-sdk-luma) over ui-sdk's menu with Grok's look; a sheet from the bottom on a phone (presentation "auto", DESIGN.md › Phones).
 // As a popover it's `fixed` from the first frame: popups render in place and Safari painted one inside its trigger's row for a few frames.
 import type * as React from "react"
 import { CheckIcon } from "lucide-react"
 import {
   Menu as MenuPrimitive,
   MenuContent as MenuContentPrimitive,
-  MenuGroup,
+  MenuGroup as DropdownMenuGroup,
   MenuGroupLabel as MenuGroupLabelPrimitive,
   MenuItem as MenuItemPrimitive,
   MenuItemIndicator,
-  MenuRadioGroup,
+  MenuRadioGroup as DropdownMenuRadioGroup,
   MenuRadioItem as MenuRadioItemPrimitive,
   MenuSeparator as MenuSeparatorPrimitive,
-  MenuTrigger,
+  MenuTrigger as DropdownMenuTrigger,
 } from "@ui-sdk/react/menu"
 
 import { cn } from "@/lib/utils"
 
-function Menu(props: React.ComponentProps<typeof MenuPrimitive>) {
+function DropdownMenu(props: React.ComponentProps<typeof MenuPrimitive>) {
   return <MenuPrimitive presentation="auto" {...props} />
 }
 
-function MenuContent({
+function DropdownMenuContent({
   className,
   align = "start",
   sideOffset = 6,
@@ -42,17 +42,19 @@ function MenuContent({
   )
 }
 
-const itemClass =
+export const menuItemClass =
   "relative flex min-h-8 items-center gap-1.5 rounded-item px-2 py-0.75 text-sm outline-hidden select-none active:bg-accent active:text-accent-foreground in-data-[presentation=sheet]:min-h-12 in-data-[presentation=sheet]:px-3 in-data-[presentation=sheet]:text-base data-destructive:text-destructive-foreground data-destructive:active:bg-destructive-foreground/14 data-destructive:active:text-destructive-foreground data-disabled:opacity-50 data-pending:opacity-50 highlighted:bg-accent highlighted:text-accent-foreground data-destructive:highlighted:bg-destructive-foreground/14 data-destructive:highlighted:text-destructive-foreground [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-current data-destructive:[&_svg]:text-destructive-foreground"
 
-function MenuItem({
+function DropdownMenuItem({
   className,
   ...props
 }: React.ComponentProps<typeof MenuItemPrimitive>) {
-  return <MenuItemPrimitive className={cn(itemClass, className)} {...props} />
+  return (
+    <MenuItemPrimitive className={cn(menuItemClass, className)} {...props} />
+  )
 }
 
-function MenuRadioItem({
+function DropdownMenuRadioItem({
   className,
   children,
   ...props
@@ -61,7 +63,7 @@ function MenuRadioItem({
 }) {
   return (
     <MenuRadioItemPrimitive
-      className={cn(itemClass, "pe-8", className)}
+      className={cn(menuItemClass, "pe-8", className)}
       {...props}
     >
       {children}
@@ -72,7 +74,7 @@ function MenuRadioItem({
   )
 }
 
-function MenuSeparator({
+function DropdownMenuSeparator({
   className,
   ...props
 }: React.ComponentProps<typeof MenuSeparatorPrimitive>) {
@@ -84,7 +86,7 @@ function MenuSeparator({
   )
 }
 
-function MenuGroupLabel({
+function DropdownMenuLabel({
   className,
   ...props
 }: React.ComponentProps<typeof MenuGroupLabelPrimitive>) {
@@ -100,13 +102,13 @@ function MenuGroupLabel({
 }
 
 export {
-  Menu,
-  MenuContent,
-  MenuGroup,
-  MenuGroupLabel,
-  MenuItem,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuSeparator,
-  MenuTrigger,
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
 }

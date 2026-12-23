@@ -38,13 +38,13 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
 import { ToggleIcon } from "@/components/ui/toggle"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
-  Menu,
-  MenuContent,
-  MenuGroupLabel,
-  MenuRadioGroup,
-  MenuRadioItem,
-  MenuTrigger,
-} from "@/components/ui/menu"
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { groupByDay } from "@/lib/chat/groups"
 import {
   fileUrl,
@@ -304,28 +304,30 @@ function Options({
   onOrder: (order: LibraryOrder) => void
 }) {
   return (
-    <Menu>
-      <MenuTrigger render={<Button size="header" aria-label="View options" />}>
+    <DropdownMenu>
+      <DropdownMenuTrigger
+        render={<Button size="header" aria-label="View options" />}
+      >
         <Settings2Icon aria-hidden />
-      </MenuTrigger>
-      <MenuContent align="end">
-        <MenuRadioGroup
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuRadioGroup
           value={order}
           onValueChange={(value) => {
             const picked = oneOf(LIBRARY_ORDERS, value)
             if (picked !== undefined) onOrder(picked)
           }}
         >
-          <MenuGroupLabel>Order</MenuGroupLabel>
-          <MenuRadioItem value="newest" closeOnSelect>
+          <DropdownMenuLabel>Order</DropdownMenuLabel>
+          <DropdownMenuRadioItem value="newest" closeOnSelect>
             Newest
-          </MenuRadioItem>
-          <MenuRadioItem value="oldest" closeOnSelect>
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="oldest" closeOnSelect>
             Oldest
-          </MenuRadioItem>
-        </MenuRadioGroup>
-      </MenuContent>
-    </Menu>
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

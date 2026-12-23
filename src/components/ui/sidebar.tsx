@@ -19,7 +19,7 @@ import { useShortcut } from "@ui-sdk/react/shortcuts"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { Button, buttonVariants } from "@/components/ui/button"
-import { MenuTrigger } from "@/components/ui/menu"
+import { DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import {
   Tooltip,
   TooltipContent,
@@ -314,9 +314,9 @@ function SidebarItem({ className, ...props }: React.ComponentProps<"li">) {
 function SidebarRowAction({
   className,
   ...props
-}: React.ComponentProps<typeof MenuTrigger>) {
+}: React.ComponentProps<typeof DropdownMenuTrigger>) {
   return (
-    <MenuTrigger
+    <DropdownMenuTrigger
       data-slot="sidebar-row-action"
       className={cn(
         "absolute end-1.5 top-2 flex size-6 items-center justify-center rounded-md text-sidebar-icon opacity-0 ring-sidebar-ring outline-hidden select-none no-touch-callout group-focus-within/item:opacity-100 group-hover/item:opacity-100 after:absolute after:-inset-2 hover:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 data-open:bg-sidebar-accent data-open:text-sidebar-foreground data-open:opacity-100 pointer-coarse:opacity-100 pointer-fine:after:hidden pointer-fine:hover:bg-sidebar-accent [&>svg]:size-3.5 [&>svg]:shrink-0",
