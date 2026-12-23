@@ -37,10 +37,13 @@ test("the tab is titled after the page, and follows the chat's title", async ({
 }) => {
   await signInAsDev(page)
   await expect(page).toHaveTitle("New chat – Chat")
-  await send(page, "Title my tab")
+  await send(page, "Title my tab (paced)")
   await expect(page).toHaveURL(/\/c\//)
+  // Paced, so the reply and its naming can't finish before this looks.
   await expect(page).toHaveTitle("New chat – Chat")
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE, {
+    timeout: 15_000,
+  })
   await expect(page).toHaveTitle(`${TITLE} – Chat`)
 
   await page.getByRole("button", { name: "Chat actions" }).click()
