@@ -49,6 +49,29 @@ async function fill(
 const rowOf = (page: Page, text: string): Locator =>
   main(page).getByRole("listitem").filter({ hasText: text })
 
+/** The toasts showing, not the ones on their way out. */
+const toasts = (page: Page) =>
+  page
+    .getByRole("region", { name: "Notifications" })
+    .locator("[data-slot=toast]:not([data-ending-style])")
+
+/** Adds an expense in `category` with `note`, on `day` when given, from a computer's Add form. */
+async function addExpense(
+  page: Page,
+  note: string,
+  amount: string,
+  category = "Groceries",
+  day?: string
+) {
+  const dialog = await fill(page, { amount, category, note, day })
+  await dialog.getByRole("button", { name: "Add", exact: true }).click()
+  await expect(form(page)).toBeHidden()
+  await expect(rowOf(page, note)).toBeVisible()
+}
+
+const editForm = (page: Page) =>
+  page.getByRole("dialog", { name: "Edit transaction" })
+
 test.describe("on a computer", () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -219,6 +242,141 @@ test.describe("on a computer", () => {
     await expect(main(page).getByText("December 2016")).toBeVisible()
     await main(page).getByRole("link", { name: "Next month" }).click()
     await expect(main(page).getByText("January 2017")).toBeVisible()
+  })
+
+  test("tapping a row edits it in the same form, and the totals follow at once", async ({
+    page,
+  }) => {
+    const { repeatEachIndex, retry } = test.info()
+    await signInAsDev(page, String(420 + repeatEachIndex * 2 + retry))
+    await page.goto("/budget?month=2018-07")
+    const note = unique("Fix")
+    await addExpense(page, note, "10", "Dining", "2018-07-04")
+    await expect(main(page).getByRole("definition")).toHaveText([
+      "$0.00",
+      "$10.00",
+      "-$10.00",
+    ])
+
+    await rowOf(page, note).getByRole("button", { name: /^Edit/ }).click()
+    const dialog = editForm(page)
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByRole("textbox", { name: "Amount" })).toHaveValue(
+      "$10.00"
+    )
+    await expect(
+      dialog.getByRole("combobox", { name: "Category" })
+    ).toHaveValue("Dining")
+    await expect(
+      dialog.getByRole("textbox", { name: "Note (optional)" })
+    ).toHaveValue(note)
+    await dialog.getByRole("textbox", { name: "Amount" }).fill("12.34")
+    await dialog.getByRole("button", { name: "Save", exact: true }).click()
+    await expect(dialog).toBeHidden()
+    await expect(rowOf(page, note)).toContainText("$12.34")
+    await expect(main(page).getByRole("definition").nth(1)).toHaveText("$12.34")
+
+    // Saved for good, and one row, not two.
+    await page.reload()
+    await expect(rowOf(page, note)).toHaveCount(1)
+    await expect(rowOf(page, note)).toContainText("$12.34")
+  })
+
+  test("an edit that moves the date to another month takes the row out of this one", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.goto("/budget?month=2018-08")
+    const note = unique("Moves")
+    await addExpense(page, note, "5", "Fun", "2018-08-10")
+    await rowOf(page, note).getByRole("button", { name: /^Edit/ }).click()
+    await editForm(page)
+      .getByRole("textbox", { name: "Date" })
+      .fill("2018-09-02")
+    await editForm(page)
+      .getByRole("button", { name: "Save", exact: true })
+      .click()
+    await expect(rowOf(page, note)).toHaveCount(0)
+    await page.goto("/budget?month=2018-09")
+    await expect(rowOf(page, note)).toContainText("$5.00")
+  })
+
+  test("Delete hides the row with an Undo toast, and Undo keeps it for good", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.goto("/budget?month=2018-10")
+    const note = unique("Keep")
+    await addExpense(page, note, "7", "Bills", "2018-10-03")
+    await rowOf(page, note)
+      .getByRole("button", { name: /^Actions for/ })
+      .click()
+    await page.getByRole("menuitem", { name: "Delete" }).click()
+    await expect(rowOf(page, note)).toHaveCount(0)
+    await expect(toasts(page)).toContainText("Transaction deleted")
+    await expect(page.locator("#main")).toBeFocused()
+    await toasts(page).getByRole("button", { name: "Undo" }).click()
+    await expect(rowOf(page, note)).toBeVisible()
+    await settled(page)
+    await page.reload()
+    await expect(rowOf(page, note)).toContainText("$7.00")
+  })
+
+  test("a delete the toast closes without Undo removes the row for good", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.goto("/budget?month=2018-11")
+    const note = unique("Gone")
+    await addExpense(page, note, "8", "Health", "2018-11-03")
+    await rowOf(page, note)
+      .getByRole("button", { name: /^Actions for/ })
+      .click()
+    await page.getByRole("menuitem", { name: "Delete" }).click()
+    await expect(toasts(page)).toContainText("Transaction deleted")
+    await page.evaluate(() => window.toast.dismiss())
+    await expect(toasts(page)).toHaveCount(0)
+    await settled(page)
+    await page.reload()
+    await expect(
+      main(page).getByText("Nothing logged this month.")
+    ).toBeVisible()
+    await expect(rowOf(page, note)).toHaveCount(0)
+  })
+
+  test("a failed edit or delete rolls back with an error toast", async ({
+    page,
+    allowedProblems,
+  }) => {
+    allowedProblems.push(
+      /Couldn't (save|delete) the transaction|Failed to load resource/
+    )
+    await signInAsDev(page)
+    await page.goto("/budget?month=2018-12")
+    const note = unique("Stays")
+    await addExpense(page, note, "9", "Dining", "2018-12-03")
+    await page.route("**/_serverFn/**", (route) =>
+      route.request().method() === "POST" ? route.abort() : route.continue()
+    )
+    await rowOf(page, note).getByRole("button", { name: /^Edit/ }).click()
+    await editForm(page).getByRole("textbox", { name: "Amount" }).fill("99")
+    await editForm(page)
+      .getByRole("button", { name: "Save", exact: true })
+      .click()
+    await expect(page.getByText("Couldn't save the transaction")).toBeVisible()
+    await expect(rowOf(page, note)).toContainText("$9.00")
+
+    await page.evaluate(() => window.toast.dismiss())
+    await rowOf(page, note)
+      .getByRole("button", { name: /^Actions for/ })
+      .click()
+    await page.getByRole("menuitem", { name: "Delete" }).click()
+    await expect(rowOf(page, note)).toHaveCount(0)
+    await page.evaluate(() => window.toast.dismiss())
+    await expect(
+      page.getByText("Couldn't delete the transaction")
+    ).toBeVisible()
+    await expect(rowOf(page, note)).toContainText("$9.00")
   })
 
   test("the collapsed rail keeps Budget, named by a tooltip", async ({

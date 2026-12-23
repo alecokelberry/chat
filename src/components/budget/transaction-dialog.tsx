@@ -1,5 +1,6 @@
-// The Budget's Add form: amount, In or Out (Out first), category from the starter list for that kind, date (today) and an optional note.
-// A Dialog on a computer, a sheet on a phone; it opens empty each time. Saving hands the transaction to `onAdd` (the page shows it at once and saves it) and closes.
+// The Budget's transaction form, for Add and Edit: amount, In or Out (Out first), category from the starter list for that kind, date and an optional note.
+// A Dialog on a computer, a sheet on a phone. Add opens empty (date today); Edit opens filled in with the row's own fields and keeps its id and
+// createdAt. Saving hands the transaction to `onSave` (the page shows it at once and saves it) and closes.
 import { useState, type FormEvent } from "react"
 
 import { Button } from "@/components/ui/button"
@@ -45,20 +46,24 @@ const isKind = (value: unknown): value is Kind =>
 
 type Problems = { amount?: string; category?: string; day?: string }
 
-export function AddTransactionDialog({
+export function TransactionDialog({
   controller,
-  onAdd,
+  editing,
+  onSave,
 }: {
   controller: DialogController
-  onAdd: (transaction: Transaction) => void
+  /** The row being edited, or null to add a new one. */
+  editing: Transaction | null
+  onSave: (transaction: Transaction) => void
 }) {
   return (
     <Dialog controller={controller}>
       <DialogContent fit>
         {() => (
-          <AddForm
-            onAdd={(transaction) => {
-              onAdd(transaction)
+          <TransactionForm
+            editing={editing}
+            onSave={(transaction) => {
+              onSave(transaction)
               void controller.close()
             }}
           />
@@ -68,32 +73,78 @@ export function AddTransactionDialog({
   )
 }
 
-function AddForm({ onAdd }: { onAdd: (transaction: Transaction) => void }) {
-  const [kind, setKind] = useState<Kind>("out")
-  const [amount, setAmount] = useState<number | null>(null)
-  const [category, setCategory] = useState<string | null>(null)
-  const [day, setDay] = useState<string | null>(() => dayOf(Date.now()))
-  const [note, setNote] = useState("")
+type Fields = {
+  kind: Kind
+  amount: number | null
+  category: string | null
+  day: string | null
+  note: string
+}
+
+/** The form's fields to start from: the row's own when editing, else empty (date today, Out). */
+const startOf = (editing: Transaction | null): Fields => ({
+  kind: editing?.kind ?? "out",
+  amount: editing === null ? null : editing.amount / 100,
+  category: editing?.category ?? null,
+  day: editing?.day ?? dayOf(Date.now()),
+  note: editing?.note ?? "",
+})
+
+/** An edit keeps its row's id and createdAt; an add gets new ones. */
+const toTransaction = (
+  editing: Transaction | null,
+  values: Pick<Transaction, "kind" | "amount" | "category" | "day">,
+  note: string
+): Transaction => ({
+  id: editing?.id ?? crypto.randomUUID(),
+  ...values,
+  note: note.trim() === "" ? null : note.trim(),
+  createdAt: editing?.createdAt ?? Date.now(),
+})
+
+/** What's wrong with `fields`, and the transaction to save when nothing is. */
+function check(
+  fields: Fields,
+  editing: Transaction | null
+): { problems: Problems; transaction: Transaction | null } {
+  const { kind, category, day, note } = fields
+  const cents = centsOf(fields.amount)
+  const problems: Problems = {
+    amount: cents.ok ? undefined : cents.message,
+    category: category === null ? "Choose a category." : undefined,
+    day: isDay(day) ? undefined : "Enter a date.",
+  }
+  if (!cents.ok || category === null || !isDay(day))
+    return { problems, transaction: null }
+  const values = { kind, amount: cents.cents, category, day }
+  return { problems, transaction: toTransaction(editing, values, note) }
+}
+
+function TransactionForm({
+  editing,
+  onSave,
+}: {
+  editing: Transaction | null
+  onSave: (transaction: Transaction) => void
+}) {
+  const [start] = useState(() => startOf(editing))
+  const [kind, setKind] = useState(start.kind)
+  const [amount, setAmount] = useState(start.amount)
+  const [category, setCategory] = useState(start.category)
+  const [day, setDay] = useState(start.day)
+  const [note, setNote] = useState(start.note)
   const [problems, setProblems] = useState<Problems>({})
+  // A row's own category stays pickable while it's edited, even when the starter list lacks it.
+  const categories =
+    category !== null && !STARTER_CATEGORIES[kind].includes(category)
+      ? [...STARTER_CATEGORIES[kind], category]
+      : STARTER_CATEGORIES[kind]
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    const cents = centsOf(amount)
-    setProblems({
-      amount: cents.ok ? undefined : cents.message,
-      category: category === null ? "Choose a category." : undefined,
-      day: isDay(day) ? undefined : "Enter a date.",
-    })
-    if (!cents.ok || category === null || !isDay(day)) return
-    onAdd({
-      id: crypto.randomUUID(),
-      kind,
-      amount: cents.cents,
-      category,
-      day,
-      note: note.trim() === "" ? null : note.trim(),
-      createdAt: Date.now(),
-    })
+    const result = check({ kind, amount, category, day, note }, editing)
+    setProblems(result.problems)
+    if (result.transaction !== null) onSave(result.transaction)
   }
 
   return (
@@ -102,7 +153,9 @@ function AddForm({ onAdd }: { onAdd: (transaction: Transaction) => void }) {
       noValidate
       className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-5 pt-3 *:shrink-0 md:pt-5"
     >
-      <DialogHeading>Add transaction</DialogHeading>
+      <DialogHeading>
+        {editing === null ? "Add transaction" : "Edit transaction"}
+      </DialogHeading>
       <SegmentedControl
         aria-label="In or Out"
         value={kind}
@@ -147,7 +200,7 @@ function AddForm({ onAdd }: { onAdd: (transaction: Transaction) => void }) {
           <ComboboxContent>
             <ComboboxEmpty>No such category.</ComboboxEmpty>
             <ComboboxOptions>
-              {STARTER_CATEGORIES[kind].map((name) => (
+              {categories.map((name) => (
                 <ComboboxItem key={name} value={name}>
                   {name}
                 </ComboboxItem>
@@ -174,7 +227,7 @@ function AddForm({ onAdd }: { onAdd: (transaction: Transaction) => void }) {
         />
       </Field>
       <Button type="submit" variant="primary" className="w-full">
-        Add
+        {editing === null ? "Add" : "Save"}
       </Button>
     </form>
   )
