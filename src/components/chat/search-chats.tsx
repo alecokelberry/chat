@@ -479,7 +479,8 @@ function SearchChats({
         caretHidden={!settled}
         hidden={renamed !== undefined}
         aria-label="Search chats and actions"
-        action={<DialogClose />}
+        // A computer has Escape.
+        action={<DialogClose className="pointer-fine:hidden" />}
         placeholder="Search or type an action"
         hint={
           <>

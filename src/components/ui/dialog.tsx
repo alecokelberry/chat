@@ -92,7 +92,7 @@ function DialogContent({
   )
 }
 
-/** A round X that closes the dialog; shown on touch only, since a computer has Escape. */
+/** A round X that closes the dialog. */
 function DialogClose({
   className,
   ...props
@@ -102,7 +102,7 @@ function DialogClose({
       aria-label="Close"
       className={cn(
         buttonVariants({ size: "circle" }),
-        "rounded-full pointer-fine:hidden",
+        "rounded-full",
         className
       )}
       {...props}
