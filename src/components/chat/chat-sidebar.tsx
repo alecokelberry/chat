@@ -44,16 +44,17 @@ import {
   SidebarDrawer,
   SidebarDrawerContent,
   SidebarDrawerTrigger,
-  SidebarGroup,
   SidebarFooter,
+  SidebarGroup,
+  SidebarGroupAction,
+  SidebarGroupCollapsible,
   SidebarHeader,
-  SidebarItem,
-  SidebarRow,
-  SidebarRowAction,
+  SidebarMenu,
+  SidebarMenuAction,
+  SidebarMenuButton,
+  SidebarMenuItem,
   SidebarRowEdit,
-  SidebarSection,
-  SidebarSectionAction,
-  SidebarToggle,
+  SidebarTrigger,
   useNewChatShortcut,
 } from "@/components/ui/sidebar"
 import {
@@ -142,14 +143,14 @@ export function ChatSidebar({
   return (
     <div className="sticky top-0 flex keyboard-fit h-dvh bg-background text-foreground">
       <Sidebar aria-label="Chats" collapsed={collapsed} instant={instant}>
-        <SidebarToggle
+        <SidebarTrigger
           collapsed={collapsed}
           shortcut={phone === false}
           onToggle={toggle}
         >
           <SearchButton controller={search} />
-        </SidebarToggle>
-        <div className="mb-1 hidden ps-3 group-data-collapsed/sidebar:flex">
+        </SidebarTrigger>
+        <div className="mb-1 hidden ps-3 group-data-[collapsible=icon]/sidebar:flex">
           <SearchButton controller={search} tooltipSide="right" />
         </div>
         <div className="relative z-10 flex flex-col gap-1 px-2.5">
@@ -238,7 +239,7 @@ function NewChatLink({
       tooltip={tooltip}
       side="right"
       render={
-        <SidebarRow
+        <SidebarMenuButton
           variant="raised"
           render={<Link to="/" />}
           onClick={onClick}
@@ -295,7 +296,7 @@ function NavLink({
     <Tooltip disabled={!tooltip}>
       <TooltipTrigger
         render={
-          <SidebarRow
+          <SidebarMenuButton
             variant="nav"
             render={<Link to={to} />}
             onClick={onClick}
@@ -399,63 +400,75 @@ function ChatList({
       role="group"
       aria-label="Chat list"
       fade
-      className="-mt-list-overlap flex-1 fade-size-long group-data-collapsed/sidebar:hidden"
+      className="-mt-list-overlap flex-1 fade-size-long group-data-[collapsible=icon]/sidebar:hidden"
     >
       <div ref={list} className="pt-list-overlap pb-2">
         {pinned.map((group) => (
-          <SidebarGroup key={group.label} label={group.label}>
+          <ChatGroup key={group.label} label={group.label}>
             {rows(group.chats)}
-          </SidebarGroup>
+          </ChatGroup>
         ))}
-        <SidebarSection
+        <SidebarGroupCollapsible
           label="Chats"
           open={open}
           onOpenChange={setOpen}
           actions={
-            <>
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  render={<SidebarSectionAction aria-label="Chats options" />}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={<SidebarGroupAction aria-label="Chats options" />}
+              >
+                <EllipsisIcon aria-hidden />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuRadioGroup
+                  value={sort}
+                  onValueChange={(value) => {
+                    if (isChatSort(value)) setSort(value)
+                  }}
                 >
-                  <EllipsisIcon aria-hidden />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuRadioGroup
-                    value={sort}
-                    onValueChange={(value) => {
-                      if (isChatSort(value)) setSort(value)
-                    }}
-                  >
-                    <DropdownMenuLabel>Sort chats by</DropdownMenuLabel>
-                    <DropdownMenuRadioItem value="updatedAt" closeOnSelect>
-                      Last activity
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="createdAt" closeOnSelect>
-                      Date created
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
+                  <DropdownMenuLabel>Sort chats by</DropdownMenuLabel>
+                  <DropdownMenuRadioItem value="updatedAt" closeOnSelect>
+                    Last activity
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="createdAt" closeOnSelect>
+                    Date created
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           }
         >
           {dated.map((group) => (
-            <SidebarGroup key={group.label} label={group.label}>
+            <ChatGroup key={group.label} label={group.label}>
               {rows(group.chats)}
-            </SidebarGroup>
+            </ChatGroup>
           ))}
           {more && (
             <div className="px-1.5 py-0.5">
               <div className="mx-1">
-                <SidebarRow variant="more" onClick={showMore}>
+                <SidebarMenuButton variant="more" onClick={showMore}>
                   Show more
-                </SidebarRow>
+                </SidebarMenuButton>
               </div>
             </div>
           )}
-        </SidebarSection>
+        </SidebarGroupCollapsible>
       </div>
     </ScrollArea>
+  )
+}
+
+function ChatGroup({
+  label,
+  children,
+}: {
+  label: string
+  children: ReactNode
+}) {
+  return (
+    <SidebarGroup label={label}>
+      <SidebarMenu>{children}</SidebarMenu>
+    </SidebarGroup>
   )
 }
 
@@ -483,26 +496,26 @@ const ChatRow = memo(function ChatRow({
   }, [id])
   if (renaming)
     return (
-      <SidebarItem>
+      <SidebarMenuItem>
         <SidebarRowEdit>
           <RenameField chat={chat} onClose={onRenamed} returnFocus={action} />
         </SidebarRowEdit>
-      </SidebarItem>
+      </SidebarMenuItem>
     )
   return (
-    <SidebarItem>
+    <SidebarMenuItem>
       {/* No router preload: it would fetch the session per row the pointer crosses. */}
-      <SidebarRow
+      <SidebarMenuButton
         render={<Link to="/c/$id" params={{ id }} preload={false} />}
         onClick={onPick}
         {...chatIntent(id)}
       >
         <span dir="auto">{name}</span>
-      </SidebarRow>
+      </SidebarMenuButton>
       <DropdownMenu>
-        <SidebarRowAction ref={action} aria-label={`Actions for ${name}`}>
+        <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
           <EllipsisIcon aria-hidden />
-        </SidebarRowAction>
+        </SidebarMenuAction>
         <ChatMenuContent
           chat={chat}
           className="data-[presentation=popover]:w-sidebar-row"
@@ -513,6 +526,6 @@ const ChatRow = memo(function ChatRow({
           }}
         />
       </DropdownMenu>
-    </SidebarItem>
+    </SidebarMenuItem>
   )
 })

@@ -12,7 +12,7 @@ import {
 } from "./session"
 
 // The sidebar's Chats header (src/components/chat/chat-sidebar.tsx,
-// SidebarSection in src/components/ui/sidebar.tsx), Grok's: its chevron folds the chats below Pinned,
+// SidebarGroupCollapsible in src/components/ui/sidebar.tsx), Grok's: its chevron folds the chats below Pinned,
 // remembered in this browser; its … sorts them by last activity or date
 // created, Pinned staying on top; its + starts a new chat; and a long list
 // ends in Show more. The worst-case list (src/lib/dev/worst-case.ts) has
