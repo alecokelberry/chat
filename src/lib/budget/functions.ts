@@ -12,6 +12,7 @@ import {
   addTransaction,
   deleteTransaction,
   listMonth,
+  usedCategories,
   updateTransaction,
 } from "@/lib/budget/transactions"
 
@@ -42,6 +43,15 @@ export const getBudget = createServerFn({ method: "GET" })
     const user = await userId()
     return user === null ? [] : listMonth(drizzle(env.DB), user, data.month)
   })
+
+export const getBudgetCategories = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const user = await userId()
+    return user === null
+      ? { in: [], out: [] }
+      : usedCategories(drizzle(env.DB), user)
+  }
+)
 
 export const addBudgetTransaction = createServerFn({ method: "POST" })
   .validator(Add)

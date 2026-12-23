@@ -35,7 +35,8 @@ import { Button } from "@/components/ui/button"
 import { FileName } from "@/components/ui/file-chip"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsPanel, TabsTab } from "@/components/ui/tabs"
-import { Toggle, ToggleGroup, ToggleIcon } from "@/components/ui/toggle"
+import { ToggleIcon } from "@/components/ui/toggle"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import {
   Menu,
   MenuContent,
@@ -278,16 +279,16 @@ function ViewSwitch({
         if (pressed !== undefined) onView(pressed)
       }}
     >
-      <Toggle value="grid" aria-label="Grid">
+      <ToggleGroupItem value="grid" aria-label="Grid">
         <ToggleIcon>
           <LayoutGridIcon />
         </ToggleIcon>
-      </Toggle>
-      <Toggle value="list" aria-label="List">
+      </ToggleGroupItem>
+      <ToggleGroupItem value="list" aria-label="List">
         <ToggleIcon>
           <ListIcon />
         </ToggleIcon>
-      </Toggle>
+      </ToggleGroupItem>
     </ToggleGroup>
   )
 }

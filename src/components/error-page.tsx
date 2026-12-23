@@ -81,7 +81,7 @@ function ErrorPage({ error }: ErrorComponentProps) {
 function NotFoundPage() {
   return (
     <Notice title="Not found." actions={<NewChatButton />}>
-      This page or chat doesn&apos;t exist, or it was removed.
+      This page or chat doesn’t exist, or it was removed.
     </Notice>
   )
 }

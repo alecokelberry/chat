@@ -1,6 +1,7 @@
 // HeaderTitle: the open chat's title as a raised pill; Rename swaps it for HeaderTitleEdit, the same pill holding the field and its ✕ ✓.
 import type * as React from "react"
 
+import { InputGroup } from "@/components/ui/input-group"
 import { cn } from "@/lib/utils"
 
 const pill =
@@ -23,9 +24,12 @@ function HeaderTitle({
   )
 }
 
-function HeaderTitleEdit({ className, ...props }: React.ComponentProps<"div">) {
+function HeaderTitleEdit({
+  className,
+  ...props
+}: React.ComponentProps<typeof InputGroup>) {
   return (
-    <div
+    <InputGroup
       data-slot="header-title-edit"
       className={cn(
         pill,

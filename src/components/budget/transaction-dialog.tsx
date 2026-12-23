@@ -1,13 +1,14 @@
-// The Budget's transaction form, for Add and Edit: amount, In or Out (Out first), category from the starter list for that kind, date and an optional note.
+// The Budget's transaction form, for Add and Edit: amount, In or Out (Out first), category (the starters, then the owner's own, or a new name typed in) for that kind, date and an optional note.
 // A Dialog on a computer, a sheet on a phone. Add opens empty (date today); Edit opens filled in with the row's own fields and keeps its id and
 // createdAt. Saving hands the transaction to `onSave` (the page shows it at once and saves it) and closes.
 import { useState, type FormEvent } from "react"
+import { PlusIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
   Combobox,
   ComboboxContent,
-  ComboboxEmpty,
+  ComboboxCreate,
   ComboboxField,
   ComboboxItem,
   ComboboxLabel,
@@ -32,7 +33,7 @@ import {
   CATEGORY_MAX,
   KINDS,
   NOTE_MAX,
-  STARTER_CATEGORIES,
+  categoriesFor,
   type Kind,
   type Transaction,
 } from "@/lib/budget/items"
@@ -49,11 +50,14 @@ type Problems = { amount?: string; category?: string; day?: string }
 export function TransactionDialog({
   controller,
   editing,
+  used,
   onSave,
 }: {
   controller: DialogController
   /** The row being edited, or null to add a new one. */
   editing: Transaction | null
+  /** The categories the owner has used, per kind, offered after the starters. */
+  used: Record<Kind, string[]>
   onSave: (transaction: Transaction) => void
 }) {
   return (
@@ -62,6 +66,7 @@ export function TransactionDialog({
         {() => (
           <TransactionForm
             editing={editing}
+            used={used}
             onSave={(transaction) => {
               onSave(transaction)
               void controller.close()
@@ -122,9 +127,11 @@ function check(
 
 function TransactionForm({
   editing,
+  used,
   onSave,
 }: {
   editing: Transaction | null
+  used: Record<Kind, string[]>
   onSave: (transaction: Transaction) => void
 }) {
   const [start] = useState(() => startOf(editing))
@@ -134,11 +141,11 @@ function TransactionForm({
   const [day, setDay] = useState(start.day)
   const [note, setNote] = useState(start.note)
   const [problems, setProblems] = useState<Problems>({})
-  // A row's own category stays pickable while it's edited, even when the starter list lacks it.
-  const categories =
-    category !== null && !STARTER_CATEGORIES[kind].includes(category)
-      ? [...STARTER_CATEGORIES[kind], category]
-      : STARTER_CATEGORIES[kind]
+  // The chosen category stays listed (an edited row's own, or a new name just typed) even before it is saved.
+  const categories = categoriesFor(
+    kind,
+    category === null ? used[kind] : [...used[kind], category]
+  )
 
   function submit(event: FormEvent) {
     event.preventDefault()
@@ -162,7 +169,10 @@ function TransactionForm({
         onValueChange={(next) => {
           if (!isKind(next)) return
           setKind(next)
-          if (category !== null && !STARTER_CATEGORIES[next].includes(category))
+          if (
+            category !== null &&
+            !categoriesFor(next, used[next]).includes(category)
+          )
             setCategory(null)
         }}
       >
@@ -198,13 +208,26 @@ function TransactionForm({
             maxLength={CATEGORY_MAX}
           />
           <ComboboxContent>
-            <ComboboxEmpty>No such category.</ComboboxEmpty>
             <ComboboxOptions>
               {categories.map((name) => (
                 <ComboboxItem key={name} value={name}>
                   {name}
                 </ComboboxItem>
               ))}
+              <ComboboxCreate
+                minLength={1}
+                onCreate={(query) => setCategory(query.trim())}
+              >
+                {(state) => (
+                  <>
+                    <PlusIcon aria-hidden />
+                    <span className="shrink-0">Use</span>
+                    <span className="min-w-0 truncate font-medium">
+                      “{state.query}”
+                    </span>
+                  </>
+                )}
+              </ComboboxCreate>
             </ComboboxOptions>
           </ComboboxContent>
         </Combobox>
