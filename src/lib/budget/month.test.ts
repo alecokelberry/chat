@@ -11,7 +11,7 @@ import {
   monthLabel,
   monthOfDay,
   monthRange,
-  withAdded,
+  withChanges,
 } from "@/lib/budget/month"
 
 // Runs in America/New_York (vitest.config.ts), so DST days of 23 and 25 hours are in range.
@@ -135,16 +135,57 @@ test("a day is the owner's local one, not UTC's", () => {
   expect(currentMonth(at(2026, 12, 31, 23))).toBe("2026-12")
 })
 
-test("a row added while a load lands stays, once, and only in its month", () => {
+test("a row saved while a load lands stays, once, and only in its month", () => {
   const mine = spend("mine", "2026-12-03", 5)
   const old = spend("old", "2026-12-01", 1)
   const other = spend("other", "2026-11-03", 2)
-  expect(withAdded([old], [mine, other], "2026-12").map((t) => t.id)).toEqual([
+  const changes = { saved: [mine, other], deleted: [] }
+  expect(withChanges([old], changes, "2026-12").map((t) => t.id)).toEqual([
     "old",
     "mine",
   ])
-  expect(withAdded([old, mine], [mine], "2026-12").map((t) => t.id)).toEqual([
-    "old",
-    "mine",
-  ])
+  expect(withChanges([old, mine], changes, "2026-12").map((t) => t.id)).toEqual(
+    ["old", "mine"]
+  )
 })
+
+test("an edited row shows in place, the latest save of a row wins, and a deleted or moved-away row goes", () => {
+  const a = spend("a", "2026-12-01", 1)
+  const b = spend("b", "2026-12-02", 2)
+  const c = spend("c", "2026-12-03", 3)
+  const first = { ...b, amount: 500 }
+  const latest = { ...b, amount: 999 }
+  const moved = { ...c, day: "2027-01-02" }
+  const shown = withChanges(
+    [a, b, c],
+    { saved: [first, latest, moved], deleted: ["a"] },
+    "2026-12"
+  )
+  expect(shown).toEqual([latest])
+})
+
+test("a row edited into the open month shows before its month has loaded it", () => {
+  const a = spend("a", "2026-11-30", 1)
+  const moved = { ...a, day: "2026-12-01" }
+  const changes = { saved: [moved], deleted: [] }
+  expect(withChanges([], changes, "2026-12")).toEqual([moved])
+  expect(withChanges([a], changes, "2026-11")).toEqual([])
+})
+
+it.prop([
+  fc.array(fc.nat({ max: 9 }), { maxLength: 10 }),
+  fc.array(fc.nat({ max: 9 }), { maxLength: 10 }),
+])(
+  "a deleted row never shows, and every other row shows once",
+  (rows, gone) => {
+    const all = [...new Set(rows)].map((n) => spend(`t${n}`, "2026-12-01", n))
+    const deleted = gone.map((n) => `t${n}`)
+    const shown = withChanges(all, { saved: all, deleted }, "2026-12")
+    expect(shown.map((one) => one.id).toSorted()).toEqual(
+      all
+        .map((one) => one.id)
+        .filter((id) => !deleted.includes(id))
+        .toSorted()
+    )
+  }
+)

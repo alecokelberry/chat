@@ -84,15 +84,25 @@ export function groupByCalendarDay(
   }, [])
 }
 
-/** A month's loaded transactions plus the ones this tab added into it, each id once: a load that lands before a save does must not take the new row out. */
-export const withAdded = (
+/**
+ * A month's loaded transactions with what this tab changed since: `saved` holds each add and edit in order (the latest of a row wins, and a
+ * row saved into this month shows before a load has it), `deleted` the ids hidden. A load that lands before a save does must not undo it,
+ * and each row shows once.
+ */
+export function withChanges(
   loaded: readonly Transaction[],
-  added: readonly Transaction[],
+  changes: { saved: readonly Transaction[]; deleted: readonly string[] },
   month: string
-): Transaction[] => [
-  ...loaded,
-  ...added.filter(
-    (one) =>
-      monthOfDay(one.day) === month && !loaded.some((had) => had.id === one.id)
-  ),
-]
+): Transaction[] {
+  const latest = new Map(changes.saved.map((one) => [one.id, one]))
+  const loadedIds = new Set(loaded.map((one) => one.id))
+  return [
+    ...loaded,
+    ...[...latest.values()].filter((one) => !loadedIds.has(one.id)),
+  ]
+    .map((one) => latest.get(one.id) ?? one)
+    .filter(
+      (one) =>
+        monthOfDay(one.day) === month && !changes.deleted.includes(one.id)
+    )
+}
