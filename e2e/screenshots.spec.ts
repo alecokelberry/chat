@@ -22,7 +22,8 @@ import {
 //
 // What keeps them still: each test signs in as its own fresh account (no
 // chat but the one it makes, whichever worker or rerun it lands on), the
-// mock model's reply never changes, the fonts ship with the app, Playwright
+// mock model's reply never changes (its footer time is masked: it depends on
+// the runner), the fonts ship with the app, Playwright
 // finishes animations and hides the caret, and `settled` waits for the page
 // to stop moving first.
 
@@ -50,8 +51,9 @@ function freshAccount(look: number, testNumber: number) {
   return String(100 + attempt * 12 + look * 6 + testNumber)
 }
 
-/** A reply's "Super · 0.1s": how long the mock took varies. */
-const took = (page: Page) => [page.getByText(/ · \d+(\.\d)?s$/)]
+/** A reply's "Super · <1s" or "Super · 1.2s": how long the mock took varies
+ *  with the runner, and a slow one pushes it past a second. */
+const took = (page: Page) => [page.getByText(/ · (<1|\d+(\.\d)?)s$/)]
 
 /** Sends a message in a new chat and waits for the mock's reply. */
 async function chatOnce(page: Page) {
