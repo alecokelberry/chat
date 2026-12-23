@@ -1,8 +1,8 @@
 // A chat's thread and composer, live over a WebSocket to the chat's agent
-// (src/lib/chat/agent.ts). A new chat gets its first message as a prop and
-// sends it at once on the layout's socket, else once its own opens, showing
-// it with the waiting marker from the moment of Send; a reload mid-reply
-// resumes the stream.
+// (src/lib/chat/agent.ts). A new chat finds its first question handed over in
+// memory (src/lib/chat/first-question.ts) and sends it at once on the layout's
+// socket, else once its own opens, showing it with the waiting marker from the
+// moment of Send; a reload mid-reply resumes the stream.
 import {
   memo,
   useCallback,
@@ -14,23 +14,21 @@ import {
 } from "react"
 import { useRouter, useSearch } from "@tanstack/react-router"
 import { useAgentChat } from "@cloudflare/ai-chat/react"
-import { generateId, type ChatStatus, type UIMessage } from "ai"
+import type { ChatStatus } from "ai"
 
 import { useListChanged } from "@/components/chat/chat-list"
 import { Composer } from "@/components/chat/composer"
 import { Thread } from "@/components/chat/thread"
 import { useChatConnection } from "@/components/chat/chat-socket"
 import { useFreshMessages } from "@/components/chat/use-fresh-messages"
-import { toast } from "@/components/ui/toast"
 import { lastModel, type ModelKey } from "@/lib/ai/models"
-import {
-  handedOffFiles,
-  questionParts,
-  takeHandedOffFiles,
-  type AttachmentPart,
-} from "@/lib/chat/attachments"
+import { questionParts, type AttachmentPart } from "@/lib/chat/attachments"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
-import { firstQuestion, shownThread } from "@/lib/chat/first-question"
+import {
+  handedOff,
+  shownThread,
+  takeHandedOff,
+} from "@/lib/chat/first-question"
 import { forget, loadMessages, remember } from "@/lib/chat/messages-cache"
 import { previewEnabled, previewMessages } from "@/lib/dev/worst-case"
 
@@ -64,39 +62,17 @@ const sentWith = (model: ModelKey) => ({
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 })
 
-export type FirstMessage = { text: string; model: ModelKey; files?: number }
-
 const replying = (status: ChatStatus, isStreaming: boolean) =>
   status === "submitted" || status === "streaming" || isStreaming
 
-/** A new chat's first question while it waits to be sent (first-question.ts). */
-function useFirstQuestion(
-  chatId: string,
-  first: FirstMessage | undefined,
-  messages: UIMessage[],
-  status: ChatStatus
-) {
-  const [id] = useState(generateId)
-  const [files] = useState(() => handedOffFiles(chatId))
-  const question = useMemo(
-    () => firstQuestion(id, first, files),
-    [id, first, files]
-  )
-  return { question, ...shownThread(question, messages, status) }
-}
-
 export const Chat = memo(function Chat({
   id,
-  firstMessage,
-  onFirstSent,
   isPrivate,
 }: {
   id: string
-  firstMessage?: FirstMessage
-  onFirstSent?: () => void
   isPrivate?: boolean
 }) {
-  const [first] = useState(firstMessage)
+  const [first] = useState(() => handedOff(id))
   const isNew = first !== undefined
   const router = useRouter()
   const listChanged = useListChanged()
@@ -135,32 +111,25 @@ export const Chat = memo(function Chat({
     messages,
     setMessages,
   })
-  const waiting = useFirstQuestion(id, first, messages, status)
-  const { question } = waiting
+  const waiting = shownThread(first?.message, messages, status)
   const sent = useRef(false)
   useEffect(() => {
     if (isPrivate !== true) remember(id, messages)
   }, [id, isPrivate, messages])
   const [stopped, setStopped] = useState(false)
-  const [model, setModel] = useState(
-    firstMessage?.model ?? lastModel(messages).key
-  )
+  const [model, setModel] = useState(first?.model ?? lastModel(messages).key)
 
   useEffect(() => {
-    if (firstMessage === undefined || sent.current || !(open || held)) return
+    if (first === undefined || sent.current || !(open || held)) return
     sent.current = true
-    onFirstSent?.()
-    const files = takeHandedOffFiles(id)
-    if (files.length < (firstMessage.files ?? 0))
-      toast.error("Your files didn't come through. Attach them again.")
+    takeHandedOff(id)
     // The question shown while waiting is the one sent, so the thread swaps nothing.
-    if (question === undefined) return
     void sendMessage({
-      id: question.id,
-      parts: question.parts,
-      metadata: sentWith(firstMessage.model),
+      id: first.message.id,
+      parts: first.message.parts,
+      metadata: sentWith(first.model),
     })
-  }, [firstMessage, sendMessage, onFirstSent, id, open, held, question])
+  }, [first, sendMessage, id, open, held])
 
   const previewing = previewEnabled && data !== undefined
   const { thread } = waiting

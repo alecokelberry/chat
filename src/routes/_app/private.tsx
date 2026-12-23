@@ -3,15 +3,10 @@
 import { Suspense, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
 
-import {
-  Chat,
-  ChatHeaderBar,
-  ChatPage,
-  type FirstMessage,
-} from "@/components/chat/chat"
+import { Chat, ChatHeaderBar, ChatPage } from "@/components/chat/chat"
 import { NewChat } from "@/components/chat/new-chat"
 import { HeaderTitle } from "@/components/ui/header-title"
-import { handOffFiles } from "@/lib/chat/attachments"
+import { handOff } from "@/lib/chat/first-question"
 import { newPrivateChatId } from "@/lib/chat/id"
 import { pageTitle } from "@/lib/utils"
 
@@ -22,14 +17,14 @@ export const Route = createFileRoute("/_app/private")({
 
 function PrivateChat() {
   const [id] = useState(newPrivateChatId)
-  const [first, setFirst] = useState<FirstMessage>()
-  if (first === undefined)
+  const [started, setStarted] = useState(false)
+  if (!started)
     return (
       <NewChat
         isPrivate
         onSend={(text, files, model) => {
-          handOffFiles(id, files)
-          setFirst({ text, model, files: files.length })
+          handOff(id, text, files, model)
+          setStarted(true)
         }}
       />
     )
@@ -39,7 +34,7 @@ function PrivateChat() {
         <HeaderTitle>Private chat</HeaderTitle>
       </ChatHeaderBar>
       <Suspense>
-        <Chat id={id} firstMessage={first} isPrivate />
+        <Chat id={id} isPrivate />
       </Suspense>
     </ChatPage>
   )

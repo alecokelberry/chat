@@ -1,20 +1,11 @@
 // A chat at /c/<id>: thread and composer (src/components/chat/chat.tsx) beside the sidebar.
-// A new chat's first message arrives in history state, is sent once, then cleared.
+// A new chat's first question is handed over in memory (src/lib/chat/first-question.ts) and sent once.
 // An id not in the chat list and not started in this tab shows Not found.
-import { Suspense, useCallback, useRef, useState } from "react"
-import {
-  createFileRoute,
-  useLocation,
-  useNavigate,
-} from "@tanstack/react-router"
+import { Suspense, useRef, useState } from "react"
+import { createFileRoute } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
 
-import {
-  Chat,
-  ChatHeaderBar,
-  ChatPage,
-  type FirstMessage,
-} from "@/components/chat/chat"
+import { Chat, ChatHeaderBar, ChatPage } from "@/components/chat/chat"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import { NotFoundPage } from "@/components/error-page"
@@ -24,15 +15,10 @@ import {
   DropdownMenu,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { handedOff } from "@/lib/chat/first-question"
 import { CHAT_ID } from "@/lib/chat/id"
 import { isLoaded, messagesUrl, preload } from "@/lib/chat/messages-cache"
 import { pageTitle } from "@/lib/utils"
-
-declare module "@tanstack/react-router" {
-  interface HistoryState {
-    firstMessage?: FirstMessage
-  }
-}
 
 export const Route = createFileRoute("/_app/c/$id")({
   ssr: "data-only",
@@ -69,10 +55,7 @@ function ChatScreen() {
   const { id } = Route.useParams()
   const chat = useChatList().chats.find((listed) => listed.id === id)
   const startedHere = useRef<string>(null)
-  const starting = useLocation({
-    select: (l) => l.state.firstMessage !== undefined,
-  })
-  if (starting) startedHere.current = id
+  if (handedOff(id) !== undefined) startedHere.current = id
   if (!CHAT_ID.test(id)) return <NotFoundPage />
   if (chat === undefined && startedHere.current !== id)
     return (
@@ -86,7 +69,7 @@ function ChatScreen() {
     <ChatPage>
       {chat !== undefined && <ChatHeader key={id} chat={chat} />}
       <Suspense>
-        <RoutedChat key={id} id={id} />
+        <Chat key={id} id={id} />
       </Suspense>
     </ChatPage>
   )
@@ -127,14 +110,4 @@ function ChatHeader({ chat }: { chat: ChatRef }) {
       </div>
     </ChatHeaderBar>
   )
-}
-
-function RoutedChat({ id }: { id: string }) {
-  const firstMessage = useLocation({ select: (l) => l.state.firstMessage })
-  const navigate = useNavigate()
-  const onFirstSent = useCallback(
-    () => void navigate({ to: ".", replace: true, state: {} }),
-    [navigate]
-  )
-  return <Chat id={id} firstMessage={firstMessage} onFirstSent={onFirstSent} />
 }
