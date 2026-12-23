@@ -149,9 +149,12 @@ function Library() {
   const navigate = useNavigate({ from: Route.fullPath })
   const router = useRouter()
   useEffect(() => {
-    void indexOlderChats().then((indexed) => {
-      if (indexed > 0) void router.invalidate()
-    })
+    void indexOlderChats().then(
+      (indexed) => {
+        if (indexed > 0) void router.invalidate()
+      },
+      () => undefined
+    )
   }, [router])
   return (
     <main

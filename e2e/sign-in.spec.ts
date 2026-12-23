@@ -139,3 +139,35 @@ for (const name of ["Budget", "Library"] as const)
     await sidebar(page).getByRole("link", { name }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
   })
+
+// The page leaves while a chat's WebSocket is open, which the browser logs.
+test.describe(() => {
+  test.use({ allowedProblems: [/WebSocket connection to .* failed/] })
+
+  test("Search used after the session ended goes to sign in", async ({
+    page,
+    context,
+  }) => {
+    await signInAsDev(page)
+    await context.clearCookies()
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect(page).toHaveURL(/\/sign-in$/)
+  })
+
+  test("Settings' Usage opened after the session ended goes to sign in", async ({
+    page,
+    context,
+  }) => {
+    await signInAsDev(page)
+    await context.clearCookies()
+    await sidebar(page)
+      .getByRole("button", { name: "Dev", exact: true })
+      .click()
+    await page.getByRole("menuitem", { name: "Settings" }).click()
+    await page
+      .getByRole("dialog", { name: "Settings" })
+      .getByRole("tab", { name: "Usage" })
+      .click()
+    await expect(page).toHaveURL(/\/sign-in$/)
+  })
+})

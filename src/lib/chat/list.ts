@@ -8,7 +8,7 @@ import { getAgentByName } from "agents"
 import { z } from "zod"
 
 import { readSession } from "@/lib/auth/server"
-import { signedIn } from "@/lib/auth/user-id"
+import { signedIn } from "@/lib/auth/signed-in"
 import { accountOf } from "@/lib/auth/session"
 import { agentName, CHAT_ID } from "@/lib/chat/id"
 import { listAttachments } from "@/lib/chat/library"
@@ -70,9 +70,11 @@ const agentOf = (owner: ChatOwner) =>
   getAgentByName(env.ChatAgent, agentName(owner))
 
 async function changeChat(
-  owner: ChatOwner,
+  userId: string,
+  id: string,
   fields: Parameters<typeof updateChat>[2]
 ) {
+  const owner = { userId, id }
   if (!(await updateChat(env.DB, owner, fields)))
     throw new Error("No such chat")
   try {
@@ -86,14 +88,14 @@ export const renameChat = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(Rename)
   .handler(({ data: { id, title }, context }) =>
-    changeChat({ userId: context.userId, id }, { title })
+    changeChat(context.userId, id, { title })
   )
 
 export const pinChat = createServerFn({ method: "POST" })
   .middleware([signedIn])
   .validator(Pin)
   .handler(({ data: { id, pinned }, context }) =>
-    changeChat({ userId: context.userId, id }, { pinned })
+    changeChat(context.userId, id, { pinned })
   )
 
 export const deleteChat = createServerFn({ method: "POST" })
