@@ -212,12 +212,10 @@ const ReplyMessage = memo(function ReplyMessage({
   return (
     <div data-slot="message" className="group/message flex flex-col gap-2.5">
       <Thinking message={message} running={streaming && text === ""} />
-      {(streaming || sourceCount === 0) && (
-        <Searching
-          searches={searches}
-          running={streaming && searches.some((search) => search.running)}
-        />
-      )}
+      <Searching
+        searches={streaming ? searches : searches.filter(unsourced)}
+        running={streaming && searches.some((search) => search.running)}
+      />
       {text !== "" && (
         <article aria-label="Reply">
           <Suspense>
@@ -263,6 +261,9 @@ function Thinking({
     </ReplyStep>
   )
 }
+
+// Once a reply finishes, the Sources button covers searches with results; only the failed or empty ones keep their step.
+const unsourced = (search: Search) => search.results.length === 0
 
 function Searching({
   searches,
