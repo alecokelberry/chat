@@ -733,17 +733,18 @@
   }
 }
 
-/* Menus, tooltips and popovers: tw-animate-css's enter and exit (fade and 95% zoom from the trigger). Sheets don't use it; ui-sdk drives their translate. */
 @utility popup-motion {
-  @apply origin-(--transform-origin) duration-menu ease-decelerate data-closed:animate-out data-closed:fade-out-0 data-closed:fill-mode-forwards data-closed:zoom-out-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95;
-  --tw-animation-duration: var(--duration-menu);
+  transform-origin: var(--transform-origin);
+  transition-property: opacity, scale;
+  transition-duration: var(--duration-menu);
+  transition-timing-function: var(--ease-decelerate);
   &[data-instant] {
-    animation: none;
+    transition-duration: 0s;
   }
-  @media (prefers-reduced-motion: reduce) {
-    &:is([data-open], [data-closed]) {
-      --tw-enter-scale: 1;
-      --tw-exit-scale: 1;
+  &:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    @media (prefers-reduced-motion: no-preference) {
+      scale: 0.95;
     }
   }
 }
