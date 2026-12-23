@@ -201,6 +201,15 @@ test.describe("on a computer", () => {
       await page.keyboard.press("Escape")
       await expect(form(page)).toBeHidden()
     }
+
+    await page.getByRole("button", { name: "Add", exact: true }).first().click()
+    const typed = form(page).getByRole("combobox", { name: "Category" })
+    await typed.fill(name.toLowerCase())
+    await expect(
+      page.getByRole("option", { name: `Use “${name.toLowerCase()}”` })
+    ).toHaveCount(0)
+    await page.getByRole("option", { name }).click()
+    await expect(typed).toHaveValue(name)
   })
 
   test("a transaction dated in another month lands in that month", async ({

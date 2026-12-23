@@ -88,15 +88,10 @@ function Budget() {
   })
   // The categories the server knows plus those this tab just saved, so a new one is offered at once.
   const usedNow = {
-    in: [
-      ...used.in,
-      ...saved.filter((one) => one.kind === "in").map((one) => one.category),
-    ],
-    out: [
-      ...used.out,
-      ...saved.filter((one) => one.kind === "out").map((one) => one.category),
-    ],
+    in: [...used.in],
+    out: [...used.out],
   }
+  for (const one of saved) usedNow[one.kind].push(one.category)
   const [form] = useState(createDialogController)
   const [editing, setEditing] = useState<Transaction | null>(null)
 
