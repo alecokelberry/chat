@@ -22,7 +22,8 @@ import {
 //
 // What keeps them still: each test signs in as its own fresh account (no
 // chat but the one it makes, whichever worker or rerun it lands on), the
-// mock model's reply never changes, the fonts ship with the app, Playwright
+// mock model's reply never changes (its footer time is masked: it depends on
+// the runner), the fonts ship with the app, Playwright
 // finishes animations and hides the caret, and `settled` waits for the page
 // to stop moving first.
 
