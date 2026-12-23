@@ -44,7 +44,7 @@ async function sendFiles(page: Page, tag: string) {
   ])
   const attached = page.getByRole("list", { name: "Attached files" })
   await expect(attached.locator("img")).toHaveCount(1)
-  await expect(attached.locator("[data-slot=file-chip]")).toContainText("PDF")
+  await expect(attached.locator("[data-slot=attachment]")).toContainText("PDF")
   await page
     .getByRole("textbox", { name: "Message" })
     .fill(unique("Here are the files"))
@@ -284,7 +284,7 @@ test("Files finds a text file by a part of its name; Back clears the box", async
   await expect(
     page
       .getByRole("list", { name: "Attached files" })
-      .locator("[data-slot=file-chip]")
+      .locator("[data-slot=attachment]")
   ).toContainText("Text")
   await page.getByRole("textbox", { name: "Message" }).fill(unique("List"))
   await page.keyboard.press("Enter")
