@@ -13,6 +13,7 @@ import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon, LibraryIcon } from "lucide-react"
 
 import { AccountMenu, type Account } from "@/components/chat/account-menu"
+import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/components/settings/settings-dialog"
 import {
   DropdownMenu,
+  DropdownMenuContextTrigger,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -472,6 +474,7 @@ function ChatRow({
 }) {
   const chat = { id, title, pinned }
   const action = useRef<HTMLButtonElement>(null)
+  const hold = useHoldGuard()
   const name = title ?? "New chat"
   useEffect(() => {
     if (movedRow?.id !== id) return
@@ -486,20 +489,29 @@ function ChatRow({
         </SidebarRowEdit>
       </SidebarMenuItem>
     )
+  // The menu sits inside the <li> (a popup renders in place); the trigger area adds no box of its own.
   return (
     <SidebarMenuItem>
-      {/* No router preload: it would fetch the session per row the pointer crosses. */}
-      <SidebarMenuButton
-        render={<Link to="/c/$id" params={{ id }} preload={false} />}
-        onClick={onPick}
-        {...chatIntent(id)}
-      >
-        <span dir="auto">{name}</span>
-      </SidebarMenuButton>
-      <DropdownMenu>
-        <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
-          <EllipsisIcon aria-hidden />
-        </SidebarMenuAction>
+      <DropdownMenu onOpenChange={hold.onOpenChange}>
+        <DropdownMenuContextTrigger
+          role="group"
+          aria-label={`Actions for ${name}`}
+          className="contents"
+        >
+          {/* No router preload: it would fetch the session per row the pointer crosses. */}
+          <SidebarMenuButton
+            render={<Link to="/c/$id" params={{ id }} preload={false} />}
+            onClick={onPick}
+            onClickCapture={hold.onClickCapture}
+            className="no-touch-callout"
+            {...chatIntent(id)}
+          >
+            <span dir="auto">{name}</span>
+          </SidebarMenuButton>
+          <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
+            <EllipsisIcon aria-hidden />
+          </SidebarMenuAction>
+        </DropdownMenuContextTrigger>
         <ChatMenuContent
           chat={chat}
           className="data-[presentation=popover]:w-sidebar-row"

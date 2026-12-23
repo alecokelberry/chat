@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test"
 
 import {
   expect,
+  longPress,
   pick,
   pickModel,
   questions,
@@ -309,4 +310,21 @@ test("an edit with an image waits while the model can't see it", async ({
   await expect(page.getByRole("button", { name: "Save" })).toBeDisabled()
   await page.getByRole("button", { name: "Remove small.jpg" }).click()
   await expect(page.getByRole("button", { name: "Save" })).toBeEnabled()
+})
+
+// On touch there are no Edit and Copy icons under a question: a long-press on it opens a menu with the same two actions. The icons stay in the page for screen readers.
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test("a long-press on a question opens Edit and Copy", async ({ page }) => {
+    await signInAsDev(page)
+    await send(page, "Hold me")
+    await expect(replies(page)).toHaveText([/Done\.$/])
+    const icons = page.getByRole("toolbar", { name: "Question actions" })
+    expect((await icons.boundingBox())?.width).toBeLessThanOrEqual(1)
+    await longPress(page, questions(page).first())
+    await expect(page.getByRole("menuitem", { name: "Copy" })).toBeVisible()
+    await page.getByRole("menuitem", { name: "Edit" }).tap()
+    await expect(field(page)).toBeFocused()
+  })
 })

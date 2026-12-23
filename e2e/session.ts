@@ -213,6 +213,25 @@ export async function expectNoHeldStart(page: Page) {
   expect(Math.max(...leads)).toBeLessThanOrEqual(0)
 }
 
+/** Holds a finger on `target` past the long-press delay (500 ms) and lifts it, as a real touch does: Playwright has no long-press of its own. */
+export async function longPress(page: Page, target: Locator) {
+  const box = await target.boundingBox()
+  if (box === null) throw new Error("longPress: the target has no box")
+  const x = box.x + Math.min(box.width / 2, 120)
+  const y = box.y + box.height / 2
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: "touchStart" | "touchEnd") =>
+    client.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchStart" ? [{ x, y }] : [],
+    })
+  await touch("touchStart")
+  // The hold itself, not a wait for the page: the menu opens at 500 ms.
+  await page.evaluate(() => new Promise((resolve) => setTimeout(resolve, 650)))
+  await touch("touchEnd")
+  await client.detach()
+}
+
 /** Taps `item` once the sheet has finished sliding up: Playwright's own tap scrolls first, which the sheet reads as a swipe. */
 export async function tapInSheet(sheet: Locator, item: Locator) {
   await expect
