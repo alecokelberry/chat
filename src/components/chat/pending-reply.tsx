@@ -1,26 +1,22 @@
-// The waiting marker from sending until the reply's first word: a spinner, a shimmering "Thinking" and the seconds so far.
-import { useEffect, useState } from "react"
-
+// The waiting line from sending until the reply's first word: a spinner, a shimmering "Thinking" and the seconds so far, as a Trace line.
 import { Spinner } from "@/components/ui/spinner"
+import {
+  TraceDescription,
+  TraceIcon,
+  TraceLine,
+  TraceTitle,
+} from "@/components/ui/trace"
+import { useSeconds } from "@/lib/use-seconds"
 
 export function PendingReply() {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    const start = Date.now()
-    const id = window.setInterval(
-      () => setSeconds(Math.floor((Date.now() - start) / 1000)),
-      1000
-    )
-    return () => window.clearInterval(id)
-  }, [])
+  const seconds = useSeconds()
   return (
-    <p
-      role="status"
-      className="flex min-h-6 items-center gap-2 text-sm text-muted-foreground"
-    >
-      <Spinner />
-      <span className="shimmer">Thinking</span>
-      {seconds > 0 && <span className="tabular-nums">{seconds}s</span>}
-    </p>
+    <TraceLine role="status" status="running" className="min-h-6">
+      <TraceIcon>
+        <Spinner />
+      </TraceIcon>
+      <TraceTitle>Thinking</TraceTitle>
+      {seconds > 0 && <TraceDescription>{seconds}s</TraceDescription>}
+    </TraceLine>
   )
 }

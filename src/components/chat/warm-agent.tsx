@@ -124,8 +124,12 @@ function Settling({
   return null
 }
 
-/** For a new chat's page: the chat it will start is `id`; connect to it. */
+/** For a new chat's page: the chat it will start is `id`; connect to it.
+ *  Says whether its socket exists yet: a send waits for that, since a question
+ *  sent before there is one rides a socket of the chat screen's own, which
+ *  dies with the screen if it is left before it opens (#493). */
 export function useWarmChat(id: string) {
   const setId = use(SetWarmId)
   useEffect(() => setId(id), [id, setId])
+  return use(WarmAgent)?.id === id
 }

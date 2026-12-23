@@ -1,0 +1,153 @@
+import * as React from "react"
+import { cn } from "cn"
+
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible"
+import { ChevronRightIcon } from "lucide-react"
+
+function Trace({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="trace"
+      className={cn("flex w-full min-w-0 flex-col gap-3", className)}
+      {...props}
+    />
+  )
+}
+
+function TraceLine({
+  className,
+  status,
+  ...props
+}: React.ComponentProps<"span"> & {
+  status?: "running"
+}) {
+  return (
+    <span
+      data-slot="trace-line"
+      data-status={status}
+      className={cn(
+        "flex w-fit max-w-full min-w-0 items-center gap-2 text-sm text-muted-foreground transition-colors in-[a,button]:cursor-pointer in-[a:hover,button:hover]:text-foreground data-[status=running]:*:data-[slot=trace-title]:shimmer",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function TraceIcon({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="trace-icon"
+      aria-hidden="true"
+      className={cn(
+        "flex size-4 shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [[data-slot=trace-title]~&]:-ms-1",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function TraceTitle({ className, ...props }: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="trace-title"
+      className={cn("min-w-0 truncate", className)}
+      {...props}
+    />
+  )
+}
+
+function TraceDescription({
+  className,
+  ...props
+}: React.ComponentProps<"span">) {
+  return (
+    <span
+      data-slot="trace-description"
+      className={cn(
+        "shrink-0 text-muted-foreground/70 tabular-nums",
+        className
+      )}
+      {...props}
+    />
+  )
+}
+
+function TraceCollapsible({
+  className,
+  ...props
+}: React.ComponentProps<typeof Collapsible>) {
+  return (
+    <Collapsible
+      data-slot="trace-collapsible"
+      className={cn("flex w-full min-w-0 flex-col", className)}
+      {...props}
+    />
+  )
+}
+
+function TraceCollapsibleTrigger({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof CollapsibleTrigger>, "children"> & {
+  children?: React.ReactNode
+}) {
+  return (
+    <CollapsibleTrigger
+      data-slot="trace-collapsible-trigger"
+      className={cn(
+        "group/trace-collapsible-trigger relative flex min-h-6 w-fit max-w-full min-w-0 press cursor-pointer items-center gap-1 rounded-lg text-start text-muted-foreground outline-hidden transition-colors select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring active:text-foreground pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2",
+        className
+      )}
+      {...props}
+    >
+      {children}
+      <TraceIcon className="transition-transform duration-fast ease-standard group-aria-expanded/trace-collapsible-trigger:rotate-90">
+        <ChevronRightIcon />
+      </TraceIcon>
+    </CollapsibleTrigger>
+  )
+}
+
+function TraceCollapsibleContent({
+  className,
+  children,
+  ...props
+}: Omit<React.ComponentProps<typeof CollapsibleContent>, "children"> & {
+  children?: React.ReactNode
+}) {
+  return (
+    <CollapsibleContent
+      data-slot="trace-collapsible-content"
+      className="h-(--collapsible-panel-height) min-w-0 overflow-hidden transition-collapse data-ending-style:h-0 data-starting-style:h-0"
+      {...props}
+    >
+      <div
+        data-slot="trace-collapsible-content-inner"
+        className={cn(
+          "ms-1.75 mt-2 mb-1 min-w-0 border-s ps-4 pe-1 leading-5 wrap-break-word text-muted-foreground",
+          className
+        )}
+      >
+        {children}
+      </div>
+    </CollapsibleContent>
+  )
+}
+
+export {
+  Trace,
+  TraceLine,
+  TraceIcon,
+  TraceTitle,
+  TraceDescription,
+  TraceCollapsible,
+  TraceCollapsibleTrigger,
+  TraceCollapsibleContent,
+}

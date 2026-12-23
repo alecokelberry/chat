@@ -103,7 +103,8 @@ export const Chat = memo(function Chat({
   const { data } = useSearch({ from: "/_app" })
   // The first send waits for `open` or `held`: one made in the first commit
   // is lost to StrictMode's dev remount (#318), and one queued on this screen's
-  // own socket dies with it if the screen is left before it opens (#490).
+  // own socket dies with it if the screen is left before it opens (#490; a new
+  // chat's Send waits for the layout's socket, #493).
   const { agent, open, held } = useChatConnection(id, (event) => {
     if (event.data === CHATS_CHANGED) void listChanged()
     if (event.data === CHAT_DELETED) {

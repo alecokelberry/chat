@@ -26,7 +26,7 @@ import {
 import {
   createSettingsController,
   SettingsDialog,
-} from "@/components/chat/settings-dialog"
+} from "@/components/settings/settings-dialog"
 import {
   DropdownMenu,
   DropdownMenuContent,

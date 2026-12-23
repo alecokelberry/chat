@@ -22,7 +22,8 @@ import { ReplyActions } from "@/components/chat/reply-actions"
 import { Sources } from "@/components/chat/sources"
 import { Button } from "@/components/ui/button"
 import { Message, MessageContent } from "@/components/ui/message"
-import { ReplyStep } from "@/components/ui/reply-step"
+import { Step } from "@/components/chat/step"
+import { Trace } from "@/components/ui/trace"
 import { attachmentsOf } from "@/lib/chat/documents"
 import { answeredBy, thoughtFor } from "@/lib/chat/reply-metadata"
 import {
@@ -213,11 +214,13 @@ const ReplyMessage = memo(function ReplyMessage({
   return (
     <Message>
       <MessageContent>
-        <Thinking message={message} running={streaming && text === ""} />
-        <Searching
-          searches={streaming ? searches : searches.filter(unsourced)}
-          running={streaming && searches.some((search) => search.running)}
-        />
+        <Trace className="empty:hidden">
+          <Thinking message={message} running={streaming && text === ""} />
+          <Searching
+            searches={streaming ? searches : searches.filter(unsourced)}
+            running={streaming && searches.some((search) => search.running)}
+          />
+        </Trace>
         {text !== "" && (
           <article aria-label="Reply">
             <Suspense>
@@ -255,13 +258,13 @@ function Thinking({
     .join("\n\n")
   if (thoughts.length === 0 || (!running && text === "")) return null
   return (
-    <ReplyStep
+    <Step
       icon={<BrainIcon />}
       label={running ? "Thinking…" : thoughtFor(message.metadata)}
       running={running}
     >
       {text}
-    </ReplyStep>
+    </Step>
   )
 }
 
@@ -277,7 +280,7 @@ function Searching({
 }) {
   if (searches.length === 0) return null
   return (
-    <ReplyStep
+    <Step
       icon={<GlobeIcon />}
       label={searchedLabel(searches, running)}
       running={running}
@@ -302,6 +305,6 @@ function Searching({
           </li>
         ))}
       </ul>
-    </ReplyStep>
+    </Step>
   )
 }

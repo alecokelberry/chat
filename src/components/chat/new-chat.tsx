@@ -29,11 +29,14 @@ let carried: Draft | undefined
 export function NewChat({
   isPrivate,
   onWriting,
+  connecting,
   onSend,
 }: {
   isPrivate: boolean
   /** The composer took focus: a send may come soon. */
   onWriting?: () => void
+  /** The chat's socket isn't up yet: a press of Send is held until it is. */
+  connecting?: boolean
   onSend: (text: string, files: AttachmentPart[], model: ModelKey) => void
 }) {
   const [draft] = useState(() => carried)
@@ -89,6 +92,7 @@ export function NewChat({
           model={model}
           onModelChange={setModel}
           isPrivate={isPrivate}
+          connecting={connecting}
           onSend={(text, files) => onSend(text, files, model)}
         />
         {isPrivate && (
