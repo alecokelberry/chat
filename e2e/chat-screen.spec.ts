@@ -168,6 +168,33 @@ test.describe("on a phone", () => {
     expect(log?.y).toBeGreaterThanOrEqual(top)
   })
 
+  test("with the keyboard up the composer sits right on it", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await send(page, "Hello")
+    await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+      "Done."
+    )
+    // What the Home Screen app measured with its keyboard up (#488). The
+    // home indicator's inset is under the keyboard then, and so is the
+    // screen's edge.
+    const height = 416
+    await page.evaluate((height) => {
+      const root = document.documentElement
+      root.dataset.keyboardFit = ""
+      root.style.setProperty("--keyboard-fit-top", "0px")
+      root.style.setProperty("--keyboard-fit-height", `${height}px`)
+    }, height)
+    const composer = page.locator("form")
+    await expect
+      .poll(async () => {
+        const box = await composer.boundingBox()
+        return box === null ? 0 : box.y + box.height
+      })
+      .toBe(height - 8)
+  })
+
   test("focusing a field hides it from iOS's pan for one frame", async ({
     page,
   }) => {
