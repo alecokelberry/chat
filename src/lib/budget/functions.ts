@@ -2,10 +2,9 @@
 // and limited to the signed-in user's own transactions.
 import { env } from "cloudflare:workers"
 import { createServerFn } from "@tanstack/react-start"
-import { drizzle } from "drizzle-orm/d1"
 import { z } from "zod"
 
-import { userId } from "@/lib/auth/user-id"
+import { signedIn } from "@/lib/auth/signed-in"
 import { AMOUNT_MAX, CATEGORY_MAX, KINDS, NOTE_MAX } from "@/lib/budget/items"
 import { isDay, isMonth } from "@/lib/budget/month"
 import {
@@ -38,42 +37,32 @@ const Add = z.object({
 const Delete = z.object({ id: z.uuid() })
 
 export const getBudget = createServerFn({ method: "GET" })
+  .middleware([signedIn])
   .validator(Month)
-  .handler(async ({ data }) => {
-    const user = await userId()
-    return user === null ? [] : listMonth(drizzle(env.DB), user, data.month)
-  })
+  .handler(({ data, context }) => listMonth(env.DB, context.userId, data.month))
 
-export const getBudgetCategories = createServerFn({ method: "GET" }).handler(
-  async () => {
-    const user = await userId()
-    return user === null
-      ? { in: [], out: [] }
-      : usedCategories(drizzle(env.DB), user)
-  }
-)
+export const getBudgetCategories = createServerFn({ method: "GET" })
+  .middleware([signedIn])
+  .handler(({ context }) => usedCategories(env.DB, context.userId))
 
 export const addBudgetTransaction = createServerFn({ method: "POST" })
+  .middleware([signedIn])
   .validator(Add)
-  .handler(async ({ data }) => {
-    const user = await userId()
-    if (user === null) throw new Error("Not signed in")
-    await addTransaction(drizzle(env.DB), user, data)
+  .handler(async ({ data, context }) => {
+    await addTransaction(env.DB, context.userId, data)
   })
 
 export const updateBudgetTransaction = createServerFn({ method: "POST" })
+  .middleware([signedIn])
   .validator(Add)
-  .handler(async ({ data }) => {
-    const user = await userId()
-    if (user === null) throw new Error("Not signed in")
-    if (!(await updateTransaction(drizzle(env.DB), user, data)))
+  .handler(async ({ data, context }) => {
+    if (!(await updateTransaction(env.DB, context.userId, data)))
       throw new Error("No such transaction")
   })
 
 export const deleteBudgetTransaction = createServerFn({ method: "POST" })
+  .middleware([signedIn])
   .validator(Delete)
-  .handler(async ({ data }) => {
-    const user = await userId()
-    if (user === null) throw new Error("Not signed in")
-    await deleteTransaction(drizzle(env.DB), user, data.id)
+  .handler(async ({ data, context }) => {
+    await deleteTransaction(env.DB, context.userId, data.id)
   })

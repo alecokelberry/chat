@@ -39,9 +39,10 @@ const KB = 1024
 // Dec 23, ui-sdk beta.26: sign-in rose to 276, a new chat to 402, a saved chat to 696
 // (measured 274.8, 400.2 and 691: about 7 KB more in each, from core). A new chat's rose to 404 for the
 // Budget's edit and delete (#428): two more server function stubs in the route tree's entry (measured 402.2).
+// Server functions with middleware (the signed-in guard, #503) add 1.2 KB to sign-in (measured 276.7): 278, and a new chat 404 to 406 (measured 404.1).
 const budgets = {
-  "sign-in": 276,
-  "a new chat": 404,
+  "sign-in": 278,
+  "a new chat": 406,
   "a saved chat": 696,
 }
 

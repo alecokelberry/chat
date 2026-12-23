@@ -3,7 +3,7 @@ import { createServerFn } from "@tanstack/react-start"
 import { getRequest } from "@tanstack/react-start/server"
 
 import { toCustomize } from "@/lib/ai/style"
-import { devSignInAllowed, getAuth } from "@/lib/auth/server"
+import { devSignInAllowed, readSession } from "@/lib/auth/server"
 
 export function accountOf(user: {
   name: string
@@ -24,19 +24,14 @@ export function accountOf(user: {
 
 export const getSession = createServerFn({ method: "GET" }).handler(
   async () => {
-    const session = await getAuth().api.getSession({
-      headers: getRequest().headers,
-    })
+    const session = await readSession(getRequest().headers)
     return session === null ? null : accountOf(session.user)
   }
 )
 
 export const getCustomizeNow = createServerFn({ method: "GET" }).handler(
   async () => {
-    const session = await getAuth().api.getSession({
-      headers: getRequest().headers,
-      query: { disableCookieCache: true },
-    })
+    const session = await readSession(getRequest().headers, { fresh: true })
     if (session === null) return null
     const { responseStyle, customInstructions } = session.user
     return toCustomize({ style: responseStyle, custom: customInstructions })
