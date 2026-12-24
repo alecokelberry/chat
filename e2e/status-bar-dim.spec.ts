@@ -9,7 +9,7 @@ const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-test("the status bar dims with the drawer and a sheet over it, and clears with them", async ({
+test("the status bar dims with the drawer, is the page color under a full-screen Search over it, and clears with the drawer", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -25,9 +25,10 @@ test("the status bar dims with the drawer and a sheet over it, and clears with t
   // One scrim is 20% of near-black over the page (src/styles/app.css).
   expect(dimmed).toBeCloseTo(249 * 0.8 + 5 * 0.2, -1)
 
+  // Search is a whole screen, so the bar takes its page color, not the drawer's dim.
   await page.getByRole("button", { name: "Search" }).last().tap()
   await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible()
-  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(dimmed)
+  await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
   await page.keyboard.press("Escape")
   await expect.poll(async () => red(await statusBar(page))).toBe(dimmed)

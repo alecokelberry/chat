@@ -13,6 +13,7 @@ import {
 } from "react"
 import type { UIMessage } from "ai"
 import {
+  CircleXIcon,
   EllipsisIcon,
   LibraryIcon,
   LogOutIcon,
@@ -62,6 +63,7 @@ import {
 } from "@/components/ui/dialog"
 import { ChatIcon } from "@/components/ui/chat-icons"
 import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
+import { Button } from "@/components/ui/button"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
 import { DropdownMenu } from "@/components/ui/dropdown-menu"
 import { useToggleTheme } from "@/components/ui/preferences"
@@ -180,7 +182,7 @@ export function SearchPanel({
         void viewportSettled().then(() => setSettled(controller.isOpen()))
       }}
     >
-      <DialogContent ref={content} wide>
+      <DialogContent ref={content} wide screen>
         <DialogTitle className="sr-only">Search</DialogTitle>
         <SearchChats
           key={opens}
@@ -474,7 +476,25 @@ function SearchChats({
         hidden={renamed !== undefined}
         aria-label="Search chats and actions"
         // A computer has Escape.
-        action={<DialogClose className="pointer-fine:hidden" />}
+        action={<DialogClose glass className="pointer-fine:hidden" />}
+        clear={
+          typed && (
+            <Button
+              variant="ghost"
+              size="circle"
+              aria-label="Clear text"
+              className="hidden size-8 in-data-[presentation=sheet]:inline-flex"
+              // Keeps the field focused, so the keyboard stays up.
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => {
+                command.setQuery("")
+                field.current?.focus()
+              }}
+            >
+              <CircleXIcon className="size-icon" aria-hidden />
+            </Button>
+          )
+        }
         placeholder="Search or type an action"
         hint={
           <>
