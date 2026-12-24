@@ -610,6 +610,18 @@ test.describe("actions", () => {
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
   })
 
+  test("Show usage opens Settings scrolled to Usage", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await signInAsDev(page)
+    await run(page, "usage", "Show usage")
+    const settings = page.getByRole("dialog", { name: "Settings" })
+    await expect(settings).toBeVisible()
+    const title = (name: string) =>
+      settings.getByRole("heading", { name, exact: true })
+    await expect(title("Usage")).toBeInViewport()
+    await expect(title("Account")).not.toBeInViewport()
+  })
+
   test("Toggle sidebar collapses the rail and back", async ({ page }) => {
     await signInAsDev(page)
     await expect(sidebar(page)).not.toHaveAttribute("data-collapsible")

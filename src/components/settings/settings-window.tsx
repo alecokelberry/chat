@@ -87,7 +87,9 @@ export function Settings({
   }, [])
   useEffect(() => {
     if (first !== "account")
-      document.getElementById(`settings-${first}`)?.scrollIntoView()
+      document
+        .getElementById(`settings-${first}`)
+        ?.scrollIntoView({ block: "start" })
   }, [first])
   const found = findSections(query)
   return (
@@ -189,6 +191,7 @@ function AppearanceGroup({ rows }: Rows) {
 
 const SAVE_AFTER_MS = 600
 
+// The style row always shows, since it is what turns Custom instructions on.
 function CustomizeGroup({ saved, rows }: Rows & { saved: Customize }) {
   const router = useRouter()
   const [style, setStyle] = useState<ResponseStyle>(saved.style)
