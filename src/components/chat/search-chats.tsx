@@ -1,11 +1,10 @@
 // Search's dialog and list (search.tsx loads this apart): ui-sdk's Command over the actions and the chat list.
-// Typing adds message matches from the server; from md a preview of the highlighted chat sits beside the list.
+// Typing adds message matches from the server; from md a preview of the highlighted chat (or a line about the highlighted action) sits beside the list.
 import {
   createContext,
   type ComponentType,
   use,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -102,9 +101,11 @@ const ACTIONS: readonly {
   icon: ComponentType<{ "aria-hidden"?: boolean }>
   computerOnly?: true
   confirm?: string
+  note: string
 }[] = [
   {
     value: "action:new-chat",
+    note: "Start a blank chat",
     label: "New Chat",
     to: "/",
     shortcut: NEW_CHAT_SHORTCUT,
@@ -112,23 +113,27 @@ const ACTIONS: readonly {
   },
   {
     value: "action:library",
+    note: "Browse files and images from every chat",
     label: "Library",
     to: "/library",
     icon: LibraryIcon,
   },
   {
     value: "action:theme",
+    note: "Switch between light and dark",
     label: "Change theme",
     shortcut: "d",
     icon: ThemeActionIcon,
   },
   {
     value: "action:settings",
+    note: "Account, appearance and usage",
     label: "Open settings",
     icon: SettingsIcon,
   },
   {
     value: "action:sidebar",
+    note: "Show or hide the chat list",
     label: "Toggle sidebar",
     shortcut: TOGGLE_SIDEBAR_SHORTCUT,
     icon: PanelLeftIcon,
@@ -136,6 +141,7 @@ const ACTIONS: readonly {
   },
   {
     value: "action:sign-out",
+    note: "End this session on this device",
     label: "Sign out",
     icon: LogOutIcon,
     confirm: SIGN_OUT_CONFIRM,
@@ -271,7 +277,7 @@ function SearchPreview({ id }: { id: string | null }) {
     messages: UIMessage[] | null
   } | null>(null)
   useEffect(() => {
-    if (id === null) return
+    if (id === null || actionOf(id) !== undefined) return
     const cached = cache.current.get(id)
     if (cached !== undefined) {
       setShown({ id, messages: cached })
@@ -295,10 +301,16 @@ function SearchPreview({ id }: { id: string | null }) {
       controller.abort()
     }
   }, [id])
+  const action = id === null ? undefined : actionOf(id)
   const title = chats.find((chat) => chat.id === shown?.id)?.title
   return (
     <CommandPreview aria-label="Preview">
-      {shown !== null &&
+      {action !== undefined ? (
+        <p className="m-auto text-center text-sm text-muted-foreground">
+          {action.note}
+        </p>
+      ) : (
+        shown !== null &&
         (shown.messages === null ? (
           <p className="text-sm text-muted-foreground">
             Couldn’t load this chat
@@ -309,14 +321,14 @@ function SearchPreview({ id }: { id: string | null }) {
           </p>
         ) : (
           <ThreadPreview messages={shown.messages} />
-        ))}
+        ))
+      )}
     </CommandPreview>
   )
 }
 
 type WordsItem = CommandDataItem & { line: MatchSegment[] }
 
-// Memos kept: the compiler skips this component (it reads a ref during render).
 function SearchChats({
   close,
   onPick,
@@ -344,13 +356,9 @@ function SearchChats({
   const phone = usePhone()
   const toggleTheme = useToggleTheme()
   const signOut = useSignOut()
-  const actionItems = useMemo<CommandDataItem[]>(
-    () =>
-      ACTIONS.filter((action) => !(action.computerOnly && phone === true)).map(
-        ({ value, label }) => ({ value, label })
-      ),
-    [phone]
-  )
+  const actionItems: CommandDataItem[] = ACTIONS.filter(
+    (action) => !(action.computerOnly && phone === true)
+  ).map(({ value, label }) => ({ value, label }))
   function runAction(value: string) {
     switch (value) {
       case "action:theme":
@@ -364,27 +372,21 @@ function SearchChats({
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
-  const rows = useMemo(
-    () => ({
-      chats: new Map(chats.map((chat) => [chat.id, chat])),
-      setRenaming,
-      field,
-      menus,
-      preview: setHighlighted,
-    }),
-    [chats, menus]
-  )
-  const groups = useMemo<CommandData>(
-    () => [
-      { type: "group", label: "Actions", items: actionItems },
-      {
-        type: "group",
-        label: "Chats",
-        items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
-      },
-    ],
-    [actionItems, chats]
-  )
+  const rows = {
+    chats: new Map(chats.map((chat) => [chat.id, chat])),
+    setRenaming,
+    field,
+    menus,
+    preview: setHighlighted,
+  }
+  const groups: CommandData = [
+    { type: "group", label: "Actions", items: actionItems },
+    {
+      type: "group",
+      label: "Chats",
+      items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
+    },
+  ]
   const [query, setQuery] = useState("")
   const typed = query.trim() !== ""
   const found = useAsyncOptions(
@@ -394,7 +396,9 @@ function SearchChats({
   )
   const { list, view, reveal } = useCommandWindow()
   const typedRef = useRef(query)
-  typedRef.current = query
+  useEffect(() => {
+    typedRef.current = query
+  }, [query])
   const { reload } = found
   useEffect(() => {
     void indexOlderChats().then(
@@ -404,25 +408,16 @@ function SearchChats({
       () => undefined
     )
   }, [reload])
-  const words = useMemo<WordsItem[]>(() => {
-    const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
-    return found.items.flatMap(({ id, snippet }) => {
-      const label = titles.get(id)
-      if (label === undefined || fuzzyScore(label, query) > 0) return []
-      return [{ value: WORDS + id, label, line: marksOf(snippet) }]
-    })
-  }, [chats, found.items, query])
-  const items = useMemo(
-    () => [...actionItems, ...chats.map(toItem), ...words],
-    [actionItems, chats, words]
-  )
-  const filter = useMemo(
-    () =>
-      fuzzyThen(
-        words.map((item) => item.value),
-        ACTION_VALUES
-      ),
-    [words]
+  const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
+  const words = found.items.flatMap(({ id, snippet }): WordsItem[] => {
+    const label = titles.get(id)
+    if (label === undefined || fuzzyScore(label, query) > 0) return []
+    return [{ value: WORDS + id, label, line: marksOf(snippet) }]
+  })
+  const items = [...actionItems, ...chats.map(toItem), ...words]
+  const filter = fuzzyThen(
+    words.map((item) => item.value),
+    ACTION_VALUES
   )
   const toSection = (step: 1 | -1) => {
     const next = nextSection(sections.current, command.getValue(), step)
@@ -495,7 +490,7 @@ function SearchChats({
             </Button>
           )
         }
-        placeholder="Search or type an action"
+        placeholder="Search or type an action…"
         hint={
           <>
             Next section <Kbd>Tab</Kbd>
@@ -651,14 +646,19 @@ function ActionResult({
       render={action.to === undefined ? undefined : <Link to={action.to} />}
       data-agent-confirm={action.confirm}
     >
-      <Icon aria-hidden />
-      {query === undefined ? (
-        <CommandItemText />
-      ) : (
-        <CommandMatchText text={item.label} query={query} />
-      )}
-      {action.shortcut !== undefined && (
-        <KbdKeys shortcut={action.shortcut} className="ms-3 flex-none!" />
+      {(row) => (
+        <>
+          {row.highlighted && <Previewed id={item.value} />}
+          <Icon aria-hidden />
+          {query === undefined ? (
+            <CommandItemText />
+          ) : (
+            <CommandMatchText text={item.label} query={query} />
+          )}
+          {action.shortcut !== undefined && (
+            <KbdKeys shortcut={action.shortcut} className="ms-3 flex-none!" />
+          )}
+        </>
       )}
     </CommandItem>
   )
