@@ -25,12 +25,15 @@ export function nudgeStatusBar(color = "var(--background)", done = () => {}) {
     undo = () => {
       undo = () => {}
       for (const strip of strips) strip.remove()
-      // A put-back that throws (ui-sdk took its popover out meanwhile) must not stop the rest, nor keep done() from running.
-      try {
-        for (const back of putBack) back()
-      } finally {
-        done()
+      // One put-back that throws (a popover ui-sdk changed meanwhile) must not stop the rest.
+      for (const back of putBack) {
+        try {
+          back()
+        } catch {
+          continue
+        }
       }
+      done()
     }
     second = requestAnimationFrame(() => undo())
   })
