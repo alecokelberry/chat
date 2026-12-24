@@ -126,6 +126,8 @@ export function Composer({
   const ready = !empty && !attachments.waiting && !blind
 
   const [queued, setQueued] = useState(false)
+  // The no-text file Enter has already explained, so a repeat press adds no second toast.
+  const told = useRef<File>(undefined)
   function go() {
     onSend(message, attachments.parts)
     setText("")
@@ -134,8 +136,10 @@ export function Composer({
   const fire = useEffectEvent(go)
   function send() {
     const noText = attachments.noTextFile
-    if (noText !== undefined && !busy)
+    if (noText !== undefined && noText !== told.current && !busy && online) {
+      told.current = noText
       toast.error(`${noText.name} has no text to read. Remove it to send.`)
+    }
     if (!ready || busy || !online || queued) return
     if (connecting) setQueued(true)
     else go()

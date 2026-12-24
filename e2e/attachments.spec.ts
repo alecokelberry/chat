@@ -396,8 +396,10 @@ test("Enter with a no-text PDF attached says why nothing was sent", async ({
   await signInAsDev(page)
   await pick(page, [fixture(SCAN, "application/pdf")])
   await expect(chips(page)).toHaveText([/scan\.pdf.*No text found/])
-  await page.getByRole("textbox", { name: "Message" }).press("Enter")
-  await expect(page.getByText("scan.pdf has no text to read")).toBeVisible()
+  const message = page.getByRole("textbox", { name: "Message" })
+  await message.press("Enter")
+  await message.press("Enter")
+  await expect(page.getByText("scan.pdf has no text to read")).toHaveCount(1)
 })
 
 test("the PDF reader loads only once a PDF is picked", async ({ page }) => {
