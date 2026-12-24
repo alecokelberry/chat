@@ -289,8 +289,9 @@ function SendOrStop({
   queued: boolean
   onStop?: () => Promise<void> | void
 }) {
+  // Keyed: one shared <button> would turn into a submit button mid-click and send what Stop just took back.
   return busy ? (
-    <Tooltip type="label">
+    <Tooltip key="stop" type="label">
       <TooltipTrigger
         render={
           <Button
@@ -306,7 +307,7 @@ function SendOrStop({
       <TooltipContent>Stop</TooltipContent>
     </Tooltip>
   ) : (
-    <Tooltip type="label">
+    <Tooltip key="send" type="label">
       <TooltipTrigger
         render={
           <Button
