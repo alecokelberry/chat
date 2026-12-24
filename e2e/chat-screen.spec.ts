@@ -2,6 +2,7 @@ import type { Locator, Page } from "@playwright/test"
 
 import {
   expect,
+  fakeKeyboard,
   longPress,
   questions,
   send,
@@ -272,18 +273,15 @@ test.describe("on a phone", () => {
     // Scrolled low on the screen, where the keyboard opens over it: Chromium has none, so this shrinks what
     // ui-sdk's bindViewport measures.
     const height = 300
-    await field.evaluate((el, height) => {
+    await field.evaluate((el) => {
       const log = el.closest("[role=log]")
       const thread = log?.firstElementChild
       if (log && thread instanceof HTMLElement) {
         thread.style.paddingTop = "420px"
         log.scrollTop = 0
       }
-      const visual = window.visualViewport
-      if (visual === null) throw new Error("No visual viewport")
-      Object.defineProperty(visual, "height", { value: height })
-      visual.dispatchEvent(new Event("resize"))
-    }, height)
+    })
+    await fakeKeyboard(page, height)
     await expect(page.locator("html")).toHaveAttribute("data-keyboard-fit")
     // Its Save shows too, clear of the composer.
     const bottomOf = (locator: Locator) =>
