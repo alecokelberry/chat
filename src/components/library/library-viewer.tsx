@@ -40,14 +40,10 @@ import {
   type LibraryItem,
 } from "@/lib/chat/library-items"
 
-/**
- * In the installed iOS app a link with `download` opens a save screen with no way out but quitting the app (WebKit bug 236943), so there Download goes through the share sheet (Save Image, Save to Files). The browser keeps the plain link.
- */
-async function saveInApp(
-  event: React.MouseEvent,
-  item: Parameters<typeof fileUrl>[0]
-) {
-  if (!window.matchMedia("(display-mode: standalone)").matches) return
+// In the installed iOS app a `download` link opens a save screen with no way out but quitting (WebKit bug 236943).
+// There Download opens the share sheet instead (Save Image, Save to Files); everywhere else it stays the link.
+async function saveInApp(event: React.MouseEvent, item: LibraryItem) {
+  if (!("standalone" in navigator) || navigator.standalone !== true) return
   event.preventDefault()
   try {
     const blob = await (await fetch(fileUrl(item))).blob()
