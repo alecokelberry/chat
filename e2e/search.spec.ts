@@ -93,7 +93,7 @@ test("actions come first, Tab moves between sections, and New Chat runs", async 
   await expect(newChat.locator("kbd")).toHaveText([/^(⌘|Ctrl)$/, "J"])
   await expect(field(page)).toHaveAttribute(
     "placeholder",
-    "Search or type an action"
+    "Search or type an action…"
   )
   const chats = dialog(page).getByRole("group", { name: "Chats" })
   await expect(chats.getByRole("option").first()).toHaveText(
@@ -350,6 +350,18 @@ test("a computer previews the highlighted chat beside the list", async ({
   // A chat with nothing in it says so.
   await field(page).fill("seeded kept")
   await expect(preview).toHaveText("Seeded kept title has no messages yet")
+})
+
+test("a highlighted action says what it does in the same pane, at the same width", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await page.keyboard.press("ControlOrMeta+k")
+  const preview = dialog(page).getByRole("region", { name: "Preview" })
+  const before = await dialog(page).boundingBox()
+  await field(page).fill("new")
+  await expect(preview).toHaveText("Start a blank chat")
+  expect((await dialog(page).boundingBox())?.width).toBe(before?.width)
 })
 
 test("a result's … renames its chat in the field's place, and deletes it", async ({

@@ -1,5 +1,5 @@
 // Search's dialog and list (search.tsx loads this apart): ui-sdk's Command over the actions and the chat list.
-// Typing adds message matches from the server; from md a preview of the highlighted chat sits beside the list.
+// Typing adds message matches from the server; from md a preview of the highlighted chat (or a line about the highlighted action) sits beside the list.
 import {
   createContext,
   type ComponentType,
@@ -102,9 +102,11 @@ const ACTIONS: readonly {
   icon: ComponentType<{ "aria-hidden"?: boolean }>
   computerOnly?: true
   confirm?: string
+  note: string
 }[] = [
   {
     value: "action:new-chat",
+    note: "Start a blank chat",
     label: "New Chat",
     to: "/",
     shortcut: NEW_CHAT_SHORTCUT,
@@ -112,23 +114,27 @@ const ACTIONS: readonly {
   },
   {
     value: "action:library",
+    note: "Browse files and images from every chat",
     label: "Library",
     to: "/library",
     icon: LibraryIcon,
   },
   {
     value: "action:theme",
+    note: "Switch between light and dark",
     label: "Change theme",
     shortcut: "d",
     icon: ThemeActionIcon,
   },
   {
     value: "action:settings",
+    note: "Account, appearance and usage",
     label: "Open settings",
     icon: SettingsIcon,
   },
   {
     value: "action:sidebar",
+    note: "Show or hide the chat list",
     label: "Toggle sidebar",
     shortcut: TOGGLE_SIDEBAR_SHORTCUT,
     icon: PanelLeftIcon,
@@ -136,6 +142,7 @@ const ACTIONS: readonly {
   },
   {
     value: "action:sign-out",
+    note: "End this session on this device",
     label: "Sign out",
     icon: LogOutIcon,
     confirm: SIGN_OUT_CONFIRM,
@@ -271,7 +278,7 @@ function SearchPreview({ id }: { id: string | null }) {
     messages: UIMessage[] | null
   } | null>(null)
   useEffect(() => {
-    if (id === null) return
+    if (id === null || actionOf(id) !== undefined) return
     const cached = cache.current.get(id)
     if (cached !== undefined) {
       setShown({ id, messages: cached })
@@ -295,10 +302,16 @@ function SearchPreview({ id }: { id: string | null }) {
       controller.abort()
     }
   }, [id])
+  const action = id === null ? undefined : actionOf(id)
   const title = chats.find((chat) => chat.id === shown?.id)?.title
   return (
     <CommandPreview aria-label="Preview">
-      {shown !== null &&
+      {action !== undefined ? (
+        <p className="m-auto text-center text-sm text-muted-foreground">
+          {action.note}
+        </p>
+      ) : (
+        shown !== null &&
         (shown.messages === null ? (
           <p className="text-sm text-muted-foreground">
             Couldn’t load this chat
@@ -309,7 +322,8 @@ function SearchPreview({ id }: { id: string | null }) {
           </p>
         ) : (
           <ThreadPreview messages={shown.messages} />
-        ))}
+        ))
+      )}
     </CommandPreview>
   )
 }
@@ -495,7 +509,7 @@ function SearchChats({
             </Button>
           )
         }
-        placeholder="Search or type an action"
+        placeholder="Search or type an action…"
         hint={
           <>
             Next section <Kbd>Tab</Kbd>
@@ -651,14 +665,19 @@ function ActionResult({
       render={action.to === undefined ? undefined : <Link to={action.to} />}
       data-agent-confirm={action.confirm}
     >
-      <Icon aria-hidden />
-      {query === undefined ? (
-        <CommandItemText />
-      ) : (
-        <CommandMatchText text={item.label} query={query} />
-      )}
-      {action.shortcut !== undefined && (
-        <KbdKeys shortcut={action.shortcut} className="ms-3 flex-none!" />
+      {(row) => (
+        <>
+          {row.highlighted && <Previewed id={item.value} />}
+          <Icon aria-hidden />
+          {query === undefined ? (
+            <CommandItemText />
+          ) : (
+            <CommandMatchText text={item.label} query={query} />
+          )}
+          {action.shortcut !== undefined && (
+            <KbdKeys shortcut={action.shortcut} className="ms-3 flex-none!" />
+          )}
+        </>
       )}
     </CommandItem>
   )
