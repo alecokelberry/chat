@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test"
 import {
   closeDeleteToast,
   expect,
+  hydrated,
   findWords,
   madeUpWord,
   openDrawer,
@@ -119,6 +120,25 @@ test("actions come first, Tab moves between sections, and New Chat runs", async 
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/$/)
   await expect(dialog(page)).toHaveCount(0)
+})
+
+test("Enter on a result leaves focus in the chat's composer (#613)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keep ${word} in mind`)
+  await page.goto("/")
+  await hydrated(page)
+  await findWords(page, word)
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/c\//)
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
+  await page.keyboard.type("hello")
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue(
+    "hello"
+  )
 })
 
 test("⌘K again or Escape closes it, even with text typed", async ({ page }) => {

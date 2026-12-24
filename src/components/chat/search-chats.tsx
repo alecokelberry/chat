@@ -114,15 +114,20 @@ export function SearchPanel({
   const [opens, setOpens] = useState(0)
   // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
   const phone = usePhone()
+  const picked = useRef(false)
+  const startedAt = useRef("")
   return (
     <Dialog
       controller={controller}
       onOpenChange={(open) => {
-        if (open) setOpens((count) => count + 1)
-        else takeTyping()
+        if (open) {
+          picked.current = false
+          setOpens((count) => count + 1)
+        } else takeTyping()
       }}
       onOpenChangeComplete={(open) => {
         if (!open) {
+          if (picked.current) focusComposerSoon(startedAt.current)
           setSettled(false)
           onSeedUsed?.()
           return
@@ -140,7 +145,11 @@ export function SearchPanel({
         <SearchBody
           key={`${opens}:${seed === undefined}`}
           close={() => controller.close()}
-          onPick={onPick}
+          onPick={() => {
+            picked.current = true
+            startedAt.current = location.pathname
+            onPick?.()
+          }}
           tools={tools}
           seed={seed}
           settled={settled}
@@ -215,6 +224,19 @@ function SearchBody({
       <SideSwitch side={side} onSide={setSide} className="order-first" />
     </>
   )
+}
+
+/** After a pick the chat opens behind the closing dialog, and its composer should take focus (a phone's keyboard stays down), as it would after Escape. */
+function focusComposerSoon(from: string) {
+  if (!matchMedia("(pointer: fine)").matches) return
+  let frames = 0
+  const tick = () => {
+    const moved = location.pathname !== from
+    const field = document.querySelector<HTMLElement>("[aria-label=Message]")
+    if (moved && field !== null) return field.focus()
+    if (++frames < 60) requestAnimationFrame(tick)
+  }
+  tick()
 }
 
 function viewportSettled() {
