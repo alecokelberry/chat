@@ -47,7 +47,7 @@ function loadReply() {
   return lazy(() => reply)
 }
 
-const textOf = (message: UIMessage) =>
+export const textOf = (message: UIMessage) =>
   message.parts.map((part) => (part.type === "text" ? part.text : "")).join("")
 
 const thoughtsOf = (message: UIMessage) =>

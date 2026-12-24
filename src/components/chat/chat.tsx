@@ -6,11 +6,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter, useSearch } from "@tanstack/react-router"
 import { useAgentChat } from "@cloudflare/ai-chat/react"
-import type { ChatStatus, UIMessage } from "ai"
+import type { ChatStatus } from "ai"
 
 import { useListChanged } from "@/components/chat/chat-list"
 import { Composer, type ComposerHandle } from "@/components/chat/composer"
-import { Thread } from "@/components/chat/thread"
+import { Thread, textOf } from "@/components/chat/thread"
 import { useChatConnection } from "@/components/chat/chat-socket"
 import { useFreshMessages } from "@/components/chat/use-fresh-messages"
 import { Page } from "@/components/page"
@@ -78,11 +78,6 @@ function shownError(
   if (stalled) return "Can't connect."
   if (status === "error") return error?.message ?? "Request failed."
 }
-
-const textOf = (message: UIMessage | undefined) =>
-  message?.parts
-    .map((part) => (part.type === "text" ? part.text : ""))
-    .join("") ?? ""
 
 const replying = (status: ChatStatus, isStreaming: boolean) =>
   status === "submitted" || status === "streaming" || isStreaming
@@ -216,7 +211,9 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
               // Never sent, so nothing runs: take the question back (#587).
               takeHandedOff(id)
               setDropped(true)
-              composer.current?.fill(textOf(first?.message))
+              // Never over words typed since.
+              if (composer.current?.draft().text.trim() === "" && first)
+                composer.current.fill(textOf(first.message))
               return
             }
             setStopped(true)
