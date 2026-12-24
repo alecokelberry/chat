@@ -14,6 +14,18 @@ const EMPHASIS =
 const UNDERSCORES =
   /(?<![\p{L}\p{N}_])(_{1,3})(?=[^\s_])([^\n]*?[^\s_])\1(?![\p{L}\p{N}_])/gu
 
+// A tag's text goes; this is for reading, not a sanitizer: the preview renders as text.
+const HTML_TAG = /<\/?[a-z][^<>\n]*>/gi
+
+function withoutTags(text: string) {
+  let previous = text
+  for (;;) {
+    const next = previous.replaceAll(HTML_TAG, "")
+    if (next === previous) return next
+    previous = next
+  }
+}
+
 const graphemes = new Intl.Segmenter()
 
 /** A reply's first readable words with no markdown: fenced code and table rules dropped, link and image
@@ -21,7 +33,7 @@ const graphemes = new Intl.Segmenter()
  *  delimiters, html tags) stripped,
  *  runs of whitespace one space. Null when nothing readable is left, such as a reply of only code. */
 export function previewOf(raw: string): string | null {
-  const plain = raw
+  const plain = withoutTags(raw)
     .replaceAll(
       /^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(\n {0,3}\1[`~]*[ \t]*$|(?![\s\S]))/gm,
       " "
@@ -33,7 +45,7 @@ export function previewOf(raw: string): string | null {
     .replaceAll(EMPHASIS, "$2")
     .replaceAll(UNDERSCORES, "$2")
     .replaceAll(UNDERSCORES, "$2")
-    .replaceAll(/\\[()[\]]|\$\$|<\/?[a-z][^>\n]*>/gi, "")
+    .replaceAll(/\\[()[\]]|\$\$/g, "")
     .replaceAll(/`+/g, "")
     .replaceAll(/\|+/g, " ")
     .replaceAll(/\s+/g, " ")
