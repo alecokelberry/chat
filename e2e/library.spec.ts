@@ -393,3 +393,26 @@ test("a deleted chat's files leave the Library at once, and Undo brings them bac
     })
     .toBe(0)
 })
+
+// The name box keeps what's typed while the list's request is out (it once went blank on each round trip and dropped letters typed meanwhile).
+test("the name search keeps its letters while the list loads", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await page.goto("/")
+  await openLibrary(page)
+  await page.route("**/_serverFn/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await route.continue()
+  })
+  const search = library(page).getByRole("searchbox", { name: "Search files" })
+  await search.focus()
+  const asked = page.waitForRequest("**/_serverFn/**")
+  await page.keyboard.type("ab", { delay: 50 })
+  // Past the typing pause the request is out (held): the box still says ab, and more letters land.
+  await asked
+  await expect(search).toHaveValue("ab")
+  await page.keyboard.type("cd", { delay: 50 })
+  await expect(search).toHaveValue("abcd")
+  await page.unroute("**/_serverFn/**")
+})
