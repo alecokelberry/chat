@@ -169,14 +169,11 @@ export function ChatSidebar({
       <SidebarDrawer
         open={open && phone === true}
         onOpenChange={(next, details) => {
-          const target = details.event?.target
           if (
-            target instanceof Element &&
-            ((details.reason === "escape-key" &&
-              target.closest("[data-slot=sidebar-row-edit]") !== null) ||
-              // A press on a toast (Undo) isn't one outside the drawer.
-              (details.reason === "outside-press" &&
-                target.closest("[data-slot=toast]") !== null))
+            details.reason === "escape-key" &&
+            details.event?.target instanceof Element &&
+            details.event.target.closest("[data-slot=sidebar-row-edit]") !==
+              null
           )
             details.cancel()
           else setOpen(next)
