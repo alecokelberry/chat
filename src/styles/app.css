@@ -687,9 +687,14 @@
 
 @utility toast-region {
   position: fixed;
-  inset: auto 1rem 1rem 1rem;
+  /* Ours replaces ui-sdk's inset, so the safe area is added here. */
+  inset: auto max(1rem, env(safe-area-inset-right))
+    max(
+      calc(env(safe-area-inset-bottom, 0px) + 1rem),
+      calc(var(--toast-lift, 0px) + 0.5rem)
+    )
+    max(1rem, env(safe-area-inset-left));
   margin: 0 auto;
-  max-width: 22.25rem;
   height: var(--toast-front-height);
   &[data-expanded] {
     height: calc(
@@ -697,15 +702,9 @@
     );
   }
   @media (width >= 48rem) {
-    inset: auto 1.5rem 1.5rem auto;
+    inset: auto 1.5rem max(1.5rem, calc(var(--toast-lift, 0px) + 0.5rem)) auto;
     width: 100%;
-  }
-  /* Ours replaces ui-sdk's inset, so the safe area is added here. */
-  &[data-side="top"] {
-    inset: calc(env(safe-area-inset-top, 0px) + 0.75rem)
-      max(1rem, env(safe-area-inset-right)) auto
-      max(1rem, env(safe-area-inset-left));
-    max-width: none;
+    max-width: 22.25rem;
   }
 }
 @utility toast-stack {
@@ -736,14 +735,6 @@
   &[data-swiping] {
     transition-duration: 0s;
   }
-  [data-side="top"] & {
-    top: 0;
-    bottom: auto;
-    --y: calc(var(--toast-index) * 0.75rem);
-    &[data-expanded] {
-      --y: calc(var(--toast-offset) + var(--toast-index) * 0.75rem);
-    }
-  }
   @media (prefers-reduced-motion: no-preference) {
     &[data-starting-style],
     &[data-ending-style]:not([data-swipe-direction]) {
@@ -757,10 +748,6 @@
     }
     &[data-ending-style][data-swipe-direction="down"] {
       translate: 0 calc(var(--toast-swipe-y, 0px) + 150%);
-    }
-    [data-side="top"] &[data-starting-style],
-    [data-side="top"] &[data-ending-style]:not([data-swipe-direction]) {
-      translate: 0 -150%;
     }
     &[data-ending-style][data-swipe-direction="up"] {
       translate: 0 calc(var(--toast-swipe-y, 0px) - 150%);

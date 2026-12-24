@@ -1,10 +1,10 @@
 import type { Locator, Page } from "@playwright/test"
 
-import { expect, greeting, signInAsDev, test } from "./session"
+import { expect, greeting, openDrawer, signInAsDev, test } from "./session"
 
 // The app-wide parts every page gets: the toast area
 // (src/components/ui/toast.tsx), always dark, bottom right on a computer and
-// at the top on a phone; press on touch (src/components/ui/press-feedback.tsx),
+// at the bottom on a phone, clear of the top edge where Safari takes the status bar's color from it; press on touch (src/components/ui/press-feedback.tsx),
 // which marks a pressed control data-pressing for at least 90ms; and Skip to
 // content (src/components/ui/skip-link.tsx), the first Tab stop.
 
@@ -48,10 +48,10 @@ test.describe("on a computer", () => {
       await expect(toast).toContainText("Chat deleted")
       // Dark in both themes: --toast, #2c2a26.
       await expect(toast).toHaveCSS("background-color", "rgb(44, 42, 38)")
-      // 356px wide, 24px in from the bottom right, once it has slid in.
+      // 356px wide, 24px in from the right, once it has slid in; its height is above the composer (below).
       await expect
         .poll(() => edges(toast))
-        .toMatchObject({ width: 356, right: 1440 - 24, bottom: 900 - 24 })
+        .toMatchObject({ width: 356, right: 1440 - 24 })
 
       await expect(toast).toHaveCount(0)
     })
@@ -170,11 +170,31 @@ test.describe("on a computer", () => {
   })
 })
 
+for (const width of [768, 1024, 1440]) {
+  test(`a toast clears the composer's Send button at ${width} wide`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await signInAsDev(page)
+    await expect(greeting(page)).toBeVisible()
+    await page.evaluate(() => window.toast("Chat deleted", { duration: 30000 }))
+    const toast = region(page).getByRole("listitem").last()
+    await expect(toast).toContainText("Chat deleted")
+    const send = page.getByRole("button", { name: "Send" })
+    await expect
+      .poll(async () => {
+        const [a, b] = [await edges(toast), await send.boundingBox()]
+        return a !== null && b !== null && a.bottom <= b.y
+      })
+      .toBe(true)
+  })
+}
+
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`a toast shows at the top and times out (${colorScheme})`, async ({
+    test(`a toast shows at the bottom and times out (${colorScheme})`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme })
@@ -184,14 +204,50 @@ test.describe("on a phone", () => {
       const toast = region(page).getByRole("listitem")
       await expect(toast).toContainText("Chat deleted")
       await expect(toast).toHaveCSS("background-color", "rgb(44, 42, 38)")
-      // Between the page's 16px gutters, 12px down, once it has slid in.
+      // Between the page's 16px gutters once it has slid in, above the composer.
       await expect
         .poll(() => edges(toast))
-        .toMatchObject({ left: 16, right: 390 - 16, top: 12 })
+        .toMatchObject({ left: 16, right: 390 - 16 })
 
       await expect(toast).toHaveCount(0)
     })
   }
+
+  test("Undo tapped over the open drawer runs, and the drawer stays open", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await page.evaluate(() =>
+      window.toast("Chat deleted", {
+        duration: 30000,
+        action: {
+          label: "Undo",
+          onAction: () => Object.assign(window, { undone: true }),
+        },
+      })
+    )
+    await region(page).getByRole("button", { name: "Undo" }).tap()
+    await expect.poll(() => page.evaluate(() => "undone" in window)).toBe(true)
+    await expect(drawer).toBeVisible()
+
+    // Clear of the drawer's New Chat button and of the page's composer.
+    await page.evaluate(() =>
+      window.toast("Chat deleted", {
+        duration: 30000,
+        action: { label: "Undo", onAction: () => undefined },
+      })
+    )
+    const toast = await edges(region(page).getByRole("listitem").last())
+    const newChat = await drawer
+      .getByRole("link", { name: "New chat" })
+      .boundingBox()
+    expect(toast !== null && newChat !== null).toBe(true)
+    if (toast !== null && newChat !== null)
+      expect(
+        toast.top >= newChat.y + newChat.height || toast.bottom <= newChat.y
+      ).toBe(true)
+  })
 
   test("a tap shows the press", async ({ page }) => {
     await signInAsDev(page)

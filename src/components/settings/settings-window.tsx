@@ -149,7 +149,9 @@ function AccountGroup({ account, rows }: Rows & { account: Account }) {
             variant="outline"
             size="sm"
             data-agent-confirm={SIGN_OUT_CONFIRM}
-            onClick={signOut}
+            onClick={() =>
+              void signOut().catch(() => toast.error("Couldn't sign out"))
+            }
           >
             Sign out
           </Button>
@@ -227,7 +229,11 @@ function CustomizeGroup({ saved, rows }: Rows & { saved: Customize }) {
       .then(({ error }) => error === null)
       .catch(() => false)
     if (!saved) {
-      toast.error("Couldn't save your response style")
+      toast.error(
+        fields.style !== undefined
+          ? "Couldn't save your response style"
+          : "Couldn't save your custom instructions"
+      )
       if (fields.style !== undefined) {
         stored.current = { ...stored.current, style: before.style }
         setStyle(before.style)

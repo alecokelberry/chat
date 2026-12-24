@@ -42,6 +42,9 @@ async function fetchMessages(id: string): Promise<UIMessage[]> {
 
 export const isLoaded = (id: string) => chats.has(id)
 
+/** The chat's last load failed, so an empty list means "couldn't load", not "empty". */
+export const loadFailed = (id: string) => failed.has(id)
+
 export function preload(id: string) {
   if (typeof window === "undefined" || chats.has(id)) return
   const entry: Entry = fetchMessages(id).then(
@@ -84,9 +87,11 @@ export async function refetch(id: string) {
   try {
     const messages = await fetchMessages(id)
     failed.delete(id)
-    remember(id, messages)
+    // Not cached here: the chat screen caches what it shows, and a copy that
+    // landed after a reply finished would put an older one over it (#588).
     return messages
   } catch {
+    failed.add(id)
     return null
   }
 }
