@@ -92,6 +92,7 @@ function StatusBarColor() {
     shown.current ??= showing
     if (resolved !== showing || shown.current === resolved) return
     shown.current = resolved
+    refreshSheetScrims()
     return nudgeStatusBar()
   }, [resolved])
   React.useEffect(() => {
@@ -108,6 +109,22 @@ function StatusBarColor() {
     }
   }, [])
   return null
+}
+
+/** ui-sdk copies a sheet's --sheet-backdrop onto its host as a plain color when it opens, so a theme switched with a sheet open would keep the old scrim strength. Each open sheet's copy is read again. */
+function refreshSheetScrims() {
+  for (const sheet of document.querySelectorAll<HTMLElement>(
+    "[data-presentation=sheet]"
+  )) {
+    const host = sheet.parentElement
+    if (host === null || host.style.getPropertyValue("--sheet-backdrop") === "")
+      continue
+    host.style.removeProperty("--sheet-backdrop")
+    host.style.setProperty(
+      "--sheet-backdrop",
+      getComputedStyle(sheet).getPropertyValue("--sheet-backdrop")
+    )
+  }
 }
 
 function pointMetasAt(value: "light" | "dark" | "system") {
