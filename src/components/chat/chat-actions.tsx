@@ -26,6 +26,7 @@ export function ChatMenuContent({
   chat,
   onRename,
   onPin,
+  align = "end",
   deletedFocus = () => document.getElementById("main"),
   container,
   className,
@@ -34,6 +35,7 @@ export function ChatMenuContent({
   chat: ChatRef
   onRename: () => void
   onPin?: () => void
+  align?: "start" | "center" | "end"
   deletedFocus?: () => HTMLElement | null
   container?: Element | null
   className?: string
@@ -43,7 +45,7 @@ export function ChatMenuContent({
   const deleting = useRef(false)
   return (
     <DropdownMenuContent
-      align="end"
+      align={align}
       alignOffset={alignOffset}
       side="bottom"
       className={className}

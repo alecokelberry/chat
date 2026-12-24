@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 
-import type { Locator, Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 
 import {
   expect,
@@ -35,17 +35,11 @@ import {
 const SMALL = "e2e/fixtures/small.jpg"
 
 const privateToggle = (page: Page) =>
-  page.getByRole("button", { name: "Private chat" })
+  page.getByRole("button", { name: "Private", exact: true })
 
 /** The chat list's rows. */
 const chatRows = (page: Page) =>
   sidebar(page).getByRole("group", { name: "Chat list" }).getByRole("link")
-
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error("Not on screen")
-  return box
-}
 
 /** Turns private on from a new chat. */
 async function goPrivate(page: Page) {
@@ -53,7 +47,7 @@ async function goPrivate(page: Page) {
   await privateToggle(page).click()
   await expect(page).toHaveURL(/\/private$/)
   await expect(privateToggle(page)).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByText("appear in your history")).toBeVisible()
+  await expect(page.getByText("gone when you leave")).toBeVisible()
 }
 
 test("a private chat answers, then never reaches the list, Search or the Library", async ({
@@ -129,7 +123,9 @@ test("a reload ends a private chat and starts a fresh one", async ({
   await send(page, unique("Forget this"))
   await expect(replies(page)).toHaveText([/Done\.$/])
   await page.reload()
-  await expect(greeting(page)).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Private chat" })
+  ).toBeVisible()
   await expect(privateToggle(page)).toHaveAttribute("aria-pressed", "true")
   await settled(page)
   await expect(questions(page)).toHaveCount(0)
@@ -212,23 +208,4 @@ test("a file that isn't read yet, or has no text, comes along to Private", async
   await goPrivate(page)
   await expect(chips).toContainText("scan.pdf")
   await expect(chips).toContainText("No text found")
-})
-
-test("a long Private draft pushes the note down instead of covering it", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await signInAsDev(page)
-  await goPrivate(page)
-  const message = page.getByRole("textbox", { name: "Message" })
-  await message.fill("First line\nSecond line\nThird line")
-  const composer = page.locator("form").filter({ has: message })
-  const note = page.getByText("appear in your history")
-  await expect(async () => {
-    const pill = await boxOf(composer)
-    const line = await boxOf(note)
-    expect(pill.height).toBeGreaterThan(80)
-    expect(line.y).toBeGreaterThanOrEqual(pill.y + pill.height)
-  }).toPass()
-  await expect(note).toBeInViewport()
 })

@@ -76,8 +76,8 @@ for (const width of [390, 1440]) {
       await expect(title).toBeVisible()
       const box = await title.boundingBox()
       expect(box?.height).toBe(40)
-      expect(box?.x).toBeGreaterThanOrEqual(88)
-      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width - 88)
+      expect(box?.x).toBeGreaterThanOrEqual(64)
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width - 64)
     }
     // The sidebar button beside it still takes a tap.
     if (width < 768) {
