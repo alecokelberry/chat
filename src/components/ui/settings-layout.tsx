@@ -51,6 +51,8 @@ function SettingsSearch(props: React.ComponentProps<typeof Input>) {
       <Input
         type="search"
         autoComplete="off"
+        autoCapitalize="off"
+        autoCorrect="off"
         className="[&::-webkit-search-cancel-button]:hidden"
         {...props}
       />

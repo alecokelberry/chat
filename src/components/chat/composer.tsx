@@ -172,6 +172,7 @@ export function Composer({
       >
         <form
           ref={setPill}
+          data-toast-avoid
           data-private={isPrivate}
           className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
           onSubmit={(event) => {
@@ -296,8 +297,9 @@ function SendOrStop({
   queued: boolean
   onStop?: () => Promise<void> | void
 }) {
+  // Keyed: one shared <button> would turn into a submit button mid-click and send what Stop just took back.
   return busy ? (
-    <Tooltip type="label">
+    <Tooltip key="stop" type="label">
       <TooltipTrigger
         render={
           <Button
@@ -313,7 +315,7 @@ function SendOrStop({
       <TooltipContent>Stop</TooltipContent>
     </Tooltip>
   ) : (
-    <Tooltip type="label">
+    <Tooltip key="send" type="label">
       <TooltipTrigger
         render={
           <Button

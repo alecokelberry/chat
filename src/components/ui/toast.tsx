@@ -1,12 +1,13 @@
 // Toasts, in shadcn's shape (Toaster, Toast, ToastContent, ToastTitle, ToastDescription, ToastAction, toast): Toaster is mounted once by the root document and renders what toast() shows, through ui-sdk's OverlayHost; look in DESIGN.md.
-// We keep OverlayHost over shadcn's bare ToastRegion because it places the stack (top on a phone) and our own `toast-stack` transitions move it, not tw-animate-css.
+// We keep OverlayHost over shadcn's bare ToastRegion because it places the stack (at the bottom, never the top: Safari tints its status bar from a dark toast there; above anything marked data-toast-avoid, see lib/toast-lift.ts) and our own `toast-stack` transitions move it, not tw-animate-css.
 // Test builds put toast() on window so e2e can show one. Agents see the region while a toast shows (so they can press Undo); empty, it's left out.
 import { OverlayHost } from "@ui-sdk/react/overlays"
 import * as ToastPrimitive from "@ui-sdk/react/toast"
+import { useEffect } from "react"
 import type * as React from "react"
 
+import { watchToastLift } from "@/lib/toast-lift"
 import { cn } from "@/lib/utils"
-import { usePhone } from "@/lib/media"
 
 const toast = ToastPrimitive.toast
 
@@ -79,11 +80,11 @@ function ToastAction({
 }
 
 function Toaster() {
-  const phone = usePhone()
+  useEffect(watchToastLift, [])
   return (
     <OverlayHost
       toast={{
-        side: phone === true ? "top" : "bottom",
+        side: "bottom",
         align: "end",
         className: "dark toast-region outline-hidden",
         children: (item) => (

@@ -126,6 +126,29 @@ test.describe("on a computer", () => {
     expect((await search.boundingBox())?.y).toBe(before?.y)
   })
 
+  test("search finds a setting by what people call it, and the field keeps the case typed", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openSettings(page)
+    const search = settings(page).getByRole("searchbox", {
+      name: "Search settings",
+    })
+    await expect(search).toHaveAttribute("autocapitalize", "off")
+    await expect(search).toHaveAttribute("autocorrect", "off")
+    await search.fill("dark mode")
+    await expect(groups(page)).toHaveText(["Appearance"])
+    await search.fill("log out")
+    await expect(groups(page)).toHaveText(["Account"])
+    await search.fill("custom instructions")
+    await expect(groups(page)).toHaveText(["Customize"])
+    await expect(
+      group(page, "Customize").getByRole("combobox", {
+        name: /^Response style/,
+      })
+    ).toBeVisible()
+  })
+
   test("search keeps the rows that match, and says when none do", async ({
     page,
   }) => {
@@ -456,6 +479,39 @@ test.describe("on a computer", () => {
     })
     expect(status).toBe(200)
   }
+
+  test.describe("when a request fails", () => {
+    test.use({ allowedProblems: [/Failed to load resource|Failed to fetch/] })
+
+    test("a failed Sign out says so and stays signed in", async ({ page }) => {
+      await signInAsDev(page)
+      await openSettings(page)
+      await page.route("**/api/auth/sign-out", (route) => route.abort())
+      await group(page, "Account")
+        .getByRole("button", { name: "Sign out" })
+        .click()
+      await expect(
+        page.getByRole("region", { name: "Notifications" })
+      ).toContainText("Couldn't sign out")
+      await expect(page).not.toHaveURL(/\/sign-in$/)
+    })
+
+    test("a failed save names what it was saving", async ({ page }) => {
+      await signInAsDev(page)
+      const { style, words } = await openCustomize(page)
+      await style.click()
+      await page.getByRole("option", { name: "Custom" }).click()
+      await expect(words).toBeVisible()
+      await page.route("**/api/auth/update-user", (route) => route.abort())
+      const notices = page.getByRole("region", { name: "Notifications" })
+      await words.fill("Reply in haiku.")
+      await expect(notices).toContainText(
+        "Couldn't save your custom instructions"
+      )
+      await page.unroute("**/api/auth/update-user")
+      await resetCustomize(page)
+    })
+  })
 
   test("the last words typed save as Settings closes", async ({ page }) => {
     await signInAsDev(page)
