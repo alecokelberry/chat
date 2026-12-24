@@ -128,11 +128,13 @@ export function Thread({
         )
       )}
       {waiting && <PendingReply />}
-      <Unanswered
-        show={!busy && error === undefined && last?.role === "user"}
-        stopped={stopped}
-        onRetry={onRetry}
-      />
+      {error === undefined && (
+        <Unanswered
+          last={busy ? undefined : last}
+          stopped={stopped}
+          onRetry={onRetry}
+        />
+      )}
       {error !== undefined && (
         <div
           role="alert"
@@ -157,15 +159,16 @@ export function Thread({
 
 // A question with no reply under it: stopped before the first word, or never answered.
 function Unanswered({
-  show,
+  last,
   stopped,
   onRetry,
 }: {
-  show: boolean
+  last: UIMessage | undefined
   stopped: boolean
   onRetry: () => void
 }) {
-  if (!show) return null
+  if (last === undefined || (last.role !== "user" && !isBlank(last)))
+    return null
   return (
     <div
       role="status"
