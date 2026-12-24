@@ -13,6 +13,7 @@ import { TabsTabIcon } from "@ui-sdk/react/tabs"
 
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
+import { searchFill } from "@/components/ui/field-box"
 import { Input } from "@/components/ui/input"
 import {
   Item,
@@ -60,7 +61,7 @@ function SettingsSearch(props: React.ComponentProps<typeof Input>) {
   return (
     <InputGroup
       data-slot="settings-search"
-      className="flex h-9 shrink-0 cursor-text items-center gap-2 rounded-lg border border-border bg-secondary ps-3 pe-1.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring [&>svg]:size-4 [&>svg]:shrink-0"
+      className={cn(searchFill, "shrink-0 cursor-text ps-3 pe-1.5")}
     >
       <SearchIcon aria-hidden />
       <Input

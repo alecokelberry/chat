@@ -33,6 +33,7 @@ import {
   EmptyHeader,
   EmptyTitle,
 } from "@/components/ui/empty"
+import { searchFill } from "@/components/ui/field-box"
 import { Input } from "@/components/ui/input"
 import { Page } from "@/components/page"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -65,7 +66,7 @@ import {
   saveLibraryLook,
   type LibraryView,
 } from "@/lib/library-view"
-import { pageTitle } from "@/lib/utils"
+import { cn, pageTitle } from "@/lib/utils"
 
 type LibrarySearch = { tab?: LibraryTab; q?: string }
 
@@ -244,7 +245,7 @@ function NameSearch({
     return () => clearTimeout(timer)
   }, [typed, sent, onChange])
   return (
-    <div className="flex h-9 w-full max-w-60 items-center gap-2 rounded-lg border border-border bg-secondary px-3 text-muted-foreground focus-within:ring-2 focus-within:ring-ring [&_svg]:size-4 [&_svg]:shrink-0">
+    <div className={cn(searchFill, "w-full max-w-60 px-3")}>
       <SearchIcon aria-hidden />
       <Input
         type="search"
