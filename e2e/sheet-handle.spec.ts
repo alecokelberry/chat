@@ -1,9 +1,9 @@
 import AxeBuilder from "@axe-core/playwright"
 
-import { expect, openDrawer, signInAsDev, test } from "./session"
+import { expect, openDrawer, send, signInAsDev, test } from "./session"
 
 // The grab bar on phone sheets (`sheet-handle`, src/styles/app.css): a
-// ::before on a Menu or Select sheet, so it is in no accessibility tree. A
+// ::before on a Menu sheet (the model picker is a popover on every screen), so it is in no accessibility tree. A
 // computer's popover has none. Swipe-to-close is ui-sdk's own.
 
 const bar = (selector: string) => (page: import("@playwright/test").Page) =>
@@ -14,6 +14,13 @@ const bar = (selector: string) => (page: import("@playwright/test").Page) =>
 const modelPicker = (page: import("@playwright/test").Page) =>
   page.getByRole("combobox", { name: "Model" })
 
+/** Opens the saved chat's actions menu, a sheet on a phone. */
+async function openChatActions(page: import("@playwright/test").Page) {
+  await signInAsDev(page)
+  await send(page, "Hello")
+  await page.getByRole("button", { name: "Chat actions" }).tap()
+}
+
 test.describe("on a phone", () => {
   test.use({
     viewport: { width: 390, height: 780 },
@@ -21,18 +28,17 @@ test.describe("on a phone", () => {
     isMobile: true,
   })
 
-  test("the model sheet shows the bar, and axe stays clean", async ({
+  test("the chat actions sheet shows the bar, and axe stays clean", async ({
     page,
   }) => {
-    await signInAsDev(page)
-    await modelPicker(page).tap()
-    const sheet = page.locator('[data-slot="select-content"]')
+    await openChatActions(page)
+    const sheet = page.locator('[data-slot="menu-content"]')
     await expect(sheet).toHaveAttribute("data-presentation", "sheet")
-    expect(await bar('[data-slot="select-content"]')(page)).toBe('""')
+    expect(await bar('[data-slot="menu-content"]')(page)).toBe('""')
     // Chromium has no -webkit-touch-callout, so only user-select is checked.
     await expect(sheet).toHaveCSS("user-select", "none")
     const { violations } = await new AxeBuilder({ page })
-      .include('[data-slot="select-content"]')
+      .include('[data-slot="menu-content"]')
       .analyze()
     expect(violations.filter((v) => v.impact === "serious")).toEqual([])
   })
@@ -70,9 +76,8 @@ test.describe("a tap right after a sheet closes", () => {
   test("reaches the page, not the closing sheet's backdrop", async ({
     page,
   }) => {
-    await signInAsDev(page)
-    await modelPicker(page).tap()
-    await expect(page.locator('[data-slot="select-content"]')).toHaveAttribute(
+    await openChatActions(page)
+    await expect(page.locator('[data-slot="menu-content"]')).toHaveAttribute(
       "data-presentation",
       "sheet"
     )
