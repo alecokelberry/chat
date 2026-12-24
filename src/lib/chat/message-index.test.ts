@@ -2,6 +2,7 @@ import { fc, it } from "@fast-check/vitest"
 import type { UIMessage } from "ai"
 import { beforeEach, expect, test } from "vitest"
 
+import { upToReply } from "@/lib/chat/after-reply"
 import {
   listChatsWithPreviews,
   searchMessages,
@@ -330,4 +331,17 @@ test("a chat that isn't indexed yet has no preview", async () => {
     null,
     null,
   ])
+})
+
+test("a turn indexed from the chat as it stood at its reply keeps its words when the next question has arrived", async () => {
+  const chat = [
+    question("q1", words("first needle")),
+    reply("r1", "first answer"),
+    question("q2", words("second")),
+  ]
+  await sync(chat)
+  expect(await found("needle")).toEqual([])
+  await sync(upToReply(chat, "r1"))
+  expect(await found("needle")).toEqual(["c"])
+  expect(await found("answer")).toEqual(["c"])
 })

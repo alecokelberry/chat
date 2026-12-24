@@ -68,6 +68,7 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
     if (event.data === CHATS_CHANGED) void listChanged()
     if (event.data === CHAT_DELETED) {
       forget(id)
+      void listChanged()
       void router.navigate({ to: "/" })
     }
   })

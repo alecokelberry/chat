@@ -78,6 +78,7 @@ import { Buffer } from "node:buffer"
 import { nameChat, releaseHeldReply, replyError, streamReply } from "@/lib/ai"
 import { lastModel } from "@/lib/ai/models"
 import { SESSION_HEADER, sessionLive } from "@/lib/auth/session-live"
+import { afterReply, questionTitle, upToReply } from "@/lib/chat/after-reply"
 import { recordUsage } from "@/lib/chat/usage"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
 import { attachmentOf } from "@/lib/chat/documents"
@@ -389,12 +390,23 @@ export class ChatAgent extends AIChatAgent<Env> {
   }
 
   override async onChatResponse(result: ChatResponseResult) {
-    if (result.status === "aborted" || result.status === "error")
-      await this.saveTimeOf(result.message)
-    // A private chat has no title and isn't indexed.
-    if (this.isPrivate) return
-    if (result.status !== "error") await this.nameIfUntitled()
-    await this.indexTurn()
+    // Taken before anything awaits: the next question can arrive while
+    // the chat is named, and the index takes the turn from the last question.
+    const messages = upToReply(this.messages, result.message.id)
+    const stopped = result.status === "aborted" || result.status === "error"
+    await afterReply({
+      saveTime: async () => {
+        if (stopped) await this.saveTimeOf(result.message)
+      },
+      // A private chat has no title and isn't indexed.
+      name: () =>
+        this.isPrivate
+          ? Promise.resolve()
+          : this.nameIfUntitled(result.status === "error"),
+      index: async () => {
+        if (!this.isPrivate) await this.indexTurn(messages)
+      },
+    })
   }
 
   /** Writes this turn's question and reply to Search's index, or the
@@ -402,9 +414,9 @@ export class ChatAgent extends AIChatAgent<Env> {
    *  no longer holds. Best effort: a chat that fails to index still
    *  answered, and syncChatIndex marks it unindexed, so Search or the
    *  Library indexes it whole on their next open. */
-  private async indexTurn() {
+  private async indexTurn(messages: readonly UIMessage[]) {
     try {
-      await syncChatIndex(this.env.DB, this.owner, this.messages, !this.indexed)
+      await syncChatIndex(this.env.DB, this.owner, messages, !this.indexed)
       // The list's preview comes from this index, so tabs reload it now.
       this.broadcast(CHATS_CHANGED)
     } catch (error) {
@@ -429,12 +441,17 @@ export class ChatAgent extends AIChatAgent<Env> {
 
   // Named from the first question and the first reply (a stopped one
   // counts: it's what the chat holds), even when an earlier try failed.
-  private async nameIfUntitled() {
+  // A chat with no reply, or whose reply failed, takes its first
+  // question's words, so it isn't left as "New chat".
+  private async nameIfUntitled(failed: boolean) {
     const first = (role: UIMessage["role"]) =>
       textOf(this.messages.find((message) => message.role === role))
     const [question, reply] = [first("user"), first("assistant")]
-    if (reply === "" || !(await isUntitled(this.env.DB, this.owner))) return
-    const title = await nameChat(question, reply)
+    if (!(await isUntitled(this.env.DB, this.owner))) return
+    const title =
+      failed || reply === ""
+        ? questionTitle(question)
+        : await nameChat(question, reply)
     if (title === null) return
     await setFirstTitle(this.env.DB, this.owner, title)
     this.broadcast(CHATS_CHANGED)
