@@ -403,6 +403,11 @@
   --keyboard-inset: 0px !important;
 }
 
+/* ui-sdk insets the phone drawer by the keyboard it measures, and iOS can leave that measure short after the keyboard closes (the drawer ended 60% of the way down). Only a field inside the drawer (a rename) needs the inset. */
+[data-slot="drawer-viewport"]:not(:has(:is(input, textarea):focus)) {
+  --keyboard-inset: 0px !important;
+}
+
 /* ui-sdk keeps a closing sheet's viewport and backdrop taking pointer events, which swallowed the next tap. */
 :is([data-slot="menu-viewport"], [data-slot="select-viewport"]):has(
   [data-ending-style]

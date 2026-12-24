@@ -54,3 +54,10 @@ export const parseFilesSeed = (
       ? search.q.slice(0, nameMax)
       : undefined,
 })
+
+/** The file's bytes; throws when the request fails, so an error page is never taken for the file. */
+export async function fetchFile(item: LibraryItem) {
+  const response = await fetch(fileUrl(item))
+  if (!response.ok) throw new Error(`File request failed: ${response.status}`)
+  return response.blob()
+}

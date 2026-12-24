@@ -476,8 +476,7 @@ function ChatRow({
   const name = title ?? "New chat"
   useEffect(() => {
     if (movedRow?.id !== id) return
-    if (Date.now() < movedRow.until)
-      (matchMedia("(pointer: coarse)").matches ? link : action).current?.focus()
+    if (Date.now() < movedRow.until) focusTarget()?.focus()
     movedRow = null
   }, [id])
   if (renaming)
@@ -492,14 +491,18 @@ function ChatRow({
   return (
     <SidebarMenuItem>
       <DropdownMenu onOpenChange={hold.onOpenChange}>
-        <DropdownMenuContextTrigger
-          role="group"
-          aria-label={`Actions for ${name}`}
-          className="contents"
-        >
+        <DropdownMenuContextTrigger className="contents">
           {/* No router preload: it would fetch the session per row the pointer crosses. */}
           <SidebarMenuButton
-            render={<Link to="/c/$id" params={{ id }} preload={false} />}
+            render={
+              // Not draggable: iOS lifts a dragged link's row over the menu a long-press opens.
+              <Link
+                to="/c/$id"
+                params={{ id }}
+                preload={false}
+                draggable={false}
+              />
+            }
             onClick={onPick}
             ref={link}
             onClickCapture={hold.onClickCapture}
