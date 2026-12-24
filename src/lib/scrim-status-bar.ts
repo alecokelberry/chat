@@ -32,15 +32,15 @@ const leaving = (el: HTMLElement) =>
 
 /** The share of the page the scrims dim: each dimming popover (a backdrop of its own, or a ::backdrop) adds its layer, so a sheet over the drawer dims twice. One that has begun to close no longer counts. */
 function scrimAlpha() {
+  // A full-screen sheet (Search) hides the page and every scrim under it, and the bar keeps the page color the whole time it is open, even under its own menus, which render inside it. Its own ending style (not a menu's, which its viewport would also show) means it is closing.
+  const screen = document.querySelector(
+    '[data-presentation="sheet"][data-screen]'
+  )
+  if (screen !== null && !screen.hasAttribute(ENDING)) return 0
   const layer = resolved("--overlay").a
   let clear = 1
   for (const el of document.querySelectorAll<HTMLElement>(":popover-open")) {
     if (leaving(el)) continue
-    // A full-screen sheet (Search) hides the page and every scrim under it, and adds none itself: only popovers opened after it (a row's menu sheet) dim.
-    if (el.querySelector('[data-presentation="sheet"][data-screen]') !== null) {
-      clear = 1
-      continue
-    }
     const own = (el.dataset.slot ?? "").endsWith("-backdrop")
     if (own || backdropFill(el) !== null) clear *= 1 - layer
   }

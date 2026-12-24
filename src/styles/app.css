@@ -481,7 +481,8 @@
   border-width: 0;
   border-radius: 0;
   background: var(--color-background);
-  padding-top: env(safe-area-inset-top);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
 }
 
 @utility sheet-fit {

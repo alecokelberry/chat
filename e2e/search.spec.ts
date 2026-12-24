@@ -13,6 +13,7 @@ import {
   replies,
   send,
   sidebar,
+  settled,
   signInAsDev,
   tapInSheet,
   test,
@@ -608,4 +609,36 @@ test.describe("actions", () => {
       dialog(page).getByRole("option", { name: "Toggle sidebar" })
     ).toHaveCount(0)
   })
+})
+
+test.describe("typing at once", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  for (const open of ["first", "again"]) {
+    test(`on a phone keeps every letter typed right after opening (${open} open)`, async ({
+      page,
+    }) => {
+      await signInAsDev(page)
+      const opener = page.getByRole("button", { name: "Search" }).first()
+      if (open === "again") {
+        await opener.tap()
+        await expect(field(page)).toBeVisible()
+        await page.keyboard.press("Escape")
+        await expect(dialog(page)).toHaveCount(0)
+      }
+      const cdp = await page.context().newCDPSession(page)
+      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 25 })
+      await opener.tap()
+      await expect(field(page)).toBeFocused()
+      await page.keyboard.type("seed", { delay: 25 })
+      await expect(field(page)).toHaveValue("seed")
+      // Nor does the sheet settling afterwards empty it.
+      await settled(page)
+      await expect(field(page)).toHaveValue("seed")
+    })
+  }
 })
