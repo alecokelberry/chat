@@ -115,6 +115,8 @@ test("pasted and dropped images attach, and ✕ takes one out", async ({
   await expect(tiles(page)).toHaveCount(1)
 
   const dropped = await pngTransfer(page)
+  // Idle, the overlay is out of the accessibility tree, not just transparent.
+  await expect(page.getByText("Drop to attach")).toBeHidden()
   await page.dispatchEvent("body", "dragenter", { dataTransfer: dropped })
   await expect(page.getByText("Drop to attach")).toBeVisible()
   await page.dispatchEvent("body", "dragover", { dataTransfer: dropped })
