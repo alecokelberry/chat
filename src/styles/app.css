@@ -145,10 +145,11 @@
   --duration-toast: 500ms;
 
   --spacing-icon: 20px;
-  --spacing-sidebar: 254px;
+  /* The sidebar grows by the left safe area, so a turned phone's island sits in its padding, not on its icons (#564). */
+  --spacing-sidebar: calc(254px + env(safe-area-inset-left));
   --spacing-drawer: min(83vw, 22rem);
-  --spacing-sidebar-rail: 56px;
-  --spacing-sidebar-row: calc(var(--spacing-sidebar) - 21px);
+  --spacing-sidebar-rail: calc(56px + env(safe-area-inset-left));
+  --spacing-sidebar-row: calc(254px - 21px);
   --spacing-sidebar-header: 56px;
   --spacing-list-overlap: 20px;
   --spacing-header: var(--header-height);
@@ -515,6 +516,9 @@
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
 }
 @utility px-safe {
   padding-left: env(safe-area-inset-left);

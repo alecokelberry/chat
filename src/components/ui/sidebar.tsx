@@ -43,7 +43,7 @@ function Sidebar({
       data-collapsible={collapsed ? "icon" : undefined}
       data-instant={instant || undefined}
       className={cn(
-        "group/sidebar hidden w-sidebar shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar text-sidebar-foreground transition-sidebar data-instant:transition-none data-[collapsible=icon]:w-sidebar-rail motion-reduce:transition-none md:flex",
+        "group/sidebar hidden w-sidebar shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar pl-safe text-sidebar-foreground transition-sidebar data-instant:transition-none data-[collapsible=icon]:w-sidebar-rail motion-reduce:transition-none md:flex",
         className
       )}
       {...props}
