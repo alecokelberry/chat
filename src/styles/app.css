@@ -146,6 +146,7 @@
 
   --spacing-icon: 20px;
   --spacing-sidebar: 254px;
+  --spacing-drawer: min(83vw, 22rem);
   --spacing-sidebar-rail: 56px;
   --spacing-sidebar-row: calc(var(--spacing-sidebar) - 21px);
   --spacing-sidebar-header: 56px;
@@ -630,6 +631,16 @@
   transition-duration: var(--duration-base);
   @media (prefers-reduced-motion: reduce) {
     transition-property: opacity;
+  }
+}
+
+/* The page the phone drawer pushes aside. With Reduce Motion the drawer fades, so the page takes its place at once instead of sliding with the drawer's progress: !important is what outranks the outlet's own animation. */
+@utility drawer-pushed {
+  @media (prefers-reduced-motion: reduce) {
+    translate: none !important;
+    &[data-open] {
+      translate: var(--spacing-drawer) !important;
+    }
   }
 }
 
