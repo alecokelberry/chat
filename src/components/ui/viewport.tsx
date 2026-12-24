@@ -30,10 +30,10 @@ function holdDrags(field: EventTarget | null) {
   field.style.setProperty("touch-action", scrolls ? "auto" : "pinch-zoom")
 }
 
-/** If the page is panned anyway while the keyboard is up, Search would open above the screen. Once the pan settles, the page goes back; the shell follows the pan, so nothing appears to move. */
+/** If the page is panned anyway while the keyboard is up, Search would open above the screen. Once the pan settles, the page goes back; the shell follows the pan, so nothing appears to move. The same goes for a pan left behind by a keyboard measure we threw away (data-keyboard-stale, #545); a document scroll with no such measure is left alone. */
 function undoPan() {
   const root = document.documentElement
-  const stale = root.style.getPropertyValue("--keyboard-room") === "0px"
+  const stale = root.hasAttribute("data-keyboard-stale")
   if (
     window.visualViewport?.scale === 1 &&
     ((root.hasAttribute("data-keyboard-fit") &&
@@ -58,6 +58,12 @@ export function Viewport() {
         height: visual?.height ?? window.innerHeight,
       })
       root.style.setProperty("--keyboard-room", `${covered}px`)
+      // A measure we threw away (not just no keyboard): the page may be left panned by it.
+      const raw =
+        window.innerHeight -
+        (visual?.offsetTop ?? 0) -
+        (visual?.height ?? window.innerHeight)
+      root.toggleAttribute("data-keyboard-stale", covered === 0 && raw > 0)
     }
     const fit = () => {
       const next = keyboardFit(on, {
@@ -120,6 +126,7 @@ export function Viewport() {
       root.style.removeProperty("--keyboard-fit-top")
       root.style.removeProperty("--keyboard-fit-height")
       root.style.removeProperty("--keyboard-room")
+      root.removeAttribute("data-keyboard-stale")
     }
   }, [])
   return null

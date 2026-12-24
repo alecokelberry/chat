@@ -88,6 +88,14 @@ describe("keyboardRoom", () => {
     expect(keyboardRoom({ ...portrait, height: 240 })).toBe(0)
     expect(
       keyboardRoom({
+        innerWidth: 375,
+        innerHeight: 548,
+        offsetTop: 0,
+        height: 243,
+      })
+    ).toBe(305)
+    expect(
+      keyboardRoom({
         innerWidth: 390,
         innerHeight: 812,
         offsetTop: 62,
