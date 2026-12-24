@@ -451,6 +451,41 @@ test("Stop shows what arrived at once, not paced", async ({ page }) => {
   expect(await caretOf(reply)).toBeNull()
 })
 
+test("a stopped reply stays as it was, with no caret, after the next message", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Tell me (paced) slowly")
+  const replies = page.getByRole("article", { name: "Reply" })
+  await expect(replies.first()).toContainText("talking")
+  await page.getByRole("button", { name: "Stop" }).click()
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  await send(page, "ok")
+  await expect(replies).toHaveCount(2)
+  await expect(page.getByRole("button", { name: "Stop" })).toBeHidden()
+  await expect(replies.last()).toContainText("Done.")
+  expect(await caretOf(replies.first())).toBeNull()
+  // Nothing cut off: the reply reads the same as when the chat reopens.
+  const shown = await replies.first().textContent()
+  await page.reload()
+  await expect(replies.first()).toHaveText(shown ?? "")
+})
+
+test("a reply stopped before its first word says so and offers Retry", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Send this in a burst please")
+  await page.getByRole("button", { name: "Stop" }).click()
+  const note = page.getByRole("status").filter({ hasText: "Stopped" })
+  await expect(note).toBeVisible()
+  await note.getByRole("button", { name: "Retry" }).click()
+  await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+    "Done."
+  )
+  await expect(note).toBeHidden()
+})
+
 /** How many words in the reply are mid-fade (Streamdown stamps each new word with data-sd-animate), and what animation each runs. */
 const fadingWords = (reply: Locator) =>
   reply.evaluate((article) =>

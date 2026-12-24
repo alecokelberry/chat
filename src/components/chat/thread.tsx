@@ -128,6 +128,11 @@ export function Thread({
         )
       )}
       {waiting && <PendingReply />}
+      <Unanswered
+        show={!busy && error === undefined && last?.role === "user"}
+        stopped={stopped}
+        onRetry={onRetry}
+      />
       {error !== undefined && (
         <div
           role="alert"
@@ -147,6 +152,36 @@ export function Thread({
         </div>
       )}
     </MessageScroller>
+  )
+}
+
+// A question with no reply under it: stopped before the first word, or never answered.
+function Unanswered({
+  show,
+  stopped,
+  onRetry,
+}: {
+  show: boolean
+  stopped: boolean
+  onRetry: () => void
+}) {
+  if (!show) return null
+  return (
+    <div
+      role="status"
+      className="flex min-h-8 items-center gap-2 text-muted-foreground"
+    >
+      {stopped ? "Stopped" : "No reply"}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onRetry}
+        data-agent-confirm="Asks the model again for this reply"
+      >
+        <RefreshCwIcon data-icon="inline-start" aria-hidden />
+        Retry
+      </Button>
+    </div>
   )
 }
 
