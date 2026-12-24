@@ -4,7 +4,7 @@ import { expect, greeting, signInAsDev, test } from "./session"
 
 // The app-wide parts every page gets: the toast area
 // (src/components/ui/toast.tsx), always dark, bottom right on a computer and
-// at the top on a phone; press on touch (src/components/ui/press-feedback.tsx),
+// at the bottom on a phone, clear of the top edge where Safari takes the status bar's color from it; press on touch (src/components/ui/press-feedback.tsx),
 // which marks a pressed control data-pressing for at least 90ms; and Skip to
 // content (src/components/ui/skip-link.tsx), the first Tab stop.
 
@@ -174,7 +174,7 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
   for (const colorScheme of ["light", "dark"] as const) {
-    test(`a toast shows at the top and times out (${colorScheme})`, async ({
+    test(`a toast shows at the bottom and times out (${colorScheme})`, async ({
       page,
     }) => {
       await page.emulateMedia({ colorScheme })
@@ -184,10 +184,10 @@ test.describe("on a phone", () => {
       const toast = region(page).getByRole("listitem")
       await expect(toast).toContainText("Chat deleted")
       await expect(toast).toHaveCSS("background-color", "rgb(44, 42, 38)")
-      // Between the page's 16px gutters, 12px down, once it has slid in.
+      // Between the page's 16px gutters, 16px up, once it has slid in.
       await expect
         .poll(() => edges(toast))
-        .toMatchObject({ left: 16, right: 390 - 16, top: 12 })
+        .toMatchObject({ left: 16, right: 390 - 16, bottom: 844 - 16 })
 
       await expect(toast).toHaveCount(0)
     })

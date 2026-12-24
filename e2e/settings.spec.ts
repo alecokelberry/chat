@@ -126,6 +126,29 @@ test.describe("on a computer", () => {
     expect((await search.boundingBox())?.y).toBe(before?.y)
   })
 
+  test("search finds a setting by what people call it, and the field keeps the case typed", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openSettings(page)
+    const search = settings(page).getByRole("searchbox", {
+      name: "Search settings",
+    })
+    await expect(search).toHaveAttribute("autocapitalize", "off")
+    await expect(search).toHaveAttribute("autocorrect", "off")
+    await search.fill("dark mode")
+    await expect(groups(page)).toHaveText(["Appearance"])
+    await search.fill("log out")
+    await expect(groups(page)).toHaveText(["Account"])
+    await search.fill("custom instructions")
+    await expect(groups(page)).toHaveText(["Customize"])
+    await expect(
+      group(page, "Customize").getByRole("textbox", {
+        name: "Custom instructions",
+      })
+    ).toBeVisible()
+  })
+
   test("search keeps the rows that match, and says when none do", async ({
     page,
   }) => {
