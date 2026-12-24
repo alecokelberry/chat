@@ -459,35 +459,49 @@ const fadingWords = (reply: Locator) =>
     )
   )
 
-test("new words fade in while a reply streams, and the caret takes the accent", async ({
-  page,
-}) => {
-  await signInAsDev(page)
-  await send(page, "Hello burst")
-  const reply = page.getByRole("article", { name: "Reply" })
-  await expect
-    .poll(async () => (await fadingWords(reply)).length)
-    .toBeGreaterThan(0)
-  expect(new Set(await fadingWords(reply))).toEqual(new Set(["word-in"]))
-  const colors = await reply.evaluate((article) => {
-    const send = getComputedStyle(article).getPropertyValue("--send").trim()
-    for (const element of article.querySelectorAll("*")) {
-      const after = getComputedStyle(element, "::after")
-      if (after.content === '""') return { send, caret: after.backgroundColor }
-    }
-    return undefined
-  })
-  expect(colors).toBeDefined()
-  const probe = await page.evaluate((color) => {
-    const element = document.createElement("i")
-    element.style.color = color
-    document.body.appendChild(element)
-    const resolved = getComputedStyle(element).color
-    element.remove()
-    return resolved
-  }, colors?.send ?? "")
-  expect(colors?.caret).toBe(probe)
-})
+for (const scheme of ["light", "dark"] as const) {
+  for (const custom of [false, true]) {
+    test(`new words fade in while a reply streams, and the caret takes the ${custom ? "custom " : ""}accent (${scheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await signInAsDev(page)
+      if (custom)
+        await page.evaluate(() => {
+          document.documentElement.style.setProperty(
+            "--accent-light",
+            "#2f7bf5"
+          )
+          document.documentElement.style.setProperty("--accent-dark", "#6aa2ff")
+        })
+      await send(page, "Hello burst")
+      const reply = page.getByRole("article", { name: "Reply" })
+      await expect
+        .poll(async () => (await fadingWords(reply)).length)
+        .toBeGreaterThan(0)
+      expect(new Set(await fadingWords(reply))).toEqual(new Set(["word-in"]))
+      const colors = await reply.evaluate((article) => {
+        const send = getComputedStyle(article).getPropertyValue("--send").trim()
+        for (const element of article.querySelectorAll("*")) {
+          const after = getComputedStyle(element, "::after")
+          if (after.content === '""')
+            return { send, caret: after.backgroundColor }
+        }
+        return undefined
+      })
+      expect(colors).toBeDefined()
+      const probe = await page.evaluate((color) => {
+        const element = document.createElement("i")
+        element.style.color = color
+        document.body.appendChild(element)
+        const resolved = getComputedStyle(element).color
+        element.remove()
+        return resolved
+      }, colors?.send ?? "")
+      expect(colors?.caret).toBe(probe)
+    })
+  }
+}
 
 test("a finished reply, reloaded, has no fading words", async ({ page }) => {
   await signInAsDev(page)

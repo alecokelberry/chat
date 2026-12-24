@@ -826,7 +826,7 @@
   }
 }
 
-/* A streaming reply's new words (Streamdown's animate plugin stamps each with data-sd-animate and its own timing). A one-way entrance, so a keyframe. A list marker can't be wrapped in a span, so it fades by color. */
+/* A streaming reply's new words, stamped by Streamdown's animate plugin. */
 @keyframes word-in {
   from {
     opacity: 0;
