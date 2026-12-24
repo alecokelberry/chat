@@ -29,7 +29,7 @@ KEENABLE_API_KEY=<from keenable.ai (keen_…), or anything with MOCK_MODEL=1>
 
 Every push to `main` deploys through Cloudflare Workers Builds, which runs `pnpm run deploy`: it builds, applies new migrations to the live database and deploys to chat.alecokelberry.workers.dev. Run it by hand only if Workers Builds is down.
 
-Every push to another branch builds a Preview with `pnpm run deploy:preview`, and Workers Builds comments its address on the PR: `<branch>-chat.alecokelberry.workers.dev`. Previews share the `chat-preview` database, which gets the branch's migrations, and have their own secrets, never the live ones. Each side has its own passkey, so your phone offers one at a time: live's belongs to `chat.alecokelberry.workers.dev`, and one passkey belonging to `alecokelberry.workers.dev` signs in on every Preview. Sign-in offers only the passkeys the server knows, so a stale one on the phone doesn't appear.
+Every push to another branch builds a Preview with `pnpm run deploy:preview` (except a push that changes only files under `e2e/`, which the Worker's Preview build settings exclude), and Workers Builds comments its address on the PR: `<branch>-chat.alecokelberry.workers.dev`. Previews share the `chat-preview` database, which gets the branch's migrations, and have their own secrets, never the live ones. Each side has its own passkey, so your phone offers one at a time: live's belongs to `chat.alecokelberry.workers.dev`, and one passkey belonging to `alecokelberry.workers.dev` signs in on every Preview. Sign-in offers only the passkeys the server knows, so a stale one on the phone doesn't appear.
 
 ### Secrets
 
