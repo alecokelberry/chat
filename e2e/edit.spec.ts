@@ -322,6 +322,11 @@ test.describe("on a phone", () => {
     await expect(replies(page)).toHaveText([/Done\.$/])
     const icons = page.getByRole("toolbar", { name: "Question actions" })
     expect((await icons.boundingBox())?.width).toBeLessThanOrEqual(1)
+    // iOS would select the word under the finger and cover the menu with its own Copy bar.
+    await expect(page.getByRole("article", { name: "Your message" })).toHaveCSS(
+      "user-select",
+      "none"
+    )
     await longPress(page, questions(page).first())
     await expect(page.getByRole("menuitem", { name: "Copy" })).toBeVisible()
     await page.getByRole("menuitem", { name: "Edit" }).tap()

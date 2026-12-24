@@ -84,7 +84,11 @@ export function Question({
       >
         <MessageContent>
           <QuestionAttachments attachments={attachments} />
-          {text !== "" && <QuestionBubble>{text}</QuestionBubble>}
+          {text !== "" && (
+            <QuestionBubble className="pointer-coarse:select-none pointer-coarse:no-touch-callout">
+              {text}
+            </QuestionBubble>
+          )}
           <MessageToolbar
             aria-label="Question actions"
             reveal="hover"

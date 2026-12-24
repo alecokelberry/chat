@@ -475,17 +475,27 @@ function ChatRow({
   const chat = { id, title, pinned }
   const action = useRef<HTMLButtonElement>(null)
   const hold = useHoldGuard()
+  const link = useRef<HTMLButtonElement>(null)
+  // On touch the ⋯ is hidden from the eye, so focus goes back to the row itself, not to a control nobody sees.
+  const focusTarget = () =>
+    matchMedia("(pointer: coarse)").matches ? link.current : action.current
+  const rowFocus = {
+    get current() {
+      return focusTarget()
+    },
+  }
   const name = title ?? "New chat"
   useEffect(() => {
     if (movedRow?.id !== id) return
-    if (Date.now() < movedRow.until) action.current?.focus()
+    if (Date.now() < movedRow.until)
+      (matchMedia("(pointer: coarse)").matches ? link : action).current?.focus()
     movedRow = null
   }, [id])
   if (renaming)
     return (
       <SidebarMenuItem>
         <SidebarRowEdit>
-          <RenameField chat={chat} onClose={onRenamed} returnFocus={action} />
+          <RenameField chat={chat} onClose={onRenamed} returnFocus={rowFocus} />
         </SidebarRowEdit>
       </SidebarMenuItem>
     )
@@ -502,6 +512,7 @@ function ChatRow({
           <SidebarMenuButton
             render={<Link to="/c/$id" params={{ id }} preload={false} />}
             onClick={onPick}
+            ref={link}
             onClickCapture={hold.onClickCapture}
             className="no-touch-callout"
             {...chatIntent(id)}
