@@ -46,7 +46,7 @@ test.describe("on a computer", () => {
 
       const toast = region(page).getByRole("listitem")
       await expect(toast).toContainText("Chat deleted")
-      // Dark in both themes: --toast, #363636.
+      // Dark in both themes: --toast, #2c2a26.
       await expect(toast).toHaveCSS("background-color", "rgb(44, 42, 38)")
       // 356px wide, 24px in from the bottom right, once it has slid in.
       await expect
