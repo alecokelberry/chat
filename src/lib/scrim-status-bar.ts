@@ -41,12 +41,9 @@ function scrimAlpha() {
   let clear = 1
   for (const el of document.querySelectorAll<HTMLElement>(":popover-open")) {
     if (leaving(el)) continue
-    // The drawer's own backdrop is clear (it only catches taps, the page is pushed aside), so a backdrop counts only if it has a fill.
+    // The phone drawer's backdrop is clear (it only catches taps, the page is pushed aside), so it marks itself data-clear and adds no layer.
     const own =
-      (el.dataset.slot ?? "").endsWith("-backdrop") &&
-      !/rgba?\([^)]*,\s*0\)|transparent/.test(
-        getComputedStyle(el).backgroundColor
-      )
+      (el.dataset.slot ?? "").endsWith("-backdrop") && !("clear" in el.dataset)
     if (own || backdropFill(el) !== null) clear *= 1 - layer
   }
   return 1 - clear

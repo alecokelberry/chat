@@ -197,7 +197,7 @@ function SidebarDrawerContent({
 }) {
   return (
     <>
-      <DrawerBackdrop className="fixed inset-0 z-40" />
+      <DrawerBackdrop data-clear className="fixed inset-0 z-40" />
       <DrawerContent
         className={cn(
           "flex h-full w-drawer flex-col bg-sidebar pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden",
