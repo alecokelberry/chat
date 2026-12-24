@@ -232,6 +232,55 @@ export async function longPress(page: Page, target: Locator) {
   await client.detach()
 }
 
+/** Chromium has no on-screen keyboard: this shortens the visual viewport to `height`, as iOS does, and tells the page. */
+export async function fakeKeyboard(page: Page, height: number) {
+  await page.evaluate((height) => {
+    const visual = window.visualViewport
+    if (visual === null) throw new Error("No visual viewport")
+    Object.defineProperty(visual, "height", {
+      value: height,
+      configurable: true,
+    })
+    visual.dispatchEvent(new Event("resize"))
+  }, height)
+}
+
+/** Puts the visual viewport back to the window's height, as when a keyboard closes. */
+export async function closeKeyboard(page: Page) {
+  await page.evaluate(() => {
+    const visual = window.visualViewport
+    if (visual === null) throw new Error("No visual viewport")
+    Reflect.deleteProperty(visual, "height")
+    visual.dispatchEvent(new Event("resize"))
+  })
+}
+
+/** A popup or sheet that should sit clear of what opened it: the two boxes share no area. */
+export async function expectClearOf(a: Locator, b: Locator) {
+  const [boxA, boxB] = await Promise.all([a.boundingBox(), b.boundingBox()])
+  if (boxA === null || boxB === null) throw new Error("expectClearOf: no box")
+  const overlaps =
+    boxA.x < boxB.x + boxB.width &&
+    boxB.x < boxA.x + boxA.width &&
+    boxA.y < boxB.y + boxB.height &&
+    boxB.y < boxA.y + boxA.height
+  expect(
+    overlaps,
+    `${JSON.stringify(boxA)} overlaps ${JSON.stringify(boxB)}`
+  ).toBe(false)
+}
+
+/** A sheet or drawer that reaches the bottom of the window. */
+export async function expectFillsScreen(locator: Locator) {
+  await expect
+    .poll(() =>
+      locator.evaluate(
+        (el) => window.innerHeight - el.getBoundingClientRect().bottom
+      )
+    )
+    .toBeLessThanOrEqual(1)
+}
+
 /** Taps `item` once the sheet has finished sliding up: Playwright's own tap scrolls first, which the sheet reads as a swipe. */
 export async function tapInSheet(sheet: Locator, item: Locator) {
   await expect
