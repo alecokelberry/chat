@@ -106,6 +106,12 @@ const WIPE_AFTER = 2
 /** Seconds between a private chat's checks for an open page. */
 const PRIVATE_CHECK_EVERY = 60
 
+/** What a socket keeps: the session the Worker let it in with (route.ts). */
+type SocketState = { sessionId: string }
+
+/** Seconds between the checks that close sockets whose session has ended. */
+const SESSION_CHECK_EVERY = 20
+
 /** Milliseconds a private chat waits after a socket closes for a
  *  reconnect before it may wipe itself. */
 const PRIVATE_GRACE = 30_000
@@ -172,18 +178,39 @@ export class ChatAgent extends AIChatAgent<Env> {
     }
   }
 
-  private async sessionStillGood(connection: Connection) {
+  private async sessionStillGood(connection: Connection, fresh = false) {
     const checked = this.sessionChecked.get(connection.id)
     if (
+      !fresh &&
       checked !== undefined &&
       Date.now() - checked < ChatAgent.SESSION_RECHECK
     )
       return true
-    const sessionId: unknown = connection.state
+    const state: unknown = connection.state
+    const sessionId =
+      typeof state === "object" && state !== null
+        ? Reflect.get(state, "sessionId")
+        : undefined
     if (typeof sessionId !== "string") return false
     const good = await sessionLive(this.env.DB, sessionId)
     if (good) this.sessionChecked.set(connection.id, Date.now())
     return good
+  }
+
+  /** The alarm that closes sockets whose session has ended, even ones that never speak (they still get
+   *  everything streamed to the chat). It stops itself once no socket is open. */
+  async closeEndedSessions() {
+    const open = [...this.getConnections()]
+    await Promise.all(
+      open.map(async (connection) => {
+        if (!(await this.sessionStillGood(connection, true)))
+          connection.close(4401, "Signed out")
+      })
+    )
+    if (open.length > 0) return
+    for (const pending of await this.listSchedules())
+      if (pending.callback === "closeEndedSessions")
+        await this.cancelSchedule(pending.id)
   }
 
   override async onConnect(connection: Connection, ctx: ConnectionContext) {
@@ -193,7 +220,10 @@ export class ChatAgent extends AIChatAgent<Env> {
       connection.close(4401, "Signed out")
       return
     }
-    connection.setState(sessionId)
+    const state: SocketState = { sessionId }
+    connection.setState(state)
+    // Idempotent: a reconnect, or a second tab, keeps the one alarm.
+    await this.scheduleEvery(SESSION_CHECK_EVERY, "closeEndedSessions")
     // Idempotent: a reconnect, or a second tab, keeps the one alarm.
     if (this.isPrivate)
       await this.scheduleEvery(PRIVATE_CHECK_EVERY, "endIfLeft")

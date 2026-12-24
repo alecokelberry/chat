@@ -224,3 +224,39 @@ test("a chat socket left open after sign-out is closed on its next message", asy
   )
   expect(await code).toBe(4401)
 })
+
+// The page's own chat socket is closed too, and its reconnects are refused, which the browser logs.
+test.describe(() => {
+  test.use({ allowedProblems: [/WebSocket connection to .* failed/] })
+
+  test("a silent chat socket is closed after sign-out too", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    await signInAsDev(page)
+    await page.evaluate(
+      (chat) =>
+        new Promise<void>((resolve, reject) => {
+          const socket = new WebSocket(
+            `${location.origin.replace("http", "ws")}/api/chats/${chat}`
+          )
+          Object.assign(window, {
+            chatClosed: new Promise<number>((done) => {
+              socket.onclose = (event) => done(event.code)
+            }),
+          })
+          socket.onopen = () => resolve()
+          socket.onerror = () => reject(new Error("socket failed"))
+        }),
+      crypto.randomUUID()
+    )
+    const signedOut = await page.request.post("/api/auth/sign-out", {
+      data: {},
+      headers: { origin: BASE_URL },
+    })
+    expect(signedOut.ok()).toBe(true)
+    // Nothing is sent: the chat's own check, every 20 seconds, closes it.
+    const code = await page.evaluate(() => Reflect.get(window, "chatClosed"))
+    expect(code).toBe(4401)
+  })
+})
