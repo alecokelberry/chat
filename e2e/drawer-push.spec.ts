@@ -65,6 +65,19 @@ test("a chat row can't be dragged, so a long-press lifts nothing over its menu",
   ).toHaveAttribute("draggable", "false")
 })
 
+// A phone turned sideways passes the computer breakpoint, which hides the drawer without closing it (#592).
+test("an open drawer stays closed after turning the phone sideways and back", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await openDrawer(page)
+  await page.setViewportSize({ width: 844, height: 390 })
+  await expect(drawer).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.getByRole("button", { name: "Open sidebar" })).toBeVisible()
+  await expect(drawer).toHaveCount(0)
+})
+
 test.describe("with Reduce Motion", () => {
   test.use({ reducedMotion: "reduce" })
 
