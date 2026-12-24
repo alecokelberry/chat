@@ -14,6 +14,7 @@ import { ArrowUpIcon, CheckIcon, SquareIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useCoarsePointer } from "@/components/ui/preferences"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import { Textarea } from "@/components/ui/textarea"
 import {
   Tooltip,
@@ -132,6 +133,9 @@ export function Composer({
   }
   const fire = useEffectEvent(go)
   function send() {
+    const noText = attachments.noTextFile
+    if (noText !== undefined && !busy)
+      toast.error(`${noText.name} has no text to read. Remove it to send.`)
     if (!ready || busy || !online || queued) return
     if (connecting) setQueued(true)
     else go()

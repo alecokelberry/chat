@@ -390,6 +390,16 @@ test("a PDF with no text holds Send until it's out; a binary file is turned away
   await expect(send).toBeEnabled()
 })
 
+test("Enter with a no-text PDF attached says why nothing was sent", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await pick(page, [fixture(SCAN, "application/pdf")])
+  await expect(chips(page)).toHaveText([/scan\.pdf.*No text found/])
+  await page.getByRole("textbox", { name: "Message" }).press("Enter")
+  await expect(page.getByText("scan.pdf has no text to read")).toBeVisible()
+})
+
 test("the PDF reader loads only once a PDF is picked", async ({ page }) => {
   const scripts: string[] = []
   page.on("request", (request) => {
