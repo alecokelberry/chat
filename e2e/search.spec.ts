@@ -632,34 +632,62 @@ test.describe("actions", () => {
   })
 })
 
+// Letters typed before the field takes focus (on a first open, while Search's code loads) belong in the field, not on the page.
 test.describe("typing at once", () => {
-  test.use({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
+  /** Holds Search's lazy chunk until the returned function is called. */
+  async function holdSearchCode(page: Page) {
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route("**/assets/search-chats-*.js", async (route) => {
+      await released
+      await route.continue()
+    })
+    return release
+  }
+
+  test("⌘K keeps every letter typed while Search loads", async ({ page }) => {
+    const release = await holdSearchCode(page)
+    await signInAsDev(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    await page.keyboard.type("seed")
+    await expect(field(page)).toHaveCount(0)
+    release()
+    await expect(field(page)).toBeFocused()
+    await expect(field(page)).toHaveValue("seed")
   })
 
-  for (const open of ["first", "again"]) {
-    test(`on a phone keeps every letter typed right after opening (${open} open)`, async ({
-      page,
-    }) => {
+  test.describe("on a phone", () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    })
+
+    test("keeps every letter typed while Search loads", async ({ page }) => {
+      const release = await holdSearchCode(page)
       await signInAsDev(page)
-      const opener = page.getByRole("button", { name: "Search" }).first()
-      if (open === "again") {
-        await opener.tap()
-        await expect(field(page)).toBeVisible()
-        await page.keyboard.press("Escape")
-        await expect(dialog(page)).toHaveCount(0)
-      }
-      const cdp = await page.context().newCDPSession(page)
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 25 })
-      await opener.tap()
-      await expect(field(page)).toBeFocused()
-      await page.keyboard.type("seed", { delay: 25 })
+      await page.getByRole("button", { name: "Search" }).first().tap()
+      await page.keyboard.type("seed")
+      await expect(field(page)).toHaveCount(0)
+      release()
       await expect(field(page)).toHaveValue("seed")
       // Nor does the sheet settling afterwards empty it.
       await settled(page)
       await expect(field(page)).toHaveValue("seed")
     })
-  }
+
+    test("keeps every letter typed right after reopening", async ({ page }) => {
+      await signInAsDev(page)
+      const opener = page.getByRole("button", { name: "Search" }).first()
+      await opener.tap()
+      await expect(field(page)).toBeFocused()
+      await page.keyboard.press("Escape")
+      await expect(dialog(page)).toHaveCount(0)
+      await opener.tap()
+      await page.keyboard.type("seed")
+      await expect(field(page)).toHaveValue("seed")
+      await settled(page)
+      await expect(field(page)).toHaveValue("seed")
+    })
+  })
 })
