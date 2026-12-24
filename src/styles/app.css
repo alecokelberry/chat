@@ -463,6 +463,11 @@
   right: max(--spacing(4), env(safe-area-inset-right));
 }
 
+/* A corner button that stays clear of the Dynamic Island when a phone is held sideways. */
+@utility safe-end-3 {
+  inset-inline-end: max(--spacing(3), env(safe-area-inset-right));
+}
+
 @utility sheet-handle {
   &::before {
     content: "";
@@ -479,10 +484,13 @@
   }
 }
 
+/* Nearly full height; its sides clear the Dynamic Island when a phone is held sideways. */
 @utility sheet-tall {
   height: calc(
     var(--available-height, 100dvh) - env(safe-area-inset-top) - 1rem
   );
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
 }
 
 /* Search's phone sheet: a whole screen, in the page's color, dimming nothing. */

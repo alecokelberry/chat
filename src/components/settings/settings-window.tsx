@@ -84,7 +84,7 @@ export function Settings({
   return (
     <>
       {/* Offsets match the title row (h-14 md:h-16 below); settings.spec.ts checks they line up. */}
-      <DialogClose className="absolute end-3 top-9 z-10 md:top-4" />
+      <DialogClose className="absolute safe-end-3 top-9 z-10 md:top-4" />
       <SettingsLayout>
         <SettingsHeader>
           <div className="flex h-14 shrink-0 items-center text-2xl md:h-16">

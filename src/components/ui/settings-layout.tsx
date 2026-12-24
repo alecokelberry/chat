@@ -86,7 +86,7 @@ function SettingsCard({
       {...props}
     >
       {label !== undefined && (
-        <h3 className="px-3 text-sm text-muted-foreground">{label}</h3>
+        <h3 className="px-1 text-sm text-muted-foreground">{label}</h3>
       )}
       <Card>{children}</Card>
     </section>
