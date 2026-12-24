@@ -187,6 +187,8 @@ export function SearchPanel({
   const [settled, setSettled] = useState(false)
   // Each open starts fresh, even one that catches the dialog as it closes.
   const [opens, setOpens] = useState(0)
+  // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
+  const phone = usePhone()
   return (
     <Dialog
       controller={controller}
@@ -199,7 +201,12 @@ export function SearchPanel({
         void viewportSettled().then(() => setSettled(controller.isOpen()))
       }}
     >
-      <DialogContent ref={content} wide screen>
+      <DialogContent
+        ref={content}
+        wide
+        screen
+        finalFocus={phone === true ? "#sidebar-trigger" : undefined}
+      >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <SearchChats
           key={opens}

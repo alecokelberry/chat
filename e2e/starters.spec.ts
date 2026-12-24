@@ -56,7 +56,7 @@ test("an agent can see the starters and use one", async ({ page }) => {
   )
 })
 
-// The composer is docked at the bottom with the starters above it.
+// The starters sit above the composer: docked at the bottom on a phone, and on a computer greeting, starters and composer share the middle of the column.
 for (const viewport of [
   { width: 390, height: 844 },
   { width: 1440, height: 900 },
@@ -78,6 +78,15 @@ for (const viewport of [
     expect(starters).not.toBeNull()
     if (starters === null) return
     expect(starters.y + starters.height).toBeLessThanOrEqual(form.y)
-    expect(main.y + main.height - (form.y + form.height)).toBe(24)
+    const greeting = await page.getByRole("heading", { level: 1 }).boundingBox()
+    expect(greeting).not.toBeNull()
+    if (greeting === null) return
+    const below = main.y + main.height - (form.y + form.height)
+    if (viewport.width < 768) expect(below).toBe(24)
+    else {
+      // Centered: the gap above the greeting matches the gap below the composer, and the greeting and starters share a left edge.
+      expect(Math.abs(greeting.y - main.y - below)).toBeLessThanOrEqual(12)
+      expect(Math.abs(greeting.x - starters.x)).toBeLessThanOrEqual(1)
+    }
   })
 }

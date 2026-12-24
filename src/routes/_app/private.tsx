@@ -31,7 +31,9 @@ function PrivateChat() {
   return (
     <ChatPage>
       <ChatHeaderBar>
-        <HeaderTitle>Private chat</HeaderTitle>
+        <HeaderTitle note="Not saved, and gone when you leave.">
+          Private chat
+        </HeaderTitle>
       </ChatHeaderBar>
       <Suspense>
         <Chat id={id} isPrivate />

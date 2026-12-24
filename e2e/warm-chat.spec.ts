@@ -150,7 +150,7 @@ test("a private chat's socket closes when its page is left", async ({
   await expect(
     page.getByRole("button", { name: "Private chat" })
   ).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByText("appear in your history")).toBeVisible()
+  await expect(page.getByText("gone when you leave")).toBeVisible()
   const sockets: { closed: boolean }[] = []
   page.on("websocket", (socket) => {
     const entry = { closed: false }

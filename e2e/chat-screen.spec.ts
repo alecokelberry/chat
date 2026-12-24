@@ -435,6 +435,8 @@ test("Send is named in a tooltip, even before there's anything to send", async (
   // reach its tooltip too.
   await expect(sendButton).toHaveAttribute("aria-disabled", "true")
   await page.getByRole("combobox", { name: "Model" }).focus()
+  // Private sits between the model and Send on a new chat.
+  await page.keyboard.press("Tab")
   await page.keyboard.press("Tab")
   await expect(sendButton).toBeFocused()
   await expect(page.getByRole("tooltip")).toHaveText("Send")

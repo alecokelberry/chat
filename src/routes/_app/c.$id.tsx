@@ -3,14 +3,16 @@
 // An id not in the chat list and not started in this tab shows Not found.
 import { Suspense, useRef, useState } from "react"
 import { createFileRoute } from "@tanstack/react-router"
-import { EllipsisIcon } from "lucide-react"
 
 import { Chat, ChatHeaderBar, ChatPage } from "@/components/chat/chat"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import { NotFoundPage } from "@/components/error-page"
-import { Button } from "@/components/ui/button"
-import { HeaderTitle, HeaderTitleEdit } from "@/components/ui/header-title"
+import {
+  HeaderTitle,
+  HeaderTitleButton,
+  HeaderTitleEdit,
+} from "@/components/ui/header-title"
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -78,9 +80,9 @@ function ChatScreen() {
 function ChatHeader({ chat }: { chat: ChatRef }) {
   const [renaming, setRenaming] = useState(false)
   const actions = useRef<HTMLButtonElement>(null)
-  return (
-    <ChatHeaderBar>
-      {renaming ? (
+  if (renaming)
+    return (
+      <ChatHeaderBar>
         <HeaderTitleEdit>
           <RenameField
             chat={chat}
@@ -88,26 +90,32 @@ function ChatHeader({ chat }: { chat: ChatRef }) {
             returnFocus={actions}
           />
         </HeaderTitleEdit>
-      ) : (
-        chat.title !== null && <HeaderTitle>{chat.title}</HeaderTitle>
-      )}
-      <div className="pointer-events-auto absolute end-4 bottom-0 flex h-header items-center">
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                ref={actions}
-                variant="glass"
-                size="glass"
-                aria-label="Chat actions"
-              />
-            }
-          >
-            <EllipsisIcon aria-hidden />
-          </DropdownMenuTrigger>
-          <ChatMenuContent chat={chat} onRename={() => setRenaming(true)} />
-        </DropdownMenu>
-      </div>
+      </ChatHeaderBar>
+    )
+  const title = chat.title ?? "New chat"
+  return (
+    <ChatHeaderBar>
+      <DropdownMenu>
+        <div className="pointer-events-auto contents">
+          <HeaderTitle>
+            <DropdownMenuTrigger
+              render={
+                <HeaderTitleButton
+                  ref={actions}
+                  aria-label={`Chat actions: ${title}`}
+                />
+              }
+            >
+              {title}
+            </DropdownMenuTrigger>
+          </HeaderTitle>
+          <ChatMenuContent
+            chat={chat}
+            align="center"
+            onRename={() => setRenaming(true)}
+          />
+        </div>
+      </DropdownMenu>
     </ChatHeaderBar>
   )
 }
