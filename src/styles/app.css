@@ -451,6 +451,12 @@
     0 48rem 0 var(--color-popover);
 }
 
+/* A computer dialog's sides clear the Dynamic Island when a phone is held sideways. */
+@utility dialog-inset {
+  left: max(--spacing(4), env(safe-area-inset-left));
+  right: max(--spacing(4), env(safe-area-inset-right));
+}
+
 @utility sheet-handle {
   &::before {
     content: "";
@@ -481,7 +487,8 @@
   border-width: 0;
   border-radius: 0;
   background: var(--color-background);
-  padding-top: env(safe-area-inset-top);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
 }
 
 @utility sheet-fit {

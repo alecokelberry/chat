@@ -85,7 +85,7 @@ function DialogContent({
             ? "fixed inset-0 flex flex-col overflow-hidden bg-background pt-safe pb-safe text-foreground outline-hidden"
             : "flex flex-col overflow-hidden border border-border-strong bg-popover text-popover-foreground outline-hidden",
           !full &&
-            "data-[presentation=dialog]:fixed data-[presentation=dialog]:inset-x-4 data-[presentation=dialog]:top-dialog-top data-[presentation=dialog]:mx-auto data-[presentation=dialog]:max-h-dialog-height data-[presentation=dialog]:max-w-dialog data-[presentation=dialog]:rounded-overlay data-[presentation=dialog]:shadow-dialog",
+            "data-[presentation=dialog]:fixed data-[presentation=dialog]:top-dialog-top data-[presentation=dialog]:dialog-inset data-[presentation=dialog]:mx-auto data-[presentation=dialog]:max-h-dialog-height data-[presentation=dialog]:max-w-dialog data-[presentation=dialog]:rounded-overlay data-[presentation=dialog]:shadow-dialog",
           sheetSize(fit, screen),
           wide &&
             "md:data-[presentation=dialog]:h-dialog-height md:data-[presentation=dialog]:max-w-dialog-wide",
