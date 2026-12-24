@@ -3,7 +3,7 @@
 import { expect, openDrawer, send, signInAsDev, test } from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 
-const LIGHT = "rgb(249, 248, 247)"
+const LIGHT = "rgb(250, 248, 244)"
 
 const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
@@ -53,7 +53,7 @@ test("a sheet alone dims it too: the header's Chat actions", async ({
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
   await page.getByRole("button", { name: "Chat actions" }).tap()
   await expect(page.getByRole("menu")).toBeVisible()
-  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(249)
+  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(250)
   await page.keyboard.press("Escape")
   await expect(page.getByRole("menu")).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)

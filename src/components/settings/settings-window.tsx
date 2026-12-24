@@ -110,7 +110,7 @@ export function Settings({
         }}
       >
         <SettingsNav>
-          <div className="-mt-2.5 flex h-14 shrink-0 items-center px-1.5 text-2xl md:h-16 md:text-label md:text-muted-foreground">
+          <div className="-mt-2.5 flex h-14 shrink-0 items-center px-1.5 font-display text-2xl md:h-16 md:font-sans md:text-label md:text-muted-foreground">
             <DialogTitle>Settings</DialogTitle>
           </div>
           <SettingsSearch

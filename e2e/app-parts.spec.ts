@@ -46,8 +46,8 @@ test.describe("on a computer", () => {
 
       const toast = region(page).getByRole("listitem")
       await expect(toast).toContainText("Chat deleted")
-      // Dark in both themes: --toast, #363636.
-      await expect(toast).toHaveCSS("background-color", "rgb(54, 54, 54)")
+      // Dark in both themes: --toast, #2c2a26.
+      await expect(toast).toHaveCSS("background-color", "rgb(44, 42, 38)")
       // 356px wide, 24px in from the bottom right, once it has slid in.
       await expect
         .poll(() => edges(toast))
@@ -183,7 +183,7 @@ test.describe("on a phone", () => {
 
       const toast = region(page).getByRole("listitem")
       await expect(toast).toContainText("Chat deleted")
-      await expect(toast).toHaveCSS("background-color", "rgb(54, 54, 54)")
+      await expect(toast).toHaveCSS("background-color", "rgb(44, 42, 38)")
       // Between the page's 16px gutters, 12px down, once it has slid in.
       await expect
         .poll(() => edges(toast))

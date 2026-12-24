@@ -156,7 +156,7 @@ function SettingsPage({
         >
           <ChevronLeftIcon aria-hidden />
         </Button>
-        <h2 className="truncate text-2xl">{title}</h2>
+        <h2 className="truncate font-display text-2xl">{title}</h2>
       </div>
       <div className="flex flex-col gap-6">{children}</div>
     </TabsContent>

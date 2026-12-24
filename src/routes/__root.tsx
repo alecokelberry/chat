@@ -2,6 +2,7 @@
 // (manifest, apple-touch-icon, theme-color written server-side from the cookie for iOS's launch read).
 import "@fontsource-variable/geist"
 import "@fontsource-variable/geist-mono"
+import "@fontsource-variable/newsreader"
 import "@/components/ui/dev-agent"
 
 import type { ReactNode } from "react"
