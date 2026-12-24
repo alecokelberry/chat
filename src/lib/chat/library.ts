@@ -79,7 +79,7 @@ export type AttachmentRow = {
 }
 
 /** The longest file name a row keeps: a name comes from the browser. */
-const NAME_MAX = 255
+const FILE_NAME_MAX = 255
 
 /** The bytes base64 data holds, near enough for a size. */
 const dataBytes = (data: string) => Math.floor((data.length * 3) / 4)
@@ -92,12 +92,12 @@ function rowOf(
   if (attachment === null) return null
   if (attachment.kind === "image")
     return {
-      name: attachment.name.slice(0, NAME_MAX),
+      name: attachment.name.slice(0, FILE_NAME_MAX),
       kind: "image",
       size: dataBytes(attachment.data),
     }
   return {
-    name: attachment.name.slice(0, NAME_MAX),
+    name: attachment.name.slice(0, FILE_NAME_MAX),
     kind: documentKind(attachment),
     size: attachment.text.length,
   }

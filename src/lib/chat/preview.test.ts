@@ -33,6 +33,22 @@ test("nothing readable gives null", () => {
   expect(previewOf("---")).toBeNull()
 })
 
+test("a lone star or tilde stays, paired emphasis goes", () => {
+  expect(previewOf("5 * 3 = 15 and 2*4")).toBe("5 * 3 = 15 and 2*4")
+  expect(previewOf("~5 min")).toBe("~5 min")
+  expect(previewOf("**bold** and *it* and ~~gone~~")).toBe(
+    "bold and it and gone"
+  )
+  expect(previewOf("**bold *nested* text**")).toBe("bold nested text")
+})
+
+test("math delimiters and html tags don't show", () => {
+  expect(previewOf("\\(x^2\\) is $$y$$")).toBe("x^2 is y")
+  expect(previewOf("\\[a+b\\] done")).toBe("a+b done")
+  expect(previewOf("<details><summary>Hi")).toBe("Hi")
+  expect(previewOf("a < b and c > d")).toBe("a < b and c > d")
+})
+
 test("a cut never splits an emoji", () => {
   expect(previewOf("🦊".repeat(200))).toBe("🦊".repeat(PREVIEW_MAX))
 })

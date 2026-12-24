@@ -8,10 +8,15 @@ export const PREVIEW_RAW = 300
 /** The most characters a preview shows (the row's two lines truncate it further). */
 export const PREVIEW_MAX = 120
 
+// Paired emphasis only (`**b**`, `*i*`, `~~s~~`): a lone `*` or `~` is the writer's own character.
+const EMPHASIS =
+  /(?<![\p{L}\p{N}*])(\*{1,3}|~~)(?=[^\s*~])([^\n]*?[^\s*~])\1(?![*~])/gu
+
 const graphemes = new Intl.Segmenter()
 
 /** A reply's first readable words with no markdown: fenced code and table rules dropped, link and image
- *  text kept without their address, marks (headings, quotes, bullets, emphasis, inline code) stripped,
+ *  text kept without their address, marks (headings, quotes, bullets, paired emphasis, inline code, math
+ *  delimiters, html tags) stripped,
  *  runs of whitespace one space. Null when nothing readable is left, such as a reply of only code. */
 export function previewOf(raw: string): string | null {
   const plain = raw
@@ -22,7 +27,10 @@ export function previewOf(raw: string): string | null {
     .replaceAll(/^[\s|:-]*-[\s|:-]*$/gm, " ")
     .replaceAll(/!?\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
     .replaceAll(/^[ \t]*(?:#{1,6}|>+|[-*+]|\d+[.)])[ \t]+/gm, "")
-    .replaceAll(/[`*~]+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
+    .replaceAll(EMPHASIS, "$2")
+    .replaceAll(EMPHASIS, "$2")
+    .replaceAll(/\\[()[\]]|\$\$|<\/?[a-z][^>\n]*>/gi, "")
+    .replaceAll(/`+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
     .replaceAll(/\|+/g, " ")
     .replaceAll(/\s+/g, " ")
     .trim()
