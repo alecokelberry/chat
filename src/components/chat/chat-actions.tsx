@@ -107,13 +107,17 @@ export function RenameField({
     window.setTimeout(() => finish(value), 120)
   }
   useEffect(() => {
-    field.current?.focus()
-    // With the whole title selected, iOS holds back the end of a touch on ✕ or ✓ until the next tap; on touch the caret goes to the end instead.
+    const input = field.current
+    if (input === null) return
     if (matchMedia("(pointer: coarse)").matches) {
-      const end = field.current?.value.length ?? 0
-      field.current?.setSelectionRange(end, end)
-    } else field.current?.select()
-    if (field.current !== null) field.current.scrollLeft = 0
+      // With the whole title selected, iOS holds back the end of a touch on ✕ or ✓ until the next tap, so on touch the caret goes to the end. It is set before focus: moving a caret in a focused field makes iOS scroll to it, and a caret off the start of a long title pans the drawer.
+      input.setSelectionRange(input.value.length, input.value.length)
+      input.focus({ preventScroll: true })
+    } else {
+      input.focus()
+      input.select()
+    }
+    input.scrollLeft = 0
   }, [])
   return (
     <>
