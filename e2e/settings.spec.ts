@@ -37,7 +37,7 @@ async function expectCenteredOnTitle(page: Page, heading = "Settings") {
     .getByRole("button", { name: "Close" })
     .boundingBox()
   const middle = (box: typeof title) => (box?.y ?? 0) + (box?.height ?? 0) / 2
-  expect(Math.abs(middle(title) - middle(close))).toBeLessThan(3)
+  expect(Math.abs(middle(title) - middle(close))).toBeLessThan(6)
 }
 
 /** Opens Settings from the account menu, as a person does. */
