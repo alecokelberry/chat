@@ -3,7 +3,8 @@
 // step with them in one place. A chat's agent calls syncChatIndex with the
 // chat's messages and whether to index it whole; Search calls searchMessages
 // with what was typed. The statements, the JSON chunking and the choice of
-// what changed are inside, so no caller can feed it the wrong slice.
+// what changed are inside, so no caller can feed it the wrong slice. The chat
+// list's previews read the same table (latestTexts, listChatsWithPreviews).
 //
 // Search's half is a D1 table of each message's text, and over it an
 // FTS5 full-text index that SQLite keeps in step through triggers
@@ -292,9 +293,11 @@ export async function latestTexts(
   return texts
 }
 
-/** The chats that get a preview: the first of the list (pins, then latest activity), which is what
- *  a row shows before "Show more" (SHOW_FIRST in chat-sidebar.tsx) and the drawer mounts. Older
- *  rows show the title alone, which keeps a long list's read to a few hundred rows. */
+/** The chats that get a preview: the first of the list (pins, then latest
+ *  activity), which covers what a row shows before "Show more" and the
+ *  drawer's first screen. The cap keeps a list load's D1 reads to a few
+ *  hundred rows, since `message_text` has no index in sequence order; older
+ *  rows show the title alone. */
 export const PREVIEWED = 100
 
 /** The user's chats for the list, each with its preview (null when its latest message is

@@ -549,9 +549,9 @@ function ChatRow({
             {preview === null ? (
               <span dir="auto">{name}</span>
             ) : (
-              // One span, so the row's fade-out edge covers the title and the preview together.
-              <span className="flex flex-col">
-                <span dir="auto" className="truncate">
+              // One span, so the row's fade-out edge covers the title and the preview together; dir=auto gives it the title's direction, as in a plain row, which the fade follows.
+              <span dir="auto" className="flex flex-col">
+                <span dir="auto" className="overflow-hidden">
                   {name}
                 </span>
                 <span

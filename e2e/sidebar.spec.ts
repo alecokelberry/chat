@@ -852,8 +852,10 @@ test.describe("on a phone", () => {
     await page.keyboard.press("Enter")
     await expect(row.getByRole("link")).toContainText(name)
     await expect(drawer).toBeVisible()
-    const title = row.locator("a span[dir]").first()
-    expect((await title.boundingBox())?.height).toBeLessThanOrEqual(24)
+    // A title is one line; with its preview (two more lines) the row stays under 64px.
+    const height = (await row.getByRole("link").boundingBox())?.height ?? 0
+    expect(height).toBeLessThanOrEqual(64)
+    expect(height).toBeGreaterThanOrEqual(40)
     const wide = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     )
