@@ -24,3 +24,21 @@ test("a chat deleted, then reloaded while its Undo toast shows, stays deleted", 
     })
   }).toPass()
 })
+
+test("a chat deleted in one tab leaves another tab's sidebar", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Delete in another tab")
+  const path = new URL(page.url()).pathname
+  const other = await page.context().newPage()
+  await other.goto(path)
+  const row = other
+    .getByRole("navigation", { name: "Chats" })
+    .locator(`a[href="${path}"]`)
+  await expect(row).toBeVisible()
+  await page.goto("/")
+  await deleteChatAt(page, path)
+  await page.evaluate(() => window.toast.dismiss())
+  await expect(row).toHaveCount(0)
+})
