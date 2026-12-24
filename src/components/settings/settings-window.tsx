@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button"
 import { useCodeWrap } from "@/components/ui/preferences"
 import { Switch } from "@/components/ui/switch"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
-import { DialogTitle } from "@/components/ui/dialog"
+import { DialogClose, DialogTitle } from "@/components/ui/dialog"
 import {
   SettingsCard,
   SettingsField,
@@ -100,7 +100,7 @@ export function Settings({
   const shown = ids.includes(chosen) ? chosen : ids[0]
   return (
     <>
-      <DialogTitle className="sr-only">Settings</DialogTitle>
+      <DialogClose className="absolute end-3 top-9 z-10 md:top-4" />
       <SettingsLayout
         page={page}
         value={shown ?? null}
@@ -109,6 +109,9 @@ export function Settings({
         }}
       >
         <SettingsNav>
+          <div className="-mt-2.5 flex h-14 shrink-0 items-center px-1.5 text-2xl md:h-16">
+            <DialogTitle>Settings</DialogTitle>
+          </div>
           <SettingsSearch
             ref={search}
             aria-label="Search settings"

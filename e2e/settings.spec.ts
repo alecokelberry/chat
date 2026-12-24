@@ -60,6 +60,21 @@ test.describe("on a computer", () => {
     await expect(page).toHaveURL(/\/sign-in$/)
   })
 
+  test("it shows its title and a Close button that returns focus to the account row", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openSettings(page)
+    await expect(
+      settings(page).getByRole("heading", { name: "Settings" })
+    ).toBeVisible()
+    await settings(page).getByRole("button", { name: "Close" }).click()
+    await expect(settings(page)).toBeHidden()
+    await expect(
+      sidebar(page).getByRole("button", { name: "Dev", exact: true })
+    ).toBeFocused()
+  })
+
   test("search keeps the sections that match, and says when none do", async ({
     page,
   }) => {
@@ -522,5 +537,27 @@ test.describe("on a phone", () => {
 
     await sheet.getByRole("button", { name: "Back to settings" }).tap()
     await expect(account).toBeVisible()
+  })
+
+  test("it shows its title and a Close button on both of its screens", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
+    const menu = page.getByRole("menu")
+    await tapInSheet(menu, menu.getByRole("menuitem", { name: "Settings" }))
+
+    const sheet = settings(page)
+    await expect(sheet.getByRole("heading", { name: "Settings" })).toBeVisible()
+    const close = sheet.getByRole("button", { name: "Close" })
+    await expect(close).toBeVisible()
+    await tapInSheet(
+      sheet,
+      sections(page).getByRole("tab", { name: "Account" })
+    )
+    await expect(close).toBeVisible()
+    await close.tap()
+    await expect(sheet).toBeHidden()
   })
 })
