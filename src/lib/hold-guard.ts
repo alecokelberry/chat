@@ -25,11 +25,11 @@ export function holdGuard(page: () => EventTarget = () => document) {
         // A hold can end in pointercancel (the browser takes the gesture over). The installed app can send
         // neither (#539), so the next finger down ends it at once; a timeout covers no event at all.
         const ends = ["pointerup", "pointercancel", "pointerdown"]
-        const release = (event?: Event) => {
+        const release = (ended?: Event) => {
           clearTimeout(giveUp)
           for (const type of ends)
             page().removeEventListener(type, release, true)
-          if (event?.type === "pointerdown") holding = false
+          if (ended?.type === "pointerdown") holding = false
           else setTimeout(() => (holding = false), 400)
         }
         const giveUp = setTimeout(release, 10_000)
