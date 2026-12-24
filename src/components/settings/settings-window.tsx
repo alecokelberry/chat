@@ -1,4 +1,4 @@
-// Settings: one scrolling page of Account, Appearance, Customize and Usage groups, with a search that filters its rows; a dialog on a computer, a sheet on a phone.
+// Settings: one scrolling page, a profile header, then Appearance, Chats and Usage groups and Sign out once at the bottom; a dialog on a computer, a sheet on a phone.
 // Its look is ui/settings-layout.tsx and ui/usage.tsx; settings-dialog.tsx loads it as its own chunk.
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
@@ -7,20 +7,25 @@ import type { Account } from "@/components/chat/account-row"
 import { AccentPicker } from "@/components/ui/accent-picker"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
-import { useCodeWrap } from "@/components/ui/preferences"
+import {
+  useChatsSection,
+  useCodeWrap,
+  useTheme,
+} from "@/components/ui/preferences"
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from "@/components/ui/segmented-control"
 import { Switch } from "@/components/ui/switch"
-import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { DialogClose, DialogTitle } from "@/components/ui/dialog"
 import {
   SettingsCard,
-  SettingsEmpty,
   SettingsField,
   SettingsGroup,
   SettingsHeader,
   SettingsLayout,
   SettingsRow,
   SettingsScroll,
-  SettingsSearch,
 } from "@/components/ui/settings-layout"
 import {
   Select,
@@ -51,25 +56,15 @@ import { getCustomizeNow } from "@/lib/auth/session"
 import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
 import { getUsage } from "@/lib/chat/list"
 import { initialsOf } from "@/lib/settings/initials"
-import { findSections, type SectionId } from "@/lib/settings/sections"
+import { isChatSort } from "@/lib/chat/groups"
+import { SECTIONS, type SectionId } from "@/lib/settings/sections"
 import type { UsageSplit } from "@/lib/settings/usage-split"
 
 export type PageProps = { account: Account; customize: Customize }
 
-type Rows = { rows: readonly string[] }
-
-/** Whether a group shows a row, given the names its search left in it. */
-const has = (rows: readonly string[], ...names: string[]) =>
-  names.some((name) => rows.includes(name))
-
-const PAGES: Record<SectionId, (props: PageProps & Rows) => React.ReactNode> = {
-  account: ({ account, rows }) => (
-    <AccountGroup account={account} rows={rows} />
-  ),
-  appearance: ({ rows }) => <AppearanceGroup rows={rows} />,
-  customize: ({ customize, rows }) => (
-    <CustomizeGroup saved={customize} rows={rows} />
-  ),
+const PAGES: Record<SectionId, (props: PageProps) => React.ReactNode> = {
+  appearance: () => <AppearanceGroup />,
+  chats: ({ customize }) => <ChatsGroup saved={customize} />,
   usage: () => <UsageGroup />,
 }
 
@@ -78,20 +73,14 @@ export function Settings({
   first,
 }: {
   pages: PageProps
-  first: SectionId
+  first?: SectionId
 }) {
-  const [query, setQuery] = useState("")
-  const search = useRef<HTMLInputElement>(null)
   useEffect(() => {
-    if (matchMedia("(pointer: fine)").matches) search.current?.focus()
-  }, [])
-  useEffect(() => {
-    if (first !== "account")
+    if (first !== undefined)
       document
         .getElementById(`settings-${first}`)
         ?.scrollIntoView({ block: "start" })
   }, [first])
-  const found = findSections(query)
   return (
     <>
       {/* Offsets match the title row (h-14 md:h-16 below); settings.spec.ts checks they line up. */}
@@ -101,101 +90,96 @@ export function Settings({
           <div className="flex h-14 shrink-0 items-center text-2xl md:h-16">
             <DialogTitle>Settings</DialogTitle>
           </div>
-          <SettingsSearch
-            ref={search}
-            aria-label="Search settings"
-            placeholder="Search…"
-            value={query}
-            onValueChange={(value) => setQuery(value)}
-          />
         </SettingsHeader>
         <SettingsScroll>
-          {found.length === 0 && (
-            <SettingsEmpty>No settings found</SettingsEmpty>
-          )}
-          {found.map((section) => (
+          <Profile account={pages.account} />
+          {SECTIONS.map((section) => (
             <SettingsGroup
               key={section.id}
               id={`settings-${section.id}`}
               title={section.label}
             >
-              {PAGES[section.id]({ ...pages, rows: section.settings })}
+              {PAGES[section.id](pages)}
             </SettingsGroup>
           ))}
+          <SignOut />
         </SettingsScroll>
       </SettingsLayout>
     </>
   )
 }
 
-function AccountGroup({ account, rows }: Rows & { account: Account }) {
-  const signOut = useSignOut()
+function Profile({ account }: { account: Account }) {
   return (
-    <SettingsCard>
-      {has(rows, "Name", "Email") && (
-        <SettingsRow
-          leading={
-            <Avatar size="lg">
-              <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
-            </Avatar>
-          }
-          name={account.name}
-          description={account.email}
-        />
-      )}
-      {has(rows, "Sign out") && (
-        <SettingsRow name="Sign out" description="End this session">
-          <Button
-            variant="outline"
-            size="sm"
-            data-agent-confirm={SIGN_OUT_CONFIRM}
-            onClick={() =>
-              void signOut().catch(() => toast.error("Couldn't sign out"))
-            }
-          >
-            Sign out
-          </Button>
-        </SettingsRow>
-      )}
-    </SettingsCard>
+    <div className="flex items-center gap-3 px-1">
+      <Avatar size="lg">
+        <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
+      </Avatar>
+      <div className="flex min-w-0 flex-col">
+        <p className="truncate text-base">{account.name}</p>
+        <p className="truncate text-sm text-muted-foreground">
+          {account.email}
+        </p>
+      </div>
+    </div>
   )
 }
 
-function AppearanceGroup({ rows }: Rows) {
+function SignOut() {
+  const signOut = useSignOut()
+  return (
+    <Button
+      variant="outline"
+      className="h-12 w-full shrink-0"
+      data-agent-confirm={SIGN_OUT_CONFIRM}
+      onClick={() =>
+        void signOut().catch(() => toast.error("Couldn't sign out"))
+      }
+    >
+      Sign out
+    </Button>
+  )
+}
+
+function AppearanceGroup() {
   const [wrap, setWrap] = useCodeWrap()
+  const [theme, setTheme] = useTheme()
   return (
     <SettingsCard>
-      {has(rows, "Theme", "Dark theme") && (
-        <SettingsRow name="Theme" description="Switch light and dark">
-          <ThemeToggle />
-        </SettingsRow>
-      )}
-      {has(rows, "Accent color") && (
-        <SettingsRow
-          name="Accent color"
-          description="Send button, New Chat and selection"
-          className="flex-col items-stretch"
+      <SettingsRow name="Theme">
+        <SegmentedControl
+          aria-label="Theme"
+          value={theme}
+          onValueChange={(value) => {
+            if (value === "light" || value === "dark") setTheme(value)
+          }}
         >
-          <AccentPicker />
-        </SettingsRow>
-      )}
-      {has(rows, "Wrap long code blocks") && (
-        <SettingsField
-          name="Wrap long code blocks"
-          description="Wrap long lines instead of scrolling sideways"
-        >
-          <Switch checked={wrap} onCheckedChange={setWrap} />
-        </SettingsField>
-      )}
+          <SegmentedControlItem value="light">Light</SegmentedControlItem>
+          <SegmentedControlItem value="dark">Dark</SegmentedControlItem>
+        </SegmentedControl>
+      </SettingsRow>
+      <SettingsRow
+        name="Accent color"
+        description="Send button, New Chat and selection"
+        className="flex-col items-stretch"
+      >
+        <AccentPicker />
+      </SettingsRow>
+      <SettingsField
+        name="Wrap long code"
+        description="Instead of scrolling sideways"
+      >
+        <Switch checked={wrap} onCheckedChange={setWrap} />
+      </SettingsField>
     </SettingsCard>
   )
 }
 
 const SAVE_AFTER_MS = 600
 
-// The style row always shows, since it is what turns Custom instructions on.
-function CustomizeGroup({ saved, rows }: Rows & { saved: Customize }) {
+function ChatsGroup({ saved }: { saved: Customize }) {
   const router = useRouter()
+  const { sort, setSort } = useChatsSection()
   const [style, setStyle] = useState<ResponseStyle>(saved.style)
   const [custom, setCustom] = useState(saved.custom)
   const stored = useRef(saved)
@@ -261,10 +245,21 @@ function CustomizeGroup({ saved, rows }: Rows & { saved: Customize }) {
 
   return (
     <SettingsCard>
-      <SettingsRow
-        name="Customize Chat's response"
-        description="Personalize how Chat responds to you"
-      >
+      <SettingsRow name="Sort by">
+        <SegmentedControl
+          aria-label="Sort chats by"
+          value={sort}
+          onValueChange={(value) => {
+            if (isChatSort(value)) setSort(value)
+          }}
+        >
+          <SegmentedControlItem value="updatedAt">
+            Activity
+          </SegmentedControlItem>
+          <SegmentedControlItem value="createdAt">Created</SegmentedControlItem>
+        </SegmentedControl>
+      </SettingsRow>
+      <SettingsRow name="Response style">
         <Select<ResponseStyle>
           value={style}
           onValueChange={(next) => {
@@ -293,7 +288,7 @@ function CustomizeGroup({ saved, rows }: Rows & { saved: Customize }) {
           </SelectContent>
         </Select>
       </SettingsRow>
-      {style === "custom" && has(rows, "Custom instructions") && (
+      {style === "custom" && (
         <SettingsField
           stacked
           name="Custom instructions"
