@@ -435,7 +435,8 @@ test.describe("on a touch phone", () => {
     page,
   }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Search" }).tap()
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
     const sheet = page.locator('[data-slot="dialog-content"]')
     await tapInSheet(sheet, field(page))
     const viewport = page.viewportSize()
@@ -466,7 +467,8 @@ test.describe("on a touch phone", () => {
     page,
   }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Search" }).tap()
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
     const sheet = page.locator('[data-slot="dialog-content"]')
     await tapInSheet(sheet, field(page))
     const clear = sheet.getByRole("button", { name: "Clear text" })
@@ -480,7 +482,8 @@ test.describe("on a touch phone", () => {
 
   test("the sheet's X closes it and hands focus back", async ({ page }) => {
     await signInAsDev(page)
-    const opener = page.getByRole("button", { name: "Search" }).first()
+    const drawer = await openDrawer(page)
+    const opener = drawer.getByRole("button", { name: "Search" })
     await opener.tap()
     const sheet = page.locator('[data-slot="dialog-content"]')
     await expect(sheet).toBeVisible()
@@ -489,11 +492,13 @@ test.describe("on a touch phone", () => {
     await expect(opener).toBeFocused()
   })
 
-  test("the header's icon opens a sheet, and so does the drawer's, over it", async ({
+  test("the drawer's Search opens a sheet over it, and the header has none", async ({
     page,
   }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Search" }).tap()
+    await expect(page.getByRole("button", { name: "Search" })).toHaveCount(0)
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
     await expect(page.locator('[data-slot="dialog-content"]')).toHaveAttribute(
       "data-presentation",
       "sheet"
@@ -503,16 +508,15 @@ test.describe("on a touch phone", () => {
     await dialog(page).getByRole("option", { name: "Seeded kept title" }).tap()
     await expect(page).toHaveURL(/\/c\/00000000-0000-4000-8000-000000000006$/)
     // No room for a preview beside the list.
-    await page.getByRole("button", { name: "Search" }).tap()
+    await (await openDrawer(page)).getByRole("button", { name: "Search" }).tap()
     await expect(dialog(page).getByRole("option").first()).toBeVisible()
     await expect(
       dialog(page).getByRole("region", { name: "Preview" })
     ).toBeHidden()
     await page.keyboard.press("Escape")
 
-    // From the drawer, Search opens over it: closing Search goes back to
+    // Search opens over the drawer: closing Search goes back to
     // the drawer, and picking a chat closes both.
-    const drawer = await openDrawer(page)
     const drawerSearch = drawer.getByRole("button", { name: "Search" })
     await drawerSearch.tap()
     await expect(dialog(page)).toBeVisible()
@@ -678,7 +682,8 @@ test.describe("typing at once", () => {
     test("keeps every letter typed while Search loads", async ({ page }) => {
       const release = await holdSearchCode(page)
       await signInAsDev(page)
-      await page.getByRole("button", { name: "Search" }).first().tap()
+      const drawer = await openDrawer(page)
+      await drawer.getByRole("button", { name: "Search" }).tap()
       await page.keyboard.type("seed")
       await expect(field(page)).toHaveCount(0)
       release()
@@ -690,7 +695,8 @@ test.describe("typing at once", () => {
 
     test("keeps every letter typed right after reopening", async ({ page }) => {
       await signInAsDev(page)
-      const opener = page.getByRole("button", { name: "Search" }).first()
+      const drawer = await openDrawer(page)
+      const opener = drawer.getByRole("button", { name: "Search" })
       await opener.tap()
       await expect(field(page)).toBeFocused()
       await page.keyboard.press("Escape")

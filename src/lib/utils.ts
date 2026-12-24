@@ -24,7 +24,6 @@ export const cn = createCn({
       ease: ["standard", "decelerate", "spring", "out-quint"],
     },
     classGroups: {
-      "font-family": [{ font: ["display"] }],
       duration: [
         {
           duration: ["fast", "base", "menu", "pane", "spin", "sidebar"],

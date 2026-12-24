@@ -207,9 +207,6 @@ export function ChatSidebar({
               ref={trigger}
               className="pointer-events-auto"
             />
-            <div className="pointer-events-auto flex">
-              <SearchButton controller={search} tooltip={false} glass />
-            </div>
           </header>
           {children}
         </SidebarDrawerOutlet>

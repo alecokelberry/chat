@@ -110,12 +110,10 @@ function SidebarSearchTrigger({
   shortcut,
   tooltip = true,
   tooltipSide = "bottom",
-  glass = false,
   onIntent,
   onOpen,
 }: {
   shortcut: string
-  glass?: boolean
   tooltip?: boolean
   tooltipSide?: "bottom" | "right"
   onIntent?: () => void
@@ -127,11 +125,11 @@ function SidebarSearchTrigger({
         render={
           <Button
             data-slot="sidebar-search"
-            variant={glass ? "glass" : "ghost"}
-            size={glass ? "glass" : "circle"}
+            variant="ghost"
+            size="circle"
             aria-label="Search"
             aria-haspopup="dialog"
-            className={glass ? undefined : "rounded-lg text-sidebar-icon"}
+            className="rounded-lg text-sidebar-icon"
             onPointerEnter={onIntent}
             onPointerDown={onIntent}
             onFocus={onIntent}
