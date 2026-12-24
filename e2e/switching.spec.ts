@@ -390,7 +390,7 @@ test("a follow-up sent before the socket opens waits in the box", async ({
 // Stop takes back a private chat's first question when its socket never opens (#587).
 test("Stop takes back a question that could not connect", async ({ page }) => {
   await signInAsDev(page)
-  await holdSockets(page)
+  const release = await holdSockets(page)
   await page.goto("/private")
   await hydrated(page)
   const text = unique("Never connects")
@@ -401,8 +401,15 @@ test("Stop takes back a question that could not connect", async ({ page }) => {
   await expect(page.getByRole("alert")).toContainText("Can't connect.", {
     timeout: 15_000,
   })
+  await expect(page.getByText(/Thinking/)).toHaveCount(0)
   await page.getByRole("button", { name: "Stop" }).click()
   await expect(page.getByRole("alert")).toHaveCount(0)
+  await expect(field).toHaveValue(text)
+  // Nothing sends once the socket opens.
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  await release()
+  await settled(page)
+  await expect(questions(page)).toHaveCount(0)
   await expect(field).toHaveValue(text)
   await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0)
   await expect(questions(page)).toHaveCount(0)

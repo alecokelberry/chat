@@ -127,7 +127,7 @@ export function Thread({
           </MessageScrollerItem>
         )
       )}
-      {waiting && <PendingReply />}
+      {waiting && error === undefined && <PendingReply />}
       {error === undefined && (
         <Unanswered
           last={busy ? undefined : last}
