@@ -367,6 +367,8 @@ function ChatList({
     setAll(true)
   }
   const stopRenaming = () => setRenaming(null)
+  // A press while a rename is open ends the rename; it doesn't also open the chat under the finger (the keyboard closing moves the rows, and a long-press would land on a link).
+  const pressedWhileRenaming = useRef(false)
   const rows = (chats: ChatSummary[]) =>
     chats.map((chat) => (
       <ChatRow
@@ -388,7 +390,19 @@ function ChatList({
       fade
       className="-mt-list-overlap flex-1 fade-size-long group-data-[collapsible=icon]/sidebar:hidden"
     >
-      <div ref={list} className="pt-list-overlap pb-2">
+      <div
+        ref={list}
+        className="pt-list-overlap pb-2"
+        onPointerDownCapture={() => {
+          pressedWhileRenaming.current = renaming !== null
+        }}
+        onClickCapture={(event) => {
+          if (!pressedWhileRenaming.current) return
+          pressedWhileRenaming.current = false
+          if (event.target instanceof Element && event.target.closest("a"))
+            event.preventDefault()
+        }}
+      >
         {pinned.map((group) => (
           <ChatGroup key={group.label} label={group.label}>
             {rows(group.chats)}

@@ -854,15 +854,19 @@ test.describe("on a phone", () => {
     expect(wide).toBe(false)
   })
 
-  // The finger lifting after a long-press isn't a tap: the other chat doesn't open.
-  test("a long-press on a row doesn't open it", async ({ page }) => {
+  // A long-press doesn't open its row, and a press while a rename is open only ends the rename: neither opens the chat under the finger.
+  test("a tap on another row while renaming only ends the rename", async ({
+    page,
+  }) => {
     await signInAsDev(page)
     const drawer = await openDrawer(page)
     const url = page.url()
     await longPress(page, drawer.getByRole("link", { name: "Seeded pinned" }))
-    await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible()
+    await page.getByRole("menuitem", { name: "Rename" }).tap()
+    await titleField(page).waitFor()
+    await drawer.getByRole("link", { name: "Seeded kept title" }).tap()
+    await expect(titleField(page)).toBeHidden()
     await settled(page)
-    await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible()
     expect(page.url()).toBe(url)
   })
 
