@@ -37,6 +37,13 @@ whenIdle(() =>
   })
 )
 const linkSafety = { enabled: false }
+// Each new word fades in once (styles/app.css has the keyframes and the Reduce Motion rule).
+const animated = {
+  animation: "fadeIn",
+  duration: 180,
+  easing: "var(--ease-standard)",
+  sep: "word",
+} as const
 
 type Plugins = {
   code: typeof code
@@ -96,6 +103,7 @@ export default function Reply({
         prefix="sd"
         plugins={plugins}
         components={components}
+        animated={animated}
         isAnimating={live}
         controls={false}
         linkSafety={linkSafety}

@@ -451,6 +451,66 @@ test("Stop shows what arrived at once, not paced", async ({ page }) => {
   expect(await caretOf(reply)).toBeNull()
 })
 
+/** How many words in the reply are mid-fade (Streamdown stamps each new word with data-sd-animate), and what animation each runs. */
+const fadingWords = (reply: Locator) =>
+  reply.evaluate((article) =>
+    [...article.querySelectorAll("[data-sd-animate]")].map(
+      (word) => getComputedStyle(word).animationName
+    )
+  )
+
+test("new words fade in while a reply streams, and the caret takes the accent", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Hello burst")
+  const reply = page.getByRole("article", { name: "Reply" })
+  await expect
+    .poll(async () => (await fadingWords(reply)).length)
+    .toBeGreaterThan(0)
+  expect(new Set(await fadingWords(reply))).toEqual(new Set(["word-in"]))
+  const colors = await reply.evaluate((article) => {
+    const send = getComputedStyle(article).getPropertyValue("--send").trim()
+    for (const element of article.querySelectorAll("*")) {
+      const after = getComputedStyle(element, "::after")
+      if (after.content === '""') return { send, caret: after.backgroundColor }
+    }
+    return undefined
+  })
+  expect(colors).toBeDefined()
+  const probe = await page.evaluate((color) => {
+    const element = document.createElement("i")
+    element.style.color = color
+    document.body.appendChild(element)
+    const resolved = getComputedStyle(element).color
+    element.remove()
+    return resolved
+  }, colors?.send ?? "")
+  expect(colors?.caret).toBe(probe)
+})
+
+test("a finished reply, reloaded, has no fading words", async ({ page }) => {
+  await signInAsDev(page)
+  await send(page, "Hello burst")
+  const reply = page.getByRole("article", { name: "Reply" })
+  await expect(reply).toHaveText(FULL, { timeout: 10_000 })
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  await page.reload()
+  await expect(reply).toHaveText(FULL)
+  expect(await fadingWords(reply)).toEqual([])
+})
+
+test("under reduced motion no word fades", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await signInAsDev(page)
+  await send(page, "Hello burst")
+  const reply = page.getByRole("article", { name: "Reply" })
+  await expect
+    .poll(async () => (await fadingWords(reply)).length)
+    .toBeGreaterThan(0)
+  expect(new Set(await fadingWords(reply))).toEqual(new Set(["none"]))
+})
+
 test("under reduced motion the caret holds still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await signInAsDev(page)

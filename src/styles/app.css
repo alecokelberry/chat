@@ -826,6 +826,32 @@
   }
 }
 
+/* A streaming reply's new words (Streamdown's animate plugin stamps each with data-sd-animate and its own timing). A one-way entrance, so a keyframe. A list marker can't be wrapped in a span, so it fades by color. */
+@keyframes word-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes marker-in {
+  from {
+    color: transparent;
+  }
+}
+[data-sd-animate] {
+  animation: word-in var(--sd-duration, 180ms) var(--sd-easing, ease)
+    var(--sd-delay, 0ms) both;
+}
+[data-sd-animate-marker]::marker {
+  animation: marker-in var(--sd-marker-duration, 180ms)
+    var(--sd-marker-easing, ease) var(--sd-marker-delay, 0ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sd-animate],
+  [data-sd-animate-marker]::marker {
+    animation: none;
+  }
+}
+
 @keyframes caret-breathe {
   50% {
     opacity: 0.3;
@@ -841,7 +867,7 @@
     height: 0.5em;
     margin-inline-start: 0.3em;
     @apply rounded-full;
-    background-color: var(--foreground);
+    background-color: var(--send);
     vertical-align: 0.05em;
     animation: caret-breathe 1s var(--ease-standard) infinite;
     @media (prefers-reduced-motion: reduce) {
