@@ -120,6 +120,8 @@ export function ChatSidebar({
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
   const close = () => setOpen(false)
+  // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
+  if (phone === false && open) setOpen(false)
   const [search] = useState(createSearchController)
   const [settings] = useState(createSettingsController)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -194,7 +196,11 @@ export function ChatSidebar({
         {phone === true && (
           <SidebarDrawerContent title="Chats">
             <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
-              <SearchButton controller={search} tooltip={false} />
+              <SearchButton
+                controller={search}
+                tooltip={false}
+                onClick={close}
+              />
             </div>
             <div className="relative z-10 flex flex-col gap-1 px-2.5">
               <PageLinks onClick={close} tooltip={false} />
