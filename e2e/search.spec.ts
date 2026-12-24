@@ -352,16 +352,25 @@ test("a computer previews the highlighted chat beside the list", async ({
   await expect(preview).toHaveText("Seeded kept title has no messages yet")
 })
 
-test("a highlighted action says what it does in the same pane, at the same width", async ({
+test("a highlighted action says what it does in the same pane, and the dialog never moves", async ({
   page,
 }) => {
   await signInAsDev(page)
   await page.keyboard.press("ControlOrMeta+k")
   const preview = dialog(page).getByRole("region", { name: "Preview" })
-  const before = await dialog(page).boundingBox()
-  await field(page).fill("new")
   await expect(preview).toHaveText("Start a blank chat")
-  expect((await dialog(page).boundingBox())?.width).toBe(before?.width)
+  const before = await dialog(page).boundingBox()
+
+  // Down through every action and into the chats: the box stays put.
+  for (let step = 0; step < 8; step++) {
+    await page.keyboard.press("ArrowDown")
+    expect(await dialog(page).boundingBox()).toEqual(before)
+  }
+  await expect(preview).not.toHaveText("Start a blank chat")
+  await page.keyboard.press("ArrowUp")
+  await page.keyboard.press("ArrowUp")
+  await expect(preview).not.toHaveText("")
+  expect(await dialog(page).boundingBox()).toEqual(before)
 })
 
 test("a result's … renames its chat in the field's place, and deletes it", async ({
