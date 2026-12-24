@@ -4,7 +4,7 @@
 import { bindViewport } from "@ui-sdk/core"
 import { useEffect } from "react"
 
-import { keyboardFit } from "@/lib/keyboard-fit"
+import { keyboardFit, keyboardRoom } from "@/lib/keyboard-fit"
 
 const inShell = (element: Element | null) =>
   (element?.closest(".keyboard-fit") ?? null) !== null
@@ -32,10 +32,13 @@ function holdDrags(field: EventTarget | null) {
 
 /** If the page is panned anyway while the keyboard is up, Search would open above the screen. Once the pan settles, the page goes back; the shell follows the pan, so nothing appears to move. */
 function undoPan() {
+  const root = document.documentElement
+  const stale = root.style.getPropertyValue("--keyboard-room") === "0px"
   if (
-    document.documentElement.hasAttribute("data-keyboard-fit") &&
     window.visualViewport?.scale === 1 &&
-    inShell(document.activeElement)
+    ((root.hasAttribute("data-keyboard-fit") &&
+      inShell(document.activeElement)) ||
+      (stale && window.scrollY > 0 && matchMedia("(pointer: coarse)").matches))
   )
     window.scrollTo(0, 0)
 }
@@ -46,6 +49,16 @@ export function Viewport() {
     const visual = window.visualViewport
     let keyboard = 0
     let on = false
+    // What the keyboard covers when a keyboard could cover it: Search and other dialogs size to this, not to ui-sdk's raw --keyboard-inset (#545).
+    const room = () => {
+      const covered = keyboardRoom({
+        innerWidth: window.innerWidth,
+        innerHeight: window.innerHeight,
+        offsetTop: visual?.offsetTop ?? 0,
+        height: visual?.height ?? window.innerHeight,
+      })
+      root.style.setProperty("--keyboard-room", `${covered}px`)
+    }
     const fit = () => {
       const next = keyboardFit(on, {
         keyboard,
@@ -56,6 +69,7 @@ export function Viewport() {
       })
       on = next.on
       root.toggleAttribute("data-keyboard-fit", on)
+      room()
       if (on) {
         root.style.setProperty("--keyboard-fit-top", `${next.top}px`)
         root.style.setProperty("--keyboard-fit-height", `${next.height}px`)
@@ -88,6 +102,7 @@ export function Viewport() {
     document.addEventListener("focusin", watch)
     document.addEventListener("input", typed)
     document.addEventListener("scrollend", undoPan)
+    room()
     visual?.addEventListener("resize", fit)
     visual?.addEventListener("scroll", fit)
     window.addEventListener("scroll", fit, { passive: true })
@@ -104,6 +119,7 @@ export function Viewport() {
       root.removeAttribute("data-keyboard-fit")
       root.style.removeProperty("--keyboard-fit-top")
       root.style.removeProperty("--keyboard-fit-height")
+      root.style.removeProperty("--keyboard-room")
     }
   }, [])
   return null

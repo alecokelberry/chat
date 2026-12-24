@@ -408,6 +408,11 @@
   --keyboard-inset: 0px !important;
 }
 
+/* A dialog (Search) sizes to the room a keyboard could take (components/ui/viewport.tsx), not ui-sdk's raw inset: after the phone turns, iOS reports a short visual viewport with no keyboard up (#545). The 120px is ui-sdk's toolbar bleed. */
+[data-slot="dialog-viewport"] {
+  inset: 0 0 calc(var(--keyboard-room, 0px) - 120px) 0 !important;
+}
+
 /* ui-sdk keeps a closing sheet's viewport and backdrop taking pointer events, which swallowed the next tap. */
 :is([data-slot="menu-viewport"], [data-slot="select-viewport"]):has(
   [data-ending-style]
