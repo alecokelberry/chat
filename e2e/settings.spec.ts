@@ -59,6 +59,11 @@ test.describe("on a computer", () => {
       name: "Search settings",
     })
     await expect(search).toBeFocused()
+    // Filled like Library's search: a 36px field with a fill, no outline colour of its own.
+    const field = search.locator("..")
+    await expect(field).toHaveCSS("height", "36px")
+    await expect(field).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
+    await expect(search).toHaveAttribute("placeholder", "Search…")
     await expect(
       sections(page).getByRole("tab", { name: "Account" })
     ).toHaveAttribute("aria-selected", "true")
@@ -81,6 +86,13 @@ test.describe("on a computer", () => {
       settings(page).getByRole("heading", { name: "Settings" })
     ).toBeVisible()
     await expectCenteredOnTitle(page, "Account")
+    // Only the open section's name is the big title; "Settings" is a quiet label.
+    const size = (name: string) =>
+      settings(page)
+        .getByRole("heading", { name, exact: true })
+        .evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
+    expect(await size("Account")).toBeGreaterThan(18)
+    expect(await size("Settings")).toBeLessThan(16)
     await settings(page).getByRole("button", { name: "Close" }).click()
     await expect(settings(page)).toBeHidden()
     await expect(

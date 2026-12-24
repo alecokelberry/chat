@@ -60,7 +60,7 @@ function SettingsSearch(props: React.ComponentProps<typeof Input>) {
   return (
     <InputGroup
       data-slot="settings-search"
-      className="flex h-10 shrink-0 cursor-text items-center gap-2 rounded-item border border-border-strong ps-3 pe-1.5 text-muted-foreground focus-within:border-ring [&>svg]:size-4 [&>svg]:shrink-0"
+      className="flex h-9 shrink-0 cursor-text items-center gap-2 rounded-lg border border-border bg-secondary ps-3 pe-1.5 text-muted-foreground focus-within:ring-2 focus-within:ring-ring [&>svg]:size-4 [&>svg]:shrink-0"
     >
       <SearchIcon aria-hidden />
       <Input
