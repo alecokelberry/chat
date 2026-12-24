@@ -2,6 +2,7 @@
 import {
   closeKeyboard,
   expect,
+  expectClearOf,
   expectFillsScreen,
   fakeKeyboard,
   openDrawer,
@@ -26,12 +27,14 @@ test("the drawer is 83% wide, pushes the chat aside and keeps New Chat at the bo
     390
   )
 
-  const newChat = await drawer
-    .getByRole("link", { name: "New Chat", exact: true })
-    .boundingBox()
-  const account = await drawer
-    .getByRole("button", { name: "Dev", exact: true })
-    .boundingBox()
+  const newChatLink = drawer.getByRole("link", {
+    name: "New Chat",
+    exact: true,
+  })
+  const accountButton = drawer.getByRole("button", { name: "Dev", exact: true })
+  await expectClearOf(accountButton, newChatLink)
+  const newChat = await newChatLink.boundingBox()
+  const account = await accountButton.boundingBox()
   expect(newChat?.y ?? 0).toBeGreaterThan(844 - 120)
   expect(account?.x ?? 999).toBeLessThan(newChat?.x ?? 0)
 })
