@@ -15,7 +15,7 @@ import { listAttachments } from "@/lib/chat/library"
 import { LIBRARY_ORDERS, LIBRARY_TABS } from "@/lib/chat/library-items"
 import { listChatsWithPreviews, searchMessages } from "@/lib/chat/message-index"
 import {
-  deleteChatRow,
+  removeChat,
   unindexedChats,
   updateChat,
   type ChatOwner,
@@ -102,8 +102,9 @@ export const deleteChat = createServerFn({ method: "POST" })
   .validator(Delete)
   .handler(async ({ data: { id }, context }) => {
     const owner = { userId: context.userId, id }
-    if (!(await deleteChatRow(env.DB, owner))) throw new Error("No such chat")
-    await (await agentOf(owner)).deleteChat()
+    await removeChat(env.DB, owner, async () =>
+      (await agentOf(owner)).deleteChat()
+    )
   })
 
 export const findInMessages = createServerFn({ method: "GET" })

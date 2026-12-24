@@ -1,6 +1,6 @@
 import { beforeEach, expect, test } from "vitest"
 
-import { deleteChatRow, hasChat, touchChat } from "@/lib/chat/store"
+import { deleteChatRow, hasChat, removeChat, touchChat } from "@/lib/chat/store"
 import { testD1 } from "@/lib/chat/test-d1"
 
 // The wipe a delete schedules (src/lib/chat/agent.ts) skips a chat whose row is back, so a chat that
@@ -26,4 +26,19 @@ test("a deleted chat has no row, and a send under the same id brings it back", a
 
   await touchChat(d1, owner)
   expect(await hasChat(d1, owner)).toBe(true)
+})
+
+test("a delete whose agent wipe fails keeps the row, so deleting again works", async () => {
+  await expect(
+    removeChat(d1, owner, async () => {
+      throw new Error("unavailable")
+    })
+  ).rejects.toThrow("unavailable")
+  expect(await hasChat(d1, owner)).toBe(true)
+
+  await removeChat(d1, owner, async () => undefined)
+  expect(await hasChat(d1, owner)).toBe(false)
+  await expect(removeChat(d1, owner, async () => undefined)).rejects.toThrow(
+    "No such chat"
+  )
 })

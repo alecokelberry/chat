@@ -90,6 +90,21 @@ export function ChatListProvider({
     const pending = timers.current
     return () => pending.forEach(clearTimeout)
   }, [])
+  // Deletes waiting on their toast. Closing or reloading the page ends
+  // the wait, so each is sent then, with keepalive so it outlives the page.
+  const waitingDelete = useRef(new Set<string>())
+  useEffect(() => {
+    const send = () => {
+      for (const id of waitingDelete.current)
+        void deleteChat({
+          data: { id },
+          fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
+        }).catch(() => undefined)
+      waitingDelete.current.clear()
+    }
+    addEventListener("pagehide", send)
+    return () => removeEventListener("pagehide", send)
+  }, [])
   const change = async (
     next: Patch,
     write: () => Promise<unknown>,
@@ -146,16 +161,18 @@ export function ChatListProvider({
       if (router.state.location.pathname === `/c/${id}`)
         void router.navigate({ to: "/" }).then(focusNewPage)
       let undone = false
+      waitingDelete.current.add(id)
       toast("Chat deleted", {
         action: {
           label: "Undo",
           onAction: () => {
             undone = true
+            waitingDelete.current.delete(id)
             hide(false)
           },
         },
         onDismiss: () => {
-          if (undone) return
+          if (undone || !waitingDelete.current.delete(id)) return
           void (async () => {
             try {
               await deleteChat({ data: { id } })
