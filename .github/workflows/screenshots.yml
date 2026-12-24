@@ -1,11 +1,16 @@
 # Redraws the screenshot baselines (e2e/screenshots.spec.ts) with CI's own
-# Chromium and commits them to the branch: run it from the Actions tab
-# (Run workflow, on the PR's branch) after a change meant to move pixels.
-# Baselines drawn anywhere else mismatch CI's text by a few pixels.
+# Chromium. Run it from the Actions tab (Run workflow, on the PR's branch)
+# after the last change meant to move pixels. Baselines drawn anywhere else
+# mismatch CI's text by a few pixels.
 #
-# A push made with the workflow's own token starts no new run, so the PR
-# would have no `verify` for its new head. It starts one itself: workflow
-# runs started by hand are the exception to that rule.
+# It never pushes to the PR's branch: a commit pushed with the workflow's
+# own token leaves the PR's `verify` held for approval. It pushes the new
+# PNGs to a scratch branch, baselines/<branch>, as one commit whose parent
+# is the commit it drew them for. The thread or person then takes them:
+#   git fetch origin baselines/<branch>
+#   test "$(git rev-parse FETCH_HEAD^)" = "$(git rev-parse HEAD)"
+#   git checkout FETCH_HEAD -- e2e/screenshots.spec.ts-snapshots
+# and commits them itself, looking at the PNGs first.
 name: screenshots
 
 on:
@@ -17,7 +22,6 @@ concurrency:
 
 permissions:
   contents: write
-  actions: write
 
 jobs:
   update:
@@ -30,9 +34,7 @@ jobs:
         with:
           browser: true
       - run: scripts/ci-e2e.sh e2e/screenshots.spec.ts --update-snapshots=all
-      - name: Commit the new baselines and start verify on them
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Push the new baselines to the scratch branch
         run: |
           if git diff --quiet -- e2e/screenshots.spec.ts-snapshots \
             && [ -z "$(git ls-files --others --exclude-standard e2e/screenshots.spec.ts-snapshots)" ]; then
@@ -41,6 +43,5 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add e2e/screenshots.spec.ts-snapshots
-          git commit -m "Redraw the screenshot baselines with CI's Chromium"
-          git push
-          gh workflow run verify.yml --ref "$GITHUB_REF_NAME"
+          git commit -m "Baselines drawn for $GITHUB_SHA"
+          git push --force origin "HEAD:refs/heads/baselines/$GITHUB_REF_NAME"
