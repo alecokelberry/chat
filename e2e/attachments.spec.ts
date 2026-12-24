@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test"
 
 import {
   expect,
+  expectFillsScreen,
   pick,
   pickModel,
   questions,
@@ -404,4 +405,29 @@ test("the PDF reader loads only once a PDF is picked", async ({ page }) => {
   expect(
     scripts.filter((url) => /unpdf|pdf/i.test(url)).length
   ).toBeGreaterThan(0)
+})
+
+// A sent photo's viewer is a sheet on a phone: it once collapsed to a 16px strip at the bottom, because the question's `self-end` also applied to the sheet's fixed host and shrank it to nothing (seen in the iOS Simulator).
+test.describe("on a touch phone", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test("a sent photo opens as a sheet with the picture showing", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await pick(page, [SMALL])
+    await page.getByRole("button", { name: "Send" }).tap()
+    await page
+      .getByRole("button", { name: /^View / })
+      .first()
+      .tap()
+    const viewer = page.getByRole("dialog", { name: "small.jpg" })
+    await expect(viewer.getByRole("img", { name: "small.jpg" })).toBeVisible()
+    await expectFillsScreen(viewer)
+    expect((await viewer.boundingBox())?.height ?? 0).toBeGreaterThan(200)
+  })
 })
