@@ -473,6 +473,17 @@
   );
 }
 
+/* Search's phone sheet: a whole screen, in the page's color, dimming nothing. */
+@utility sheet-screen {
+  --sheet-backdrop: transparent;
+  height: var(--available-height, 100dvh);
+  width: 100%;
+  border-width: 0;
+  border-radius: 0;
+  background: var(--color-background);
+  padding-top: env(safe-area-inset-top);
+}
+
 @utility sheet-fit {
   max-height: min(
     var(--available-height, 100dvh),
