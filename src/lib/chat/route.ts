@@ -4,7 +4,8 @@ import { env } from "cloudflare:workers"
 import { getAgentByName } from "agents"
 
 import { readSession } from "@/lib/auth/server"
-import { AGENT_CHAT_ID, agentName, SESSION_HEADER } from "@/lib/chat/id"
+import { SESSION_HEADER } from "@/lib/auth/session-live"
+import { AGENT_CHAT_ID, agentName } from "@/lib/chat/id"
 
 const CHAT_PATH = /^\/api\/chats\/([^/]+)(?:\/|$)/
 

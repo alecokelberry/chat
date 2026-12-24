@@ -14,7 +14,7 @@ import { passkey } from "@better-auth/passkey"
 import { z } from "zod"
 
 import { ownerAccount } from "@/lib/auth/owner"
-import { readSetupCode } from "@/lib/auth/setup-code"
+import { SETUP_COOKIE } from "@/lib/auth/setup-code"
 import {
   customWordsSchema,
   responseStyleSchema,
@@ -164,9 +164,7 @@ function createAuth() {
           resolveUser: async ({ ctx }) => {
             // Live, /setup is turned off by replacing the code with a random one (README.md).
             const code: unknown = env.SETUP_CODE
-            const given = readSetupCode(
-              ctx.request?.headers.get("cookie") ?? null
-            )
+            const given = ctx.getCookie(SETUP_COOKIE)
             if (
               typeof code !== "string" ||
               code === "" ||

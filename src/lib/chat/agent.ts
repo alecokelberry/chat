@@ -77,11 +77,11 @@ import { Buffer } from "node:buffer"
 
 import { nameChat, releaseHeldReply, replyError, streamReply } from "@/lib/ai"
 import { lastModel } from "@/lib/ai/models"
-import { sessionLive } from "@/lib/auth/session-live"
+import { SESSION_HEADER, sessionLive } from "@/lib/auth/session-live"
 import { recordUsage } from "@/lib/chat/usage"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
 import { attachmentOf } from "@/lib/chat/documents"
-import { isPrivateChat, ownerOf, SESSION_HEADER } from "@/lib/chat/id"
+import { isPrivateChat, ownerOf } from "@/lib/chat/id"
 import { syncChatIndex } from "@/lib/chat/message-index"
 import { stoppedMetadata, type ReplyMetadata } from "@/lib/chat/reply-metadata"
 import {
