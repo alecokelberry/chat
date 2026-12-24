@@ -23,7 +23,7 @@ Every value is a named token in `src/styles/app.css` (`:root`, its `dark` varian
 
 Semantic tokens only; no `dark:` color overrides. Everything is near-monochrome except:
 
-- **Accent** (`send`, pink unless Settings › Appearance picks another): the send button, New Chat's plus (Grok's is blue), the sign-in pill's go circle and selection, nothing else. Each choice is a light and a dark color that keep 3:1 against the send button's ink (`src/lib/accent.ts`). Focus is the stock gray `ring`, for keyboard focus only.
+- **Accent** (`send`, pink unless Settings › Appearance picks another): the send button, New Chat's plus (Grok's is blue), the sign-in pill's go circle and selection, and a streaming reply's caret, nothing else. Each choice is a light and a dark color that keep 3:1 against the send button's ink (`src/lib/accent.ts`). Focus is the stock gray `ring`, for keyboard focus only.
 - **Status** (`destructive`): the shell's own feedback, never data. A success or warning color comes back with the first feature that needs one.
 
 ## Type
@@ -47,6 +47,7 @@ Motion is quick and functional.
 | An icon swap, like Copy turning into a check (`transition-swap`: fade and scale)                            | `duration-base` 180ms    | `ease-standard`   |
 | The theme's sun and moon trading places (`transition-spin`)                                                 | `duration-spin` 300ms    | `ease-standard`   |
 | A chevron turning as its part opens                                                                         | `duration-fast` 120ms    | `ease-standard`   |
+| A streaming reply's new words (`word-in`, a one-way entrance; Reduce Motion: none)                          | `duration-base` 180ms    | `ease-standard`   |
 | Jump to latest (fade, 95% zoom and a rise, like a menu)                                                     | `duration-menu` 120ms    | `ease-decelerate` |
 
 - Use transitions, not keyframes, so motion can be interrupted: `popup-motion` (menus, tooltips, popovers, the combobox and date picker), dialog scrims, the toast stack and sheets all stay transitions (or ui-sdk's own translate), because tw-animate-css's `animate-out` starts from the resting style, so closing a popup mid-open flashes back to full opacity (measured). `tw-animate-css` (imported in `app.css`) is for shadcn registry parts that nothing interrupts, such as an accordion or a one-way entrance; when `shadcn add` brings a popup file with `animate-in`/`animate-out`, swap them for `popup-motion`. Under reduced motion they take the `motion-safe:` prefix (`motion-safe:animate-in`), so nothing moves and the part simply appears; a lint rule on `animate-in` would also flag those allowed uses, so review checks it. The exception is a loop that shows work under way (the spinner, the "Thinking" shimmer, a streaming reply's caret breathing once a second), which nothing interrupts. Under reduced motion these loops hold still.
