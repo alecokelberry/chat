@@ -195,6 +195,53 @@ test("no match says so", async ({ page }) => {
   await expect(dialog(page).getByRole("option")).toHaveCount(0)
 })
 
+test.describe("a query nothing matches", () => {
+  test.use({ viewport: { width: 1024, height: 700 } })
+
+  test("leaves the preview empty and wraps inside the list's column", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    // An action highlighted, so the preview says what it does ...
+    await field(page).fill("files")
+    const preview = dialog(page).getByRole("region", { name: "Preview" })
+    await expect(preview).toContainText("Browse files")
+    // ... until nothing is listed (#597, #615).
+    const long = "x".repeat(300)
+    await field(page).fill(long)
+    const empty = dialog(page).getByText("No chats match")
+    await expect(empty).toBeVisible()
+    await expect(preview).toHaveText("")
+    // The line wraps in its own column (#614), clear of the preview.
+    const [line, pane] = await Promise.all([
+      empty.boundingBox(),
+      preview.boundingBox(),
+    ])
+    expect((line?.x ?? 0) + (line?.width ?? 0)).toBeLessThanOrEqual(
+      pane?.x ?? 0
+    )
+  })
+})
+
+test.describe("a search that fails", () => {
+  test.use({ allowedProblems: [/status of 500/] })
+
+  test("drops the matches of the query before it (#596)", async ({ page }) => {
+    await signInAsDev(page)
+    const word = madeUpWord()
+    await chatSaying(page, `Remember ${word} please`)
+    await findWords(page, word)
+    await expect(messages(page).getByRole("option")).toHaveCount(1)
+    await page.route("**/_serverFn/**", (route) =>
+      route.fulfill({ status: 500, body: "boom" })
+    )
+    await field(page).fill(`${word}z`)
+    await expect(dialog(page)).toContainText("Couldn’t search messages")
+    await expect(messages(page).getByRole("option")).toHaveCount(0)
+  })
+})
+
 test("a word from a question or a reply finds its chat, with the line", async ({
   page,
 }) => {

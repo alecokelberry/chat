@@ -247,14 +247,18 @@ type RowState = {
   setRenaming: (id: string | null) => void
   field: RefObject<HTMLInputElement | null>
   menus: HTMLElement | null
-  preview: (id: string) => void
+  preview: (id: string | null) => void
 }
 
 const RowContext = createContext<RowState | null>(null)
 
 function Previewed({ id }: { id: string }) {
   const state = use(RowContext)
-  useEffect(() => state?.preview(id), [state, id])
+  useEffect(() => {
+    state?.preview(id)
+    // No highlighted row left (nothing matches): the preview lets go of it.
+    return () => state?.preview(null)
+  }, [state, id])
   return null
 }
 
@@ -430,7 +434,9 @@ function SearchChats({
     )
   }, [reload])
   const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
-  const words = found.items.flatMap(({ id, snippet }): WordsItem[] => {
+  // A failed search leaves its last matches in `found.items`; they belong to an older query.
+  const matched = found.status === "error" ? [] : found.items
+  const words = matched.flatMap(({ id, snippet }): WordsItem[] => {
     const label = titles.get(id)
     if (label === undefined || fuzzyScore(label, query) > 0) return []
     return [{ value: WORDS + id, label, line: marksOf(snippet) }]
@@ -535,7 +541,7 @@ function SearchChats({
       <RowContext value={rows}>
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 w-full flex-col md:w-dialog-list md:shrink-0">
-            <CommandEmpty>
+            <CommandEmpty className="min-w-0 break-all">
               {(state) =>
                 state.empty && !state.loading
                   ? `No chats match “${state.query.trim()}”`
