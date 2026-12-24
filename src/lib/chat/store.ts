@@ -140,6 +140,18 @@ export async function deleteChatRow(
   return rows.length > 0
 }
 
+/** Deletes a chat: what its agent keeps first, then its row, so a failed
+ *  wipe leaves the row and the delete can be tried again. */
+export async function removeChat(
+  d1: D1Database,
+  owner: ChatOwner,
+  wipeAgent: () => Promise<void>
+) {
+  if (!(await hasChat(d1, owner))) throw new Error("No such chat")
+  await wipeAgent()
+  await deleteChatRow(d1, owner)
+}
+
 export async function unindexedChats(
   d1: D1Database,
   userId: string,

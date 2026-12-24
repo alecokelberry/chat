@@ -29,16 +29,21 @@ const groups = (page: Page) => settings(page).locator("section > h2")
 const heading = (page: Page, name: string) =>
   group(page, name).getByRole("heading", { name, exact: true })
 
-/** Close floats over the dialog by hand-set offsets, so check it still sits on the page title's centre line. */
+/** Close floats over the dialog by hand-set offsets, so check it still sits on the page title's centre line. Polled: the sheet may still be sliding in. */
 async function expectCenteredOnTitle(page: Page) {
-  const title = await settings(page)
-    .getByRole("heading", { name: "Settings", exact: true })
-    .boundingBox()
-  const close = await settings(page)
-    .getByRole("button", { name: "Close" })
-    .boundingBox()
-  const middle = (box: typeof title) => (box?.y ?? 0) + (box?.height ?? 0) / 2
-  expect(Math.abs(middle(title) - middle(close))).toBeLessThan(6)
+  const middle = async (name: string, exact: boolean) => {
+    const box = await settings(page)
+      .getByRole(name === "Close" ? "button" : "heading", { name, exact })
+      .boundingBox()
+    return (box?.y ?? 0) + (box?.height ?? 0) / 2
+  }
+  await expect
+    .poll(async () =>
+      Math.abs(
+        (await middle("Settings", true)) - (await middle("Close", false))
+      )
+    )
+    .toBeLessThan(6)
 }
 
 /** Opens Settings from the account row, as a person does. */
