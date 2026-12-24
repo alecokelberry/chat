@@ -1,4 +1,14 @@
-import { expect, greeting, send, signInAsDev, test } from "./session"
+import {
+  expect,
+  greeting,
+  hydrated,
+  questions,
+  send,
+  settled,
+  signInAsDev,
+  test,
+  unique,
+} from "./session"
 
 // ⌘J (Ctrl+J elsewhere) starts a new chat from anywhere, and the error and
 // not-found pages (src/components/error-page.tsx) show instead of a blank
@@ -92,5 +102,35 @@ test.describe("a page that throws", () => {
     await expect(page.getByRole("article", { name: "Reply" })).toContainText(
       "Done."
     )
+  })
+})
+
+// A saved chat whose messages can't load says so and offers Retry, instead of opening blank (#586).
+test.describe("with a chat's messages failing", () => {
+  test.use({ allowedProblems: [/ERR_FAILED/] })
+
+  test("a chat that fails to load says so and Retry loads it", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const text = unique("Load me")
+    await send(page, text)
+    await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
+    await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+      "Done."
+    )
+    const path = new URL(page.url()).pathname
+    const messages = /\/get-messages/
+    await page.route(messages, (route) => route.abort())
+    await page.goto(path)
+    await hydrated(page)
+    const alert = page.getByRole("alert")
+    await expect(alert).toContainText("Couldn't load this chat.")
+    // The socket's own refetch (also failing) is over before the network comes back.
+    await settled(page)
+    await page.unroute(messages)
+    await alert.getByRole("button", { name: "Retry" }).click()
+    await expect(questions(page)).toHaveText([text])
+    await expect(alert).toHaveCount(0)
   })
 })

@@ -55,3 +55,23 @@ test("keeps only the settings that match, unless the group's own name does", () 
 test("finds nothing for words no setting has", () => {
   expect(findSections("zanzibarite")).toEqual([])
 })
+
+test.each([
+  ["dark mode", "appearance", "Theme"],
+  ["light mode", "appearance", "Theme"],
+  ["log out", "account", "Sign out"],
+  ["logout", "account", "Sign out"],
+  ["colour", "appearance", "Accent color"],
+])("finds %s by what people call it", (query, id, setting) => {
+  const found = findSections(query)
+  expect(found.map((section) => section.id)).toContain(id)
+  expect(found.find((section) => section.id === id)?.settings).toContain(
+    setting
+  )
+})
+
+test("every keyword is for a setting the section has", () => {
+  for (const section of SECTIONS)
+    for (const name of Object.keys(section.keywords ?? {}))
+      expect(section.settings).toContain(name)
+})

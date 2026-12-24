@@ -216,6 +216,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-footer"
+      data-toast-avoid
       className={cn("mt-auto shrink-0 px-2.5 pb-2", className)}
       {...props}
     />
