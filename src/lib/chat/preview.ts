@@ -14,16 +14,25 @@ const EMPHASIS =
 const UNDERSCORES =
   /(?<![\p{L}\p{N}_])(_{1,3})(?=[^\s_])([^\n]*?[^\s_])\1(?![\p{L}\p{N}_])/gu
 
-// A tag's text goes; this is for reading, not a sanitizer: the preview renders as text.
-const HTML_TAG = /<\/?[a-z][^<>\n]*>/gi
-
+/** Drops each html tag (`<b>`, `</summary>`, `<a href="x">`) and keeps the text between. A `<` that opens no
+ *  tag, as in `a < b`, stays. This is for reading, not sanitizing: the preview renders as text. */
 function withoutTags(text: string) {
-  let previous = text
-  for (;;) {
-    const next = previous.replaceAll(HTML_TAG, "")
-    if (next === previous) return next
-    previous = next
+  let out = ""
+  let from = 0
+  for (let at = text.indexOf("<"); at !== -1; at = text.indexOf("<", from)) {
+    const name = text.at(at + 1) === "/" ? text.at(at + 2) : text.at(at + 1)
+    const end = text.indexOf(">", at)
+    const line = text.indexOf("\n", at)
+    const closes = end !== -1 && (line === -1 || end < line)
+    if (name !== undefined && /[a-z]/i.test(name) && closes) {
+      out += text.slice(from, at)
+      from = end + 1
+    } else {
+      out += text.slice(from, at + 1)
+      from = at + 1
+    }
   }
+  return out + text.slice(from)
 }
 
 const graphemes = new Intl.Segmenter()
