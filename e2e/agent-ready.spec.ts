@@ -96,11 +96,18 @@ for (const { colorScheme, name, viewport } of pairs) {
     test("a new chat, a saved chat and its menu", async ({ page }) => {
       await signInAsDev(page)
       await expectAgentReady(page, "new chat", ["Send"])
+      await expect(
+        page.getByRole("button", { name: "Private chat" })
+      ).toBeVisible()
 
       await send(page, unique("Agent ready"))
       await expect(replies(page)).toHaveText([/Done\.$/])
       const path = new URL(page.url()).pathname
       await expectAgentReady(page, "saved chat", ["Send", "Retry"])
+      await page.getByRole("button", { name: "Chat actions" }).click()
+      await expect(page.getByRole("menu")).toBeVisible()
+      await expectAgentReady(page, "title menu", ["Delete"])
+      await page.keyboard.press("Escape")
 
       const drawer = await list(page)
       await expectAgentReady(page, "chat list")

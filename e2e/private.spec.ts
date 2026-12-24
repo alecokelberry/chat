@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 
-import type { Locator, Page } from "@playwright/test"
+import type { Page } from "@playwright/test"
 
 import {
   expect,
@@ -22,9 +22,9 @@ import {
   unique,
 } from "./session"
 
-// Private chat (src/routes/_app/private.tsx): the Private toggle at the top
-// right of a new, empty chat moves to /private, where the composer's border
-// is dashed and a line under it says the chat won't be saved. Its chat runs
+// Private chat (src/routes/_app/private.tsx): the Private toggle in a new,
+// empty chat's composer moves to /private, where the composer's border is
+// dashed and the title says the chat won't be saved. Its chat runs
 // on the same agent as any other (src/lib/chat/agent.ts), which skips the
 // chat list, the title, Search's index and the Library, still counts
 // Usage, and wipes itself once its page is gone. These check what shows:
@@ -42,19 +42,13 @@ const privateToggle = (page: Page) =>
 const chatRows = (page: Page) =>
   sidebar(page).getByRole("group", { name: "Chat list" }).getByRole("link")
 
-async function boxOf(locator: Locator) {
-  const box = await locator.boundingBox()
-  if (box === null) throw new Error("Not on screen")
-  return box
-}
-
 /** Turns private on from a new chat. */
 async function goPrivate(page: Page) {
   await expect(privateToggle(page)).toHaveAttribute("aria-pressed", "false")
   await privateToggle(page).click()
   await expect(page).toHaveURL(/\/private$/)
   await expect(privateToggle(page)).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByText("appear in your history")).toBeVisible()
+  await expect(page.getByText("gone when you leave")).toBeVisible()
 }
 
 test("a private chat answers, then never reaches the list, Search or the Library", async ({
@@ -128,7 +122,9 @@ test("a reload ends a private chat and starts a fresh one", async ({
   await send(page, unique("Forget this"))
   await expect(replies(page)).toHaveText([/Done\.$/])
   await page.reload()
-  await expect(greeting(page)).toBeVisible()
+  await expect(
+    page.getByRole("heading", { name: "Private chat" })
+  ).toBeVisible()
   await expect(privateToggle(page)).toHaveAttribute("aria-pressed", "true")
   await settled(page)
   await expect(questions(page)).toHaveCount(0)
@@ -213,21 +209,17 @@ test("a file that isn't read yet, or has no text, comes along to Private", async
   await expect(chips).toContainText("No text found")
 })
 
-test("a long Private draft pushes the note down instead of covering it", async ({
+test("the composer's Private toggle titles the page and dashes the composer", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
   await signInAsDev(page)
-  await goPrivate(page)
-  const message = page.getByRole("textbox", { name: "Message" })
-  await message.fill("First line\nSecond line\nThird line")
-  const composer = page.locator("form").filter({ has: message })
-  const note = page.getByText("appear in your history")
-  await expect(async () => {
-    const pill = await boxOf(composer)
-    const line = await boxOf(note)
-    expect(pill.height).toBeGreaterThan(80)
-    expect(line.y).toBeGreaterThanOrEqual(pill.y + pill.height)
-  }).toPass()
-  await expect(note).toBeInViewport()
+  await privateToggle(page).click()
+  await expect(page).toHaveURL(/\/private$/)
+  await expect(
+    page.getByRole("heading", { name: "Private chat" })
+  ).toBeVisible()
+  await expect(
+    page.getByText("Not saved, and gone when you leave.")
+  ).toBeVisible()
+  await expect(page.locator("form[data-private=true]")).toBeVisible()
 })

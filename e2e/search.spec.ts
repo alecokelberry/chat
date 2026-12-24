@@ -483,13 +483,16 @@ test.describe("on a touch phone", () => {
   test("the sheet's X closes it and hands focus back", async ({ page }) => {
     await signInAsDev(page)
     const drawer = await openDrawer(page)
-    const opener = drawer.getByRole("button", { name: "Search" })
-    await opener.tap()
+    await drawer.getByRole("button", { name: "Search" }).tap()
     const sheet = page.locator('[data-slot="dialog-content"]')
     await expect(sheet).toBeVisible()
+    // The drawer closes as Search opens, so closing Search shows the chat.
+    await expect(drawer).toHaveCount(0)
     await sheet.getByRole("button", { name: "Close" }).tap()
     await expect(sheet).toBeHidden()
-    await expect(opener).toBeFocused()
+    await expect(
+      page.getByRole("button", { name: "Open sidebar" })
+    ).toBeFocused()
   })
 
   test("the drawer's Search opens a sheet over it, and the header has none", async ({
@@ -515,23 +518,20 @@ test.describe("on a touch phone", () => {
     ).toBeHidden()
     await page.keyboard.press("Escape")
 
-    // Search opens over the drawer: closing Search goes back to
-    // the drawer, and picking a chat closes both.
-    const drawerSearch = drawer.getByRole("button", { name: "Search" })
-    await drawerSearch.tap()
+    // Search closes the drawer as it opens: closing Search leaves the chat,
+    // and picking a chat shows it.
+    await (await openDrawer(page)).getByRole("button", { name: "Search" }).tap()
     await expect(dialog(page)).toBeVisible()
-    await expect(drawer).toBeVisible()
+    await expect(drawer).toHaveCount(0)
     await page.keyboard.press("Escape")
     await expect(dialog(page)).toHaveCount(0)
-    await expect(drawer).toBeVisible()
 
-    await drawerSearch.tap()
+    await (await openDrawer(page)).getByRole("button", { name: "Search" }).tap()
     await tapInSheet(page.locator('[data-slot="dialog-content"]'), field(page))
     await field(page).fill("seeded pinned")
     await dialog(page).getByRole("option", { name: "Seeded pinned" }).tap()
     await expect(page).toHaveURL(/\/c\/00000000-0000-4000-8000-000000000005$/)
     await expect(dialog(page)).toHaveCount(0)
-    await expect(drawer).toHaveCount(0)
   })
 })
 
@@ -695,13 +695,19 @@ test.describe("typing at once", () => {
 
     test("keeps every letter typed right after reopening", async ({ page }) => {
       await signInAsDev(page)
-      const drawer = await openDrawer(page)
-      const opener = drawer.getByRole("button", { name: "Search" })
-      await opener.tap()
+      await (
+        await openDrawer(page)
+      )
+        .getByRole("button", { name: "Search" })
+        .tap()
       await expect(field(page)).toBeFocused()
       await page.keyboard.press("Escape")
       await expect(dialog(page)).toHaveCount(0)
-      await opener.tap()
+      await (
+        await openDrawer(page)
+      )
+        .getByRole("button", { name: "Search" })
+        .tap()
       await page.keyboard.type("seed")
       await expect(field(page)).toHaveValue("seed")
       await settled(page)

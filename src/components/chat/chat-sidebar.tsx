@@ -126,6 +126,8 @@ export function ChatSidebar({
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
   const close = () => setOpen(false)
+  // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
+  if (phone === false && open) setOpen(false)
   const [search] = useState(createSearchController)
   // A /library link arrives as ?find=files&tab=&q=: open Search on Files with them, then clear the address.
   const { find, tab, q } = useSearch({ from: "/_app" })
@@ -213,7 +215,11 @@ export function ChatSidebar({
         {phone === true && (
           <SidebarDrawerContent title="Chats">
             <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
-              <SearchButton controller={search} tooltip={false} />
+              <SearchButton
+                controller={search}
+                tooltip={false}
+                onClick={close}
+              />
             </div>
             <ChatList
               chats={chats}
