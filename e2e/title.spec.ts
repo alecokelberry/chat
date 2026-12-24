@@ -22,7 +22,7 @@ const WORST = [
   "🦊🦊🦊 Emoji and 漢字 and العربية",
 ]
 
-test("a chat shows its title once it has one, after a reload too", async ({
+test("a chat shows New chat as its title until it has one, and its title after a reload too", async ({
   page,
 }) => {
   await signInAsDev(page)
@@ -32,7 +32,7 @@ test("a chat shows its title once it has one, after a reload too", async ({
   // Lightning names the chat only once the reply is done. The paced reply
   // alone takes about 3.5 s here, so the default 5 s left a busy CI runner
   // too little room for it and the naming after.
-  await expect(title).toHaveCount(0)
+  await expect(title).toHaveText("New chat")
   await expect(title).toHaveText(TITLE, { timeout: 15_000 })
   await page.reload()
   await expect(title).toHaveText(TITLE)
