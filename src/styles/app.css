@@ -689,7 +689,10 @@
   position: fixed;
   /* Ours replaces ui-sdk's inset, so the safe area is added here. */
   inset: auto max(1rem, env(safe-area-inset-right))
-    calc(env(safe-area-inset-bottom, 0px) + 1rem)
+    max(
+      calc(env(safe-area-inset-bottom, 0px) + 1rem),
+      calc(var(--toast-lift, 0px) + 0.5rem)
+    )
     max(1rem, env(safe-area-inset-left));
   margin: 0 auto;
   height: var(--toast-front-height);
@@ -699,7 +702,7 @@
     );
   }
   @media (width >= 48rem) {
-    inset: auto 1.5rem 1.5rem auto;
+    inset: auto 1.5rem max(1.5rem, calc(var(--toast-lift, 0px) + 0.5rem)) auto;
     width: 100%;
     max-width: 22.25rem;
   }
