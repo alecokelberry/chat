@@ -34,9 +34,7 @@ export function Sources({
         {groups.map((group, i) => (
           <DropdownMenuGroup key={i}>
             <DropdownMenuLabel className="wrap-anywhere">
-              <span className="line-clamp-2" title={group.label}>
-                {group.label}
-              </span>
+              <span className="line-clamp-3">{group.label}</span>
             </DropdownMenuLabel>
             {group.sources.map((source) => (
               <DropdownMenuItem
