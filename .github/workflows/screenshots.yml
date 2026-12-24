@@ -5,9 +5,11 @@
 #
 # It never pushes to the PR's branch: a commit pushed with the workflow's
 # own token leaves the PR's `verify` held for approval. It pushes the new
-# PNGs to a scratch branch, baselines/<branch>, as one commit whose parent
-# is the commit it drew them for. The thread or person then takes them:
-#   git fetch origin baselines/<branch>
+# PNGs to one scratch branch, screenshot-baselines, as a single commit whose
+# parent is the commit it drew them for. Each run overwrites it, so a draw made
+# for another PR fails the parent check below: run the workflow again.
+# The thread or person then takes the PNGs:
+#   git fetch origin screenshot-baselines
 #   test "$(git rev-parse FETCH_HEAD^)" = "$(git rev-parse HEAD)"
 #   git checkout FETCH_HEAD -- e2e/screenshots.spec.ts-snapshots
 # and commits them itself, looking at the PNGs first.
@@ -17,7 +19,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: screenshots-${{ github.ref }}
+  group: screenshots
   cancel-in-progress: false
 
 permissions:
@@ -44,4 +46,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add e2e/screenshots.spec.ts-snapshots
           git commit -m "Baselines drawn for $GITHUB_SHA"
-          git push --force origin "HEAD:refs/heads/baselines/$GITHUB_REF_NAME"
+          git push --force origin "HEAD:refs/heads/screenshot-baselines"
