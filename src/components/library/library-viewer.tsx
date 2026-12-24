@@ -28,6 +28,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import {
   Tooltip,
   TooltipContent,
@@ -38,6 +39,28 @@ import {
   fileUrl,
   type LibraryItem,
 } from "@/lib/chat/library-items"
+
+/**
+ * In the installed iOS app a link with `download` opens a save screen with no way out but quitting the app (WebKit bug 236943), so there Download goes through the share sheet (Save Image, Save to Files). The browser keeps the plain link.
+ */
+async function saveInApp(
+  event: React.MouseEvent,
+  item: Parameters<typeof fileUrl>[0]
+) {
+  if (!window.matchMedia("(display-mode: standalone)").matches) return
+  event.preventDefault()
+  try {
+    const blob = await (await fetch(fileUrl(item))).blob()
+    const file = new File([blob], downloadName(item), { type: blob.type })
+    if (!("canShare" in navigator) || !navigator.canShare({ files: [file] }))
+      throw new Error("No sharing")
+    await navigator.share({ files: [file] })
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") return
+    console.error("Couldn't save the file", error)
+    toast.error("Couldn't save the file")
+  }
+}
 
 function BarAction({
   label,
@@ -79,6 +102,7 @@ function Bar({
               <a
                 href={fileUrl(item)}
                 download={downloadName(item)}
+                onClick={(event) => void saveInApp(event, item)}
                 aria-label="Download"
               />
             }
@@ -293,6 +317,7 @@ export function FileActions({
             <a
               href={fileUrl(item)}
               download={downloadName(item)}
+              onClick={(event) => void saveInApp(event, item)}
               aria-label="Download"
             />
           }

@@ -82,7 +82,7 @@ function DialogContent({
       <DialogContentPrimitive
         className={cn(
           full
-            ? "fixed inset-0 flex flex-col overflow-hidden bg-background pt-safe pb-safe text-foreground outline-hidden"
+            ? "fixed inset-0 flex flex-col overflow-hidden bg-background pt-safe px-safe pb-safe text-foreground outline-hidden"
             : "flex flex-col overflow-hidden border border-border-strong bg-popover text-popover-foreground outline-hidden",
           !full &&
             "data-[presentation=dialog]:fixed data-[presentation=dialog]:top-dialog-top data-[presentation=dialog]:dialog-inset data-[presentation=dialog]:mx-auto data-[presentation=dialog]:max-h-dialog-height data-[presentation=dialog]:max-w-dialog data-[presentation=dialog]:rounded-overlay data-[presentation=dialog]:shadow-dialog",
