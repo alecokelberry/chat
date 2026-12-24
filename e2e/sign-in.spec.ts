@@ -55,6 +55,7 @@ test("the owner adds a passkey with the setup code and signs in with it", async 
   await context.clearCookies()
   await page.goto("/")
   await expect(page).toHaveURL(/\/sign-in$/)
+  await hydrated(page)
   await page.getByRole("button", { name: "Sign in with passkey" }).click()
   await expectSignedInAs(page, "Alec Okelberry")
 })
@@ -123,6 +124,7 @@ test("a passkey this server doesn't know isn't offered", async ({
   // device uses the real one without asking which.
   await context.clearCookies()
   await page.goto("/sign-in")
+  await hydrated(page)
   await page.getByRole("button", { name: "Sign in with passkey" }).click()
   await expectSignedInAs(page, "Alec Okelberry")
 })
