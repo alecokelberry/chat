@@ -307,6 +307,7 @@ function CommandRowAction({
     <DropdownMenuTrigger
       data-slot="command-row-action"
       tabIndex={-1}
+      aria-hidden
       className={cn(
         "absolute end-2 top-2 flex size-6 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-hidden select-none group-hover/row:opacity-100 group-has-data-highlighted/row:opacity-100 after:absolute after:-inset-2 hover:bg-accent hover:text-foreground data-open:bg-accent data-open:text-foreground data-open:opacity-100 pointer-coarse:opacity-100 pointer-fine:after:hidden [&>svg]:size-3.5 [&>svg]:shrink-0",
         className
@@ -316,7 +317,7 @@ function CommandRowAction({
   )
 }
 
-/** Shift+F10 or the context-menu key in the field: opens the highlighted row's ⋯ menu (the button itself is out of the tab order). */
+/** Shift+F10 or the context-menu key in the field: opens the highlighted row's ⋯ menu (the button itself is out of the tab order and hidden from a listbox, which holds only options). */
 function openRowActions(event: React.KeyboardEvent<HTMLInputElement>) {
   const highlighted = event.currentTarget.getAttribute("aria-activedescendant")
   const action = document

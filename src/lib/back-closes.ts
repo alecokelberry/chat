@@ -1,0 +1,44 @@
+// While a dialog is open, the browser's Back (an iPhone's edge swipe) closes it instead of leaving the page behind it.
+// Opening adds a history entry at the same address, marked with how many dialogs are open (a viewer over Search is 2);
+// Back lands on an entry with fewer and closes the dialog that no longer fits. Closing another way takes its entry off again,
+// unless the page already left it: a link inside a dialog should `replace`, so the entry becomes the page it goes to.
+// A dialog that opens as another closes (Search to Settings) leaves the first one's entry behind: one extra Back, never a lost page.
+import { useEffect, useRef } from "react"
+import { useRouter } from "@tanstack/react-router"
+
+const depthOf = (state: unknown) =>
+  typeof state === "object" &&
+  state !== null &&
+  "overlays" in state &&
+  typeof state.overlays === "number"
+    ? state.overlays
+    : 0
+
+export function useBackCloses(open: boolean, close: () => void) {
+  const router = useRouter()
+  const closer = useRef(close)
+  useEffect(() => {
+    closer.current = close
+  })
+  useEffect(() => {
+    if (!open) return
+    const { history } = router
+    const mine = depthOf(history.location.state) + 1
+    history.push(history.location.href, { overlays: mine })
+    let left = false
+    const stop = history.subscribe(({ location, action }) => {
+      // Only a step through history (Back, a swipe) closes it; a page changing behind it (a deleted open chat) doesn't.
+      if (action.type === "PUSH" || action.type === "REPLACE") return
+      if (left || depthOf(location.state) >= mine) return
+      left = true
+      closer.current()
+    })
+    return () => {
+      stop()
+      // After this commit, so a dialog that opens as this one closes (Search's Settings action) is on top by then and keeps its entry.
+      setTimeout(() => {
+        if (!left && depthOf(history.location.state) === mine) history.back()
+      })
+    }
+  }, [open, router])
+}

@@ -11,7 +11,6 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import type { UIMessage } from "ai"
 import { CircleXIcon, EllipsisIcon, PencilIcon } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
@@ -24,6 +23,7 @@ import {
   type ActionTools,
   type PanelTools,
 } from "@/components/chat/search-actions"
+import { SearchPreview } from "@/components/chat/search-preview"
 import {
   FilesBoundary,
   SideSwitch,
@@ -31,7 +31,6 @@ import {
 } from "@/components/chat/search-side"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList } from "@/components/chat/chat-list"
-import { ThreadPreview } from "@/components/chat/thread"
 import {
   Command,
   CommandEmpty,
@@ -44,7 +43,6 @@ import {
   CommandItemText,
   CommandList,
   CommandMatchText,
-  CommandPreview,
   CommandRow,
   CommandRowAction,
   CommandFieldEdit,
@@ -81,6 +79,7 @@ import { chatIntent } from "@/lib/chat/messages-cache"
 import { nextSection } from "@/lib/chat/next-section"
 import { relativeTime } from "@/lib/chat/relative-time"
 import type { ChatSummary } from "@/lib/chat/store"
+import { useBackCloses } from "@/lib/back-closes"
 import { usePhone } from "@/lib/media"
 
 const toItem = (chat: ChatSummary): CommandDataItem => ({
@@ -116,11 +115,15 @@ export function SearchPanel({
   // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
   const phone = usePhone()
   const picked = useRef(false)
+  const [shown, setShown] = useState(false)
+  const closeSearch = () => controller.close()
+  useBackCloses(shown, closeSearch)
   const startedAt = useRef("")
   return (
     <Dialog
       controller={controller}
       onOpenChange={(open) => {
+        setShown(open)
         if (open) {
           picked.current = false
           setOpens((count) => count + 1)
@@ -309,66 +312,6 @@ function ChatRow({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-const PREVIEW_AFTER = 120
-
-function SearchPreview({ id }: { id: string | null }) {
-  const { chats } = useChatList()
-  const cache = useRef(new Map<string, UIMessage[]>())
-  const [shown, setShown] = useState<{
-    id: string
-    messages: UIMessage[] | null
-  } | null>(null)
-  useEffect(() => {
-    if (id === null || actionOf(id) !== undefined) return
-    const cached = cache.current.get(id)
-    if (cached !== undefined) {
-      setShown({ id, messages: cached })
-      return
-    }
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      fetch(`/api/chats/${id}/get-messages`, { signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`${response.status}`)
-          const messages: UIMessage[] = await response.json()
-          cache.current.set(id, messages)
-          setShown({ id, messages })
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setShown({ id, messages: null })
-        })
-    }, PREVIEW_AFTER)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [id])
-  const action = id === null ? undefined : actionOf(id)
-  const title = chats.find((chat) => chat.id === shown?.id)?.title
-  return (
-    <CommandPreview aria-label="Preview">
-      {action !== undefined ? (
-        <p className="m-auto text-center text-sm text-muted-foreground">
-          {action.note}
-        </p>
-      ) : (
-        shown !== null &&
-        (shown.messages === null ? (
-          <p className="text-sm text-muted-foreground">
-            Couldn’t load this chat
-          </p>
-        ) : shown.messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {title ?? "New chat"} has no messages yet
-          </p>
-        ) : (
-          <ThreadPreview messages={shown.messages} />
-        ))
-      )}
-    </CommandPreview>
-  )
-}
-
 type WordsItem = CommandDataItem & { line: MatchSegment[] }
 
 function SearchChats({
@@ -491,8 +434,12 @@ function SearchChats({
         }
         if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) {
           void (action?.to === undefined
-            ? navigate({ to: "/c/$id", params: { id: chatIdOf(value) } })
-            : navigate({ to: action.to }))
+            ? navigate({
+                to: "/c/$id",
+                params: { id: chatIdOf(value) },
+                replace: true,
+              })
+            : navigate({ to: action.to, replace: true }))
         }
         onPick?.()
         close()
@@ -702,7 +649,9 @@ function ActionResult({
       value={item.value}
       label={item.label}
       index={index}
-      render={action.to === undefined ? undefined : <Link to={action.to} />}
+      render={
+        action.to === undefined ? undefined : <Link to={action.to} replace />
+      }
       data-agent-confirm={action.confirm}
     >
       {(row) => (
@@ -741,7 +690,12 @@ function Result({
         label={item.label}
         index={index}
         render={
-          <Link to="/c/$id" params={{ id: item.value }} preload={false} />
+          <Link
+            to="/c/$id"
+            params={{ id: item.value }}
+            preload={false}
+            replace
+          />
         }
         {...chatIntent(item.value)}
       >
@@ -782,7 +736,7 @@ function WordsResult({
         value={item.value}
         label={item.label}
         index={index}
-        render={<Link to="/c/$id" params={{ id }} preload={false} />}
+        render={<Link to="/c/$id" params={{ id }} preload={false} replace />}
         {...chatIntent(id)}
       >
         {(state) => (

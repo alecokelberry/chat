@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test"
 import {
   expect,
   hydrated,
+  overlaysGone,
   openDrawer,
   pickModel,
   replies,
@@ -359,6 +360,7 @@ test.describe("on a computer", () => {
     await instructions.fill("Answer like a pirate.")
     expect((await typed).ok()).toBe(true)
     await page.keyboard.press("Escape")
+    await overlaysGone(page)
     await page.goto("/")
     // Before hydration, Enter is only a new line.
     await hydrated(page)

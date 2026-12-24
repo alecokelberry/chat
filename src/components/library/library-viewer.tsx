@@ -27,6 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useBackCloses } from "@/lib/back-closes"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import {
@@ -119,6 +120,7 @@ function Bar({
               <Link
                 to="/c/$id"
                 params={{ id: item.chatId }}
+                replace
                 onClick={onLeave}
               />
             }
@@ -152,6 +154,7 @@ export function LibraryViewer({
 }) {
   const item = at === null ? undefined : images[at]
   const many = images.length > 1
+  useBackCloses(item !== undefined, onClose)
   return (
     <Dialog
       presentation="dialog"
@@ -233,6 +236,7 @@ export function DocumentReader({
   onClose: () => void
   onLeave: () => void
 }) {
+  useBackCloses(item !== null, onClose)
   return (
     <Dialog
       presentation="dialog"
@@ -343,7 +347,12 @@ export function FileActions({
         </DropdownMenuItem>
         <DropdownMenuItem
           render={
-            <Link to="/c/$id" params={{ id: item.chatId }} onClick={onLeave} />
+            <Link
+              to="/c/$id"
+              params={{ id: item.chatId }}
+              replace
+              onClick={onLeave}
+            />
           }
         >
           <ChatIcon aria-hidden />

@@ -9,6 +9,7 @@ import {
   findWords,
   madeUpWord,
   openDrawer,
+  overlaysGone,
   pick,
   questions,
   replies,
@@ -447,9 +448,6 @@ test("Shift+F10 opens the highlighted result's actions from the field (#601)", a
   const word = madeUpWord()
   await chatSaying(page, `Keyboard ${word} actions`)
   await findWords(page, word)
-  await expect(
-    messages(page).getByRole("button", { name: /^Actions for / })
-  ).toBeAttached()
   await page.keyboard.press("Shift+F10")
   await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible()
   await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible()
@@ -798,5 +796,58 @@ test.describe("typing at once", () => {
       await settled(page)
       await expect(field(page)).toHaveValue("seed")
     })
+  })
+})
+
+// Back (an iPhone's edge swipe) closes an open dialog instead of leaving the page behind it (#578).
+test.describe("Back with a dialog open", () => {
+  test("closes Search and stays in the chat; Escape leaves history as it was", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const path = await chatSaying(page, "Back closes search")
+    await hydrated(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect(dialog(page)).toBeVisible()
+    await page.goBack()
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+
+    // Closed with Escape, the entry it added goes again: one Back leaves the chat.
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect(dialog(page)).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(dialog(page)).toHaveCount(0)
+    await overlaysGone(page)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await page.goBack()
+    await expect(page).not.toHaveURL(new RegExp(`${path}$`))
+  })
+
+  test("a pick replaces the entry, so one Back returns", async ({ page }) => {
+    await signInAsDev(page)
+    const word = madeUpWord()
+    const path = await chatSaying(page, `Pick ${word}`)
+    await page.goto("/")
+    await hydrated(page)
+    await findWords(page, word)
+    await page.keyboard.press("ArrowDown")
+    await page.keyboard.press("Enter")
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    await page.goBack()
+    await expect(page).toHaveURL(/\/$/)
+  })
+
+  test("closes Settings", async ({ page }) => {
+    await signInAsDev(page)
+    await hydrated(page)
+    await sidebar(page)
+      .getByRole("button", { name: "Dev", exact: true })
+      .click()
+    const settings = page.getByRole("dialog", { name: "Settings" })
+    await expect(settings).toBeVisible()
+    await page.goBack()
+    await expect(settings).toHaveCount(0)
+    await expect(page).toHaveURL(/\/$/)
   })
 })
