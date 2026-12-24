@@ -8,9 +8,11 @@ export const PREVIEW_RAW = 300
 /** The most characters a preview shows (the row's two lines truncate it further). */
 export const PREVIEW_MAX = 120
 
-// Paired emphasis only (`**b**`, `*i*`, `~~s~~`): a lone `*` or `~` is the writer's own character.
+// Paired emphasis only (underscores too, at word edges: `snake_case_name` and a lone `_` stay) (`**b**`, `*i*`, `~~s~~`): a lone `*` or `~` is the writer's own character.
 const EMPHASIS =
   /(?<![\p{L}\p{N}*])(\*{1,3}|~~)(?=[^\s*~])([^\n]*?[^\s*~])\1(?![*~])/gu
+const UNDERSCORES =
+  /(?<![\p{L}\p{N}_])(_{1,3})(?=[^\s_])([^\n]*?[^\s_])\1(?![\p{L}\p{N}_])/gu
 
 const graphemes = new Intl.Segmenter()
 
@@ -29,8 +31,10 @@ export function previewOf(raw: string): string | null {
     .replaceAll(/^[ \t]*(?:#{1,6}|>+|[-*+]|\d+[.)])[ \t]+/gm, "")
     .replaceAll(EMPHASIS, "$2")
     .replaceAll(EMPHASIS, "$2")
+    .replaceAll(UNDERSCORES, "$2")
+    .replaceAll(UNDERSCORES, "$2")
     .replaceAll(/\\[()[\]]|\$\$|<\/?[a-z][^>\n]*>/gi, "")
-    .replaceAll(/`+|(?<![\p{L}\p{N}])_+|_+(?![\p{L}\p{N}])/gu, "")
+    .replaceAll(/`+/g, "")
     .replaceAll(/\|+/g, " ")
     .replaceAll(/\s+/g, " ")
     .trim()

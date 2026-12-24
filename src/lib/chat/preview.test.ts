@@ -42,6 +42,13 @@ test("a lone star or tilde stays, paired emphasis goes", () => {
   expect(previewOf("**bold *nested* text**")).toBe("bold nested text")
 })
 
+test("underscores strip only as paired emphasis", () => {
+  expect(previewOf("_soft_ and __bold__")).toBe("soft and bold")
+  expect(previewOf("snake_case_name and _lone")).toBe(
+    "snake_case_name and _lone"
+  )
+})
+
 test("math delimiters and html tags don't show", () => {
   expect(previewOf("\\(x^2\\) is $$y$$")).toBe("x^2 is y")
   expect(previewOf("\\[a+b\\] done")).toBe("a+b done")
