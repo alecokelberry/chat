@@ -102,6 +102,10 @@ export function RenameField({
     if (value !== null) rename(chat, value)
     if (focused) requestAnimationFrame(() => returnFocus.current?.focus())
   }
+  // ✕ and ✓ end the edit a moment after the click: closing at once removes the focused field while the finger is still lifting, and iOS can drop the touch's pointerup (the next press then isn't primary, so a long-press opens the chat).
+  const later = (value: string | null) => {
+    window.setTimeout(() => finish(value), 120)
+  }
   useEffect(() => {
     field.current?.focus()
     // With the whole title selected, iOS holds back the end of a touch on ✕ or ✓ until the next tap; on touch the caret goes to the end instead.
@@ -130,8 +134,8 @@ export function RenameField({
         }}
       />
       <EditActions
-        onCancel={() => finish(null)}
-        onSave={() => finish(field.current?.value ?? null)}
+        onCancel={() => later(null)}
+        onSave={() => later(field.current?.value ?? null)}
       />
     </>
   )
