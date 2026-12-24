@@ -175,12 +175,14 @@ function SidebarDrawerTrigger({
 }
 
 // The page the drawer pushes aside: it slides right by the drawer's width as the sheet opens, following the finger.
-function SidebarDrawerOutlet(
-  props: Omit<React.ComponentProps<typeof DrawerOutlet>, "keyframes">
-) {
+function SidebarDrawerOutlet({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof DrawerOutlet>, "keyframes">) {
   return (
     <DrawerOutlet
       keyframes={{ translate: ["0px", "var(--spacing-drawer)"] }}
+      className={cn("drawer-pushed", className)}
       {...props}
     />
   )

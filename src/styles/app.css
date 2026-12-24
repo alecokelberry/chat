@@ -634,6 +634,16 @@
   }
 }
 
+/* The page the phone drawer pushes aside. With Reduce Motion the drawer fades, so the page takes its place at once instead of sliding with the drawer's progress: !important is what outranks the outlet's own animation. */
+@utility drawer-pushed {
+  @media (prefers-reduced-motion: reduce) {
+    translate: none !important;
+    &[data-open] {
+      translate: var(--spacing-drawer) !important;
+    }
+  }
+}
+
 /* No iOS link preview or callout on a long press. */
 @utility no-touch-callout {
   -webkit-touch-callout: none;
