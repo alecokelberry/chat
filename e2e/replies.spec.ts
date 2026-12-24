@@ -475,7 +475,7 @@ test("a reply stopped before its first word says so and offers Retry", async ({
   page,
 }) => {
   await signInAsDev(page)
-  await send(page, "Send this in a burst please")
+  await send(page, "Answer in a burst please")
   await page.getByRole("button", { name: "Stop" }).click()
   const note = page.getByRole("status").filter({ hasText: "Stopped" })
   await expect(note).toBeVisible()
