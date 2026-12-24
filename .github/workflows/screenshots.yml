@@ -19,7 +19,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: screenshots
+  group: screenshots-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -36,14 +36,11 @@ jobs:
         with:
           browser: true
       - run: scripts/ci-e2e.sh e2e/screenshots.spec.ts --update-snapshots=all
-      - name: Push the new baselines to the scratch branch
+      - name: Push the baselines to the scratch branch
         run: |
-          if git diff --quiet -- e2e/screenshots.spec.ts-snapshots \
-            && [ -z "$(git ls-files --others --exclude-standard e2e/screenshots.spec.ts-snapshots)" ]; then
-            echo "The baselines already match."; exit 0
-          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add e2e/screenshots.spec.ts-snapshots
-          git commit -m "Baselines drawn for $GITHUB_SHA"
+          # Empty when nothing moved: the branch still names this commit as the parent.
+          git commit --allow-empty -m "Baselines drawn for $GITHUB_SHA"
           git push --force origin "HEAD:refs/heads/screenshot-baselines"
