@@ -101,7 +101,7 @@ function SettingsGroup({
       className={cn("flex scroll-mt-2 flex-col gap-4", className)}
       {...props}
     >
-      <h2 id={heading} className="px-1 font-display text-2xl">
+      <h2 id={heading} className="px-1 text-2xl">
         {title}
       </h2>
       <div className="flex flex-col gap-6">{children}</div>

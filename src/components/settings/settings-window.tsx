@@ -98,7 +98,7 @@ export function Settings({
       <DialogClose className="absolute end-3 top-9 z-10 md:top-4" />
       <SettingsLayout>
         <SettingsHeader>
-          <div className="flex h-14 shrink-0 items-center font-display text-2xl md:h-16">
+          <div className="flex h-14 shrink-0 items-center text-2xl md:h-16">
             <DialogTitle>Settings</DialogTitle>
           </div>
           <SettingsSearch
