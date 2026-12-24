@@ -7,16 +7,15 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
   type Ref,
 } from "react"
 import { ArrowUpIcon, CheckIcon, SquareIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useCoarsePointer } from "@/components/ui/preferences"
-import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
-import { Toggle } from "@/components/ui/toggle"
 import {
   Tooltip,
   TooltipContent,
@@ -68,7 +67,7 @@ export function Composer({
   initialDraft,
   onDraft,
   isPrivate,
-  onPrivateChange,
+  tools,
   focusOnMount = false,
   busy = false,
   connecting = false,
@@ -81,8 +80,8 @@ export function Composer({
   initialDraft?: ComposerDraft
   onDraft?: (started: boolean) => void
   isPrivate?: boolean
-  /** On a new chat only: shows the Private toggle in the tool row. */
-  onPrivateChange?: (on: boolean) => void
+  /** Extra controls in the tool row after the model (a new chat's Private toggle). */
+  tools?: ReactNode
   focusOnMount?: boolean
   busy?: boolean
   /** Its chat's socket isn't up yet: a press of Send is held (the words stay in the box) and goes the moment it is. */
@@ -171,7 +170,7 @@ export function Composer({
           ref={setPill}
           data-toast-avoid
           data-private={isPrivate}
-          className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
+          className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed data-[private=true]:border-muted-foreground keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
           onSubmit={(event) => {
             event.preventDefault()
             send()
@@ -192,16 +191,7 @@ export function Composer({
           <div className="flex items-center gap-x-1">
             <AttachButton controller={attachments.controller} />
             <ModelPicker value={model} onValueChange={onModelChange} />
-            {onPrivateChange !== undefined && (
-              <Toggle
-                variant="tool"
-                pressed={isPrivate === true}
-                onPressedChange={onPrivateChange}
-              >
-                <PrivateChatIcon aria-hidden />
-                Private
-              </Toggle>
-            )}
+            {tools}
             <div className="ms-auto">
               <SendOrStop
                 busy={busy}

@@ -13,7 +13,7 @@ const toggleVariants = cva(
       variant: {
         default:
           "flex size-7 press items-center justify-center rounded-md text-muted-foreground outline-hidden select-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-4",
-        tool: "flex h-8 press items-center gap-1.5 rounded-full px-2.5 text-sm text-muted-foreground outline-hidden select-none hover:bg-secondary-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-pressed:bg-secondary [&_svg]:size-4",
+        tool: "flex h-8 press items-center gap-1.5 rounded-full px-2.5 text-sm text-muted-foreground outline-hidden select-none hover:bg-secondary-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-pressed:bg-primary data-pressed:text-primary-foreground data-pressed:hover:bg-primary-hover [&_svg]:size-4",
         pill: `${buttonVariants({ variant: "glass" })} gap-1.5 px-4 text-base font-normal [&_svg:not([class*='size-'])]:size-4.5`,
       },
     },

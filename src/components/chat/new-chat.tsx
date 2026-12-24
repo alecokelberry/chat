@@ -5,7 +5,9 @@ import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
+import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { Page } from "@/components/page"
+import { Toggle } from "@/components/ui/toggle"
 import {
   Composer,
   type ComposerDraft,
@@ -81,11 +83,21 @@ export function NewChat({
           model={model}
           onModelChange={setModel}
           isPrivate={isPrivate}
-          onPrivateChange={(next) => {
-            const current = composer.current?.draft()
-            carried = current && { ...current, model }
-            void navigate({ to: next ? "/private" : "/" })
-          }}
+          tools={
+            <Toggle
+              variant="tool"
+              aria-label="Private chat"
+              pressed={isPrivate}
+              onPressedChange={(next) => {
+                const current = composer.current?.draft()
+                carried = current && { ...current, model }
+                void navigate({ to: next ? "/private" : "/" })
+              }}
+            >
+              <PrivateChatIcon aria-hidden />
+              Private
+            </Toggle>
+          }
           connecting={connecting}
           onSend={(text, files) => onSend(text, files, model)}
         />

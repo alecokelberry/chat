@@ -102,7 +102,7 @@ test.describe("on a phone", () => {
     expect(pill).not.toBeNull()
     expect(pill?.x).toBeGreaterThanOrEqual(64 - 1)
     expect((pill?.x ?? 0) + (pill?.width ?? 0)).toBeLessThanOrEqual(
-      390 - 64 + 1
+      390 - 16 + 1
     )
     await expect(
       page.getByRole("button", { name: "Chat actions" })

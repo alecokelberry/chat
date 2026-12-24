@@ -1,7 +1,14 @@
 import type { Page } from "@playwright/test"
-import { expect, send, signInAsDev, signInAsOwner, test } from "./session"
+import {
+  closeDeleteToast,
+  expect,
+  send,
+  signInAsDev,
+  signInAsOwner,
+  test,
+} from "./session"
 
-// The open chat's title in its pill at the top (src/routes/_app/c.$id.tsx,
+// The open chat's title, the chat's menu, at the top (src/routes/_app/c.$id.tsx,
 // src/components/ui/header-title.tsx), on the mock model, which always
 // names a chat TITLE (src/lib/ai/mock.ts). Rows named "Seeded …" come from
 // e2e/seed.sql.
@@ -76,8 +83,8 @@ for (const width of [390, 1440]) {
       await expect(title).toBeVisible()
       const box = await title.boundingBox()
       expect(box?.height).toBe(40)
-      expect(box?.x).toBeGreaterThanOrEqual(64)
-      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width - 64)
+      expect(box?.x).toBeGreaterThanOrEqual(width < 768 ? 64 : 16)
+      expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width - 16)
     }
     // The sidebar button beside it still takes a tap.
     if (width < 768) {
@@ -86,3 +93,50 @@ for (const width of [390, 1440]) {
     }
   })
 }
+
+test("the title is the chat's menu: Pin, Rename and Delete with Undo", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Menu on the title")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(TITLE, {
+    timeout: 15_000,
+  })
+  const actions = page.getByRole("button", { name: "Chat actions" })
+  await expect(page.getByRole("button", { name: "Chat actions" })).toHaveCount(
+    1
+  )
+
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Pin" }).click()
+  await actions.click()
+  await expect(page.getByRole("menuitem", { name: "Unpin" })).toBeVisible()
+  await page.keyboard.press("Escape")
+
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Rename" }).click()
+  await page.getByRole("textbox", { name: "Chat title" }).fill("Renamed here")
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Renamed here"
+  )
+
+  const path = new URL(page.url()).pathname
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  const toast = page
+    .getByRole("region", { name: "Notifications" })
+    .locator("[data-slot=toast]:not([data-ending-style])")
+  await expect(toast).toContainText("Chat deleted")
+  await toast.getByRole("button", { name: "Undo" }).click()
+  await expect(toast).toHaveCount(0)
+  await page.goto(path)
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(
+    "Renamed here"
+  )
+
+  // Leave the shared list as it was.
+  await actions.click()
+  await page.getByRole("menuitem", { name: "Delete" }).click()
+  await closeDeleteToast(page)
+})
