@@ -53,6 +53,7 @@ import {
   createCommandController,
   fuzzyScore,
   fuzzyThen,
+  openRowActions,
   useAsyncOptions,
   useCommandWindow,
   type CommandData,
@@ -554,6 +555,11 @@ function SearchChats({
             event.preventDefault()
             close()
           }
+          if (
+            event.key === "ContextMenu" ||
+            (event.key === "F10" && event.shiftKey)
+          )
+            openRowActions(event)
           if (event.key === "Tab" && !event.altKey && !event.metaKey) {
             event.preventDefault()
             toSection(event.shiftKey ? -1 : 1)

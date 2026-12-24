@@ -275,6 +275,9 @@ function NameSearch({
         type="search"
         ref={field}
         aria-label="Search files"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         placeholder="Search…"
         maxLength={NAME_MAX}
         value={typed}

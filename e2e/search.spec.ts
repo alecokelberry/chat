@@ -440,6 +440,24 @@ test("a highlighted action says what it does in the same pane, and the dialog ne
   expect(await dialog(page).boundingBox()).toEqual(before)
 })
 
+test("Shift+F10 opens the highlighted result's actions from the field (#601)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keyboard ${word} actions`)
+  await findWords(page, word)
+  await expect(
+    messages(page).getByRole("button", { name: /^Actions for / })
+  ).toBeAttached()
+  await page.keyboard.press("Shift+F10")
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+})
+
 test("a result's … renames its chat in the field's place, and deletes it", async ({
   page,
 }) => {
