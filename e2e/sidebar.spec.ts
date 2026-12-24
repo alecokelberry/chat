@@ -864,15 +864,13 @@ test.describe("on a phone", () => {
   test("a tap on another row while renaming only ends the rename", async ({
     page,
   }) => {
-    await signInAsDev(page)
+    await startChat(page, "Another row")
+    await page.goto("/")
     const drawer = await openDrawer(page)
     await longPress(page, drawer.getByRole("link", { name: "Seeded pinned" }))
     await page.getByRole("menuitem", { name: "Rename" }).tap()
     await titleField(page).waitFor()
-    await drawer
-      .getByRole("link", { name: /^Seeded (?!pinned)/ })
-      .first()
-      .tap()
+    await drawer.getByRole("link", { name: TITLE }).first().tap()
     await expect(titleField(page)).toBeHidden()
     await expect(page).toHaveURL(/\/$/)
   })
