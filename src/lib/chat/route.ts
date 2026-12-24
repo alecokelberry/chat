@@ -4,7 +4,7 @@ import { env } from "cloudflare:workers"
 import { getAgentByName } from "agents"
 
 import { readSession } from "@/lib/auth/server"
-import { AGENT_CHAT_ID, agentName } from "@/lib/chat/id"
+import { AGENT_CHAT_ID, agentName, SESSION_HEADER } from "@/lib/chat/id"
 
 const CHAT_PATH = /^\/api\/chats\/([^/]+)(?:\/|$)/
 
@@ -26,5 +26,8 @@ export async function routeChatRequest(
     env.ChatAgent,
     agentName({ userId: session.user.id, id })
   )
-  return agent.fetch(request)
+  // The agent rechecks this session while the socket stays open; the header is the Worker's own, never the browser's.
+  const headers = new Headers(request.headers)
+  headers.set(SESSION_HEADER, session.session.id)
+  return agent.fetch(new Request(request, { headers }))
 }

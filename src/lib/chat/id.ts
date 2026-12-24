@@ -20,3 +20,6 @@ export function ownerOf(name: string): ChatOwner {
   const at = name.lastIndexOf(":")
   return { userId: name.slice(0, at), id: name.slice(at + 1) }
 }
+
+/** The header the Worker sets on a chat request to pass the signed-in session's id to the agent (route.ts). */
+export const SESSION_HEADER = "x-chat-session"

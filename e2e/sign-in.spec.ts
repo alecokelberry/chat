@@ -167,3 +167,58 @@ test.describe(() => {
     await expect(page).toHaveURL(/\/sign-in$/)
   })
 })
+
+test("sign-in and setup requests are limited per address", async ({
+  playwright,
+}) => {
+  // Its own address, so the other tests' counts stay untouched.
+  const api = await playwright.request.newContext({
+    baseURL: BASE_URL,
+    extraHTTPHeaders: { "cf-connecting-ip": "10.99.99.99" },
+  })
+  const statuses: number[] = []
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const response = await api.get(
+      "/api/auth/passkey/generate-register-options"
+    )
+    statuses.push(response.status())
+  }
+  expect(statuses.slice(0, 5)).not.toContain(429)
+  expect(statuses.slice(5)).toEqual([429, 429, 429])
+  await api.dispose()
+})
+
+test("a chat socket left open after sign-out is closed on its next message", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const open = (id: string) =>
+    page.evaluate(
+      (chat) =>
+        new Promise<WebSocket>((resolve, reject) => {
+          const socket = new WebSocket(
+            `${location.origin.replace("http", "ws")}/api/chats/${chat}`
+          )
+          Object.assign(window, { chatSocket: socket })
+          socket.onopen = () => resolve(socket)
+          socket.onerror = () => reject(new Error("socket failed"))
+        }).then(() => true),
+      id
+    )
+  await open(crypto.randomUUID())
+  const signedOut = await page.request.post("/api/auth/sign-out", {
+    data: {},
+    headers: { origin: BASE_URL },
+  })
+  expect(signedOut.ok()).toBe(true)
+  const code = page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        const socket: unknown = Reflect.get(window, "chatSocket")
+        if (!(socket instanceof WebSocket)) return
+        socket.onclose = (event) => resolve(event.code)
+        socket.send("hello")
+      })
+  )
+  expect(await code).toBe(4401)
+})

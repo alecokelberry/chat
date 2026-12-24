@@ -18,6 +18,16 @@ export const test = base.extend<{
   pageProblems: void
   stuckRequests: void
 }>({
+  // Each test counts against its own address (Cloudflare's header, which src/lib/auth/server.ts reads), so sign-in limits never cross tests.
+  extraHTTPHeaders: [
+    async ({ browserName: _browser }, use) => {
+      const octet = () => Math.floor(Math.random() * 254) + 1
+      await use({
+        "cf-connecting-ip": `10.${octet()}.${octet()}.${octet()}`,
+      })
+    },
+    { scope: "test" },
+  ],
   allowedProblems: [[], { option: true }],
   pageProblems: [
     async ({ context, allowedProblems }, use) => {
