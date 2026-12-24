@@ -4,6 +4,7 @@ import {
   hydrated,
   questions,
   send,
+  settled,
   signInAsDev,
   test,
   unique,
@@ -126,6 +127,8 @@ test.describe("with a chat's messages failing", () => {
     await hydrated(page)
     const alert = page.getByRole("alert")
     await expect(alert).toContainText("Couldn't load this chat.")
+    // The socket's own refetch (also failing) is over before the network comes back.
+    await settled(page)
     await page.unroute(messages)
     await alert.getByRole("button", { name: "Retry" }).click()
     await expect(questions(page)).toHaveText([text])
