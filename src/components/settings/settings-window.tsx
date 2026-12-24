@@ -1,15 +1,9 @@
-// Settings: one window for Account, Appearance, Customize and Usage; a dialog with a vertical Tabs nav on a computer, a sheet on a phone.
+// Settings: one scrolling page of Account, Appearance, Customize and Usage groups, with a search that filters its rows; a dialog on a computer, a sheet on a phone.
 // Its look is ui/settings-layout.tsx and ui/usage.tsx; settings-dialog.tsx loads it as its own chunk.
 import { useEffect, useEffectEvent, useRef, useState } from "react"
 import { useRouter } from "@tanstack/react-router"
-import {
-  ChartNoAxesColumnIcon,
-  CircleUserRoundIcon,
-  ContrastIcon,
-  SlidersHorizontalIcon,
-} from "lucide-react"
 
-import type { Account } from "@/components/chat/account-menu"
+import type { Account } from "@/components/chat/account-row"
 import { AccentPicker } from "@/components/ui/accent-picker"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -19,14 +13,13 @@ import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { DialogClose, DialogTitle } from "@/components/ui/dialog"
 import {
   SettingsCard,
+  SettingsEmpty,
   SettingsField,
+  SettingsGroup,
+  SettingsHeader,
   SettingsLayout,
-  SettingsNav,
-  SettingsNavEmpty,
-  SettingsNavItem,
-  SettingsNavList,
-  SettingsPage,
   SettingsRow,
+  SettingsScroll,
   SettingsSearch,
 } from "@/components/ui/settings-layout"
 import {
@@ -58,27 +51,26 @@ import { getCustomizeNow } from "@/lib/auth/session"
 import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
 import { getUsage } from "@/lib/chat/list"
 import { initialsOf } from "@/lib/settings/initials"
-import {
-  findSections,
-  isSectionId,
-  type SectionId,
-} from "@/lib/settings/sections"
+import { findSections, type SectionId } from "@/lib/settings/sections"
 import type { UsageSplit } from "@/lib/settings/usage-split"
-
-const ICONS: Record<SectionId, React.ReactNode> = {
-  account: <CircleUserRoundIcon aria-hidden />,
-  appearance: <ContrastIcon aria-hidden />,
-  customize: <SlidersHorizontalIcon aria-hidden />,
-  usage: <ChartNoAxesColumnIcon aria-hidden />,
-}
 
 export type PageProps = { account: Account; customize: Customize }
 
-const PAGES: Record<SectionId, (props: PageProps) => React.ReactNode> = {
-  account: ({ account }) => <AccountPage account={account} />,
-  appearance: () => <AppearancePage />,
-  customize: ({ customize }) => <CustomizePage saved={customize} />,
-  usage: () => <UsagePage />,
+type Rows = { rows: readonly string[] }
+
+/** Whether a group shows a row, given the names its search left in it. */
+const has = (rows: readonly string[], ...names: string[]) =>
+  names.some((name) => rows.includes(name))
+
+const PAGES: Record<SectionId, (props: PageProps & Rows) => React.ReactNode> = {
+  account: ({ account, rows }) => (
+    <AccountGroup account={account} rows={rows} />
+  ),
+  appearance: ({ rows }) => <AppearanceGroup rows={rows} />,
+  customize: ({ customize, rows }) => (
+    <CustomizeGroup saved={customize} rows={rows} />
+  ),
+  usage: () => <UsageGroup />,
 }
 
 export function Settings({
@@ -93,24 +85,20 @@ export function Settings({
   useEffect(() => {
     if (matchMedia("(pointer: fine)").matches) search.current?.focus()
   }, [])
-  const [chosen, setChosen] = useState<SectionId>(first)
-  const [page, setPage] = useState(false)
+  useEffect(() => {
+    if (first !== "account")
+      document
+        .getElementById(`settings-${first}`)
+        ?.scrollIntoView({ block: "start" })
+  }, [first])
   const found = findSections(query)
-  const ids = found.map((section) => section.id)
-  const shown = ids.includes(chosen) ? chosen : ids[0]
   return (
     <>
-      {/* Offsets match the title rows (-mt-2.5 h-14 md:h-16 below, SettingsPage); settings.spec.ts checks they line up. */}
+      {/* Offsets match the title row (h-14 md:h-16 below); settings.spec.ts checks they line up. */}
       <DialogClose className="absolute end-3 top-9 z-10 md:top-4" />
-      <SettingsLayout
-        page={page}
-        value={shown ?? null}
-        onValueChange={(value) => {
-          if (isSectionId(value)) setChosen(value)
-        }}
-      >
-        <SettingsNav>
-          <div className="-mt-2.5 flex h-14 shrink-0 items-center px-1.5 font-display text-2xl md:h-16 md:font-sans md:text-label md:text-muted-foreground">
+      <SettingsLayout>
+        <SettingsHeader>
+          <div className="flex h-14 shrink-0 items-center font-display text-2xl md:h-16">
             <DialogTitle>Settings</DialogTitle>
           </div>
           <SettingsSearch
@@ -120,90 +108,91 @@ export function Settings({
             value={query}
             onValueChange={(value) => setQuery(value)}
           />
+        </SettingsHeader>
+        <SettingsScroll>
           {found.length === 0 && (
-            <SettingsNavEmpty>No settings found</SettingsNavEmpty>
+            <SettingsEmpty>No settings found</SettingsEmpty>
           )}
-          <SettingsNavList aria-label="Settings">
-            {found.map((section) => (
-              <SettingsNavItem
-                key={section.id}
-                value={section.id}
-                icon={ICONS[section.id]}
-                onClick={() => setPage(true)}
-              >
-                {section.label}
-              </SettingsNavItem>
-            ))}
-          </SettingsNavList>
-        </SettingsNav>
-        {found.map((section) => (
-          <SettingsPage
-            key={section.id}
-            value={section.id}
-            title={section.label}
-            onBack={() => setPage(false)}
-          >
-            {PAGES[section.id](pages)}
-          </SettingsPage>
-        ))}
+          {found.map((section) => (
+            <SettingsGroup
+              key={section.id}
+              id={`settings-${section.id}`}
+              title={section.label}
+            >
+              {PAGES[section.id]({ ...pages, rows: section.settings })}
+            </SettingsGroup>
+          ))}
+        </SettingsScroll>
       </SettingsLayout>
     </>
   )
 }
 
-function AccountPage({ account }: { account: Account }) {
+function AccountGroup({ account, rows }: Rows & { account: Account }) {
   const signOut = useSignOut()
   return (
     <SettingsCard>
-      <SettingsRow
-        leading={
-          <Avatar size="lg">
-            <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
-          </Avatar>
-        }
-        name={account.name}
-        description={account.email}
-      >
-        <Button
-          variant="outline"
-          size="sm"
-          data-agent-confirm={SIGN_OUT_CONFIRM}
-          onClick={signOut}
-        >
-          Sign out
-        </Button>
-      </SettingsRow>
+      {has(rows, "Name", "Email") && (
+        <SettingsRow
+          leading={
+            <Avatar size="lg">
+              <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
+            </Avatar>
+          }
+          name={account.name}
+          description={account.email}
+        />
+      )}
+      {has(rows, "Sign out") && (
+        <SettingsRow name="Sign out" description="End this session">
+          <Button
+            variant="outline"
+            size="sm"
+            data-agent-confirm={SIGN_OUT_CONFIRM}
+            onClick={signOut}
+          >
+            Sign out
+          </Button>
+        </SettingsRow>
+      )}
     </SettingsCard>
   )
 }
 
-function AppearancePage() {
+function AppearanceGroup({ rows }: Rows) {
   const [wrap, setWrap] = useCodeWrap()
   return (
     <SettingsCard>
-      <SettingsRow name="Theme" description="Switch light and dark">
-        <ThemeToggle />
-      </SettingsRow>
-      <SettingsRow
-        name="Accent color"
-        description="Send button, New Chat and selection"
-        className="flex-col items-stretch"
-      >
-        <AccentPicker />
-      </SettingsRow>
-      <SettingsField
-        name="Wrap long code blocks"
-        description="Wrap long lines instead of scrolling sideways"
-      >
-        <Switch checked={wrap} onCheckedChange={setWrap} />
-      </SettingsField>
+      {has(rows, "Theme", "Dark theme") && (
+        <SettingsRow name="Theme" description="Switch light and dark">
+          <ThemeToggle />
+        </SettingsRow>
+      )}
+      {has(rows, "Accent color") && (
+        <SettingsRow
+          name="Accent color"
+          description="Send button, New Chat and selection"
+          className="flex-col items-stretch"
+        >
+          <AccentPicker />
+        </SettingsRow>
+      )}
+      {has(rows, "Wrap long code blocks") && (
+        <SettingsField
+          name="Wrap long code blocks"
+          description="Wrap long lines instead of scrolling sideways"
+        >
+          <Switch checked={wrap} onCheckedChange={setWrap} />
+        </SettingsField>
+      )}
     </SettingsCard>
   )
 }
 
 const SAVE_AFTER_MS = 600
 
-function CustomizePage({ saved }: { saved: Customize }) {
+// The style row always shows, since it is what turns Custom instructions on.
+function CustomizeGroup({ saved, rows }: Rows & { saved: Customize }) {
   const router = useRouter()
   const [style, setStyle] = useState<ResponseStyle>(saved.style)
   const [custom, setCustom] = useState(saved.custom)
@@ -298,7 +287,7 @@ function CustomizePage({ saved }: { saved: Customize }) {
           </SelectContent>
         </Select>
       </SettingsRow>
-      {style === "custom" && (
+      {style === "custom" && has(rows, "Custom instructions") && (
         <SettingsField
           stacked
           name="Custom instructions"
@@ -341,7 +330,7 @@ const percent = (value: number) => (value === 0 ? "under 1%" : `${value}%`)
 const plural = (value: number, one: string, many: string) =>
   `${whole(value)} ${value === 1 ? one : many}`
 
-function UsagePage() {
+function UsageGroup() {
   const [usage, setUsage] = useState<UsageSplit | null | undefined>()
   useEffect(() => {
     let current = true

@@ -1,4 +1,4 @@
-// The light/dark switch for pages with no account menu (sign-in, setup): a ui-sdk Toggle with the sun and moon (theme-icon.tsx).
+// The light/dark switch for pages with no Settings (sign-in, setup) and Settings' Theme row: a ui-sdk Toggle with the sun and moon (theme-icon.tsx).
 // The icons swap by CSS so nothing flashes; only aria-pressed waits for the page's scripts.
 import { Toggle } from "@ui-sdk/react/toggle"
 

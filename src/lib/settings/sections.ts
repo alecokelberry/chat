@@ -1,5 +1,5 @@
-// Settings' sections and each one's settings by name, for the nav and its search. A new section or
-// setting adds itself here.
+// Settings' groups and each one's settings by name, for its search: a group matching by its label keeps all its settings, otherwise only the settings that match.
+// A new group or setting adds itself here.
 
 import { STYLE_NAMES } from "@/lib/ai/style"
 
@@ -42,9 +42,11 @@ export function findSections(query: string): readonly Section[] {
   const words = query.trim().toLocaleLowerCase()
   if (words === "") return SECTIONS
   const holds = (name: string) => name.toLocaleLowerCase().includes(words)
-  return SECTIONS.filter(
-    (section) => holds(section.label) || section.settings.some(holds)
-  )
+  return SECTIONS.flatMap((section) => {
+    if (holds(section.label)) return [section]
+    const settings = section.settings.filter(holds)
+    return settings.length === 0 ? [] : [{ ...section, settings }]
+  })
 }
 
 export const isSectionId = (value: unknown): value is SectionId =>

@@ -40,6 +40,18 @@ it.prop([fc.string({ minLength: 1, maxLength: 30 })])(
   }
 )
 
+test("keeps only the settings that match, unless the group's own name does", () => {
+  expect(findSections("wrap")).toEqual([
+    expect.objectContaining({
+      id: "appearance",
+      settings: ["Wrap long code blocks"],
+    }),
+  ])
+  expect(findSections("appearance")).toEqual([
+    SECTIONS.find((section) => section.id === "appearance"),
+  ])
+})
+
 test("finds nothing for words no setting has", () => {
   expect(findSections("zanzibarite")).toEqual([])
 })

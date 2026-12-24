@@ -1,7 +1,7 @@
-// Settings' dialog and the controller that opens it at a section; the window (settings.tsx) is its own chunk, loaded when idle or on open.
+// Settings' dialog and the controller that opens it at a group; the window (settings.tsx) is its own chunk, loaded when idle or on open.
 import { lazy, Suspense, useEffect } from "react"
 
-import type { Account } from "@/components/chat/account-menu"
+import type { Account } from "@/components/chat/account-row"
 import {
   Dialog,
   DialogContent,
@@ -34,7 +34,7 @@ export function SettingsDialog({
   useEffect(() => whenIdle(() => void load()), [])
   return (
     <Dialog controller={controller}>
-      <DialogContent wide>
+      <DialogContent className="md:data-[presentation=dialog]:h-dialog-height">
         {(state) => (
           <Suspense
             fallback={<DialogTitle className="sr-only">Settings</DialogTitle>}

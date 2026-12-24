@@ -12,7 +12,7 @@ import {
 import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon, LibraryIcon } from "lucide-react"
 
-import { AccountMenu, type Account } from "@/components/chat/account-menu"
+import { AccountRow, type Account } from "@/components/chat/account-row"
 import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
@@ -159,7 +159,7 @@ export function ChatSidebar({
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
-          <AccountMenu
+          <AccountRow
             account={account}
             settings={settings}
             tooltip={collapsed}
@@ -210,7 +210,7 @@ export function ChatSidebar({
             <SidebarFooter>
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
-                  <AccountMenu account={account} settings={settings} />
+                  <AccountRow account={account} settings={settings} />
                 </div>
                 <NewChatLink
                   onClick={close}

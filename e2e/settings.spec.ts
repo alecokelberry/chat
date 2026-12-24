@@ -8,30 +8,31 @@ import {
   replies,
   send,
   signInAsDev,
-  tapInSheet,
   test,
   tokensOf,
   unique,
 } from "./session"
 
-// Settings (src/components/settings/settings-window.tsx): the account menu's Settings
-// opens it at Account (the row itself has no gear); search
-// filters its sections; Account shows who's signed in and signs out;
+// Settings (src/components/settings/settings-window.tsx): the account row
+// opens it, one page of Account, Appearance, Customize and Usage groups;
+// search filters its rows; Account shows who's signed in and signs out;
 // Appearance flips the theme and wraps replies' long code lines;
 // Customize's response style reaches the model (the mock names it) and is
 // saved on the account; Usage counts each reply's tokens toward its
-// model, all time. On a phone the sections come first, and a tap slides
-// to one, with Back.
+// model, all time. It's a dialog on a computer and a sheet on a phone.
 
 const sidebar = (page: Page) => page.getByRole("navigation", { name: "Chats" })
 const settings = (page: Page) => page.getByRole("dialog", { name: "Settings" })
-const sections = (page: Page) =>
-  settings(page).getByRole("tablist", { name: "Settings" })
+const group = (page: Page, name: string) =>
+  settings(page).getByRole("region", { name })
+const groups = (page: Page) => settings(page).locator("section > h2")
+const heading = (page: Page, name: string) =>
+  group(page, name).getByRole("heading", { name, exact: true })
 
 /** Close floats over the dialog by hand-set offsets, so check it still sits on the page title's centre line. */
-async function expectCenteredOnTitle(page: Page, heading = "Settings") {
+async function expectCenteredOnTitle(page: Page) {
   const title = await settings(page)
-    .getByRole("heading", { name: heading, exact: true })
+    .getByRole("heading", { name: "Settings", exact: true })
     .boundingBox()
   const close = await settings(page)
     .getByRole("button", { name: "Close" })
@@ -40,21 +41,21 @@ async function expectCenteredOnTitle(page: Page, heading = "Settings") {
   expect(Math.abs(middle(title) - middle(close))).toBeLessThan(6)
 }
 
-/** Opens Settings from the account menu, as a person does. */
+/** Opens Settings from the account row, as a person does. */
 async function openSettings(page: Page) {
   await sidebar(page).getByRole("button", { name: "Dev", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Settings" }).click()
 }
 
 test.describe("on a computer", () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
-  test("the account menu's Settings opens it at Account, with focus in search", async ({
+  test("the account row opens Settings, with focus in search and no menu between", async ({
     page,
   }) => {
     await signInAsDev(page)
     await openSettings(page)
     await expect(settings(page)).toBeVisible()
+    await expect(page.getByRole("menu")).toHaveCount(0)
     const search = settings(page).getByRole("searchbox", {
       name: "Search settings",
     })
@@ -64,17 +65,28 @@ test.describe("on a computer", () => {
     await expect(field).toHaveCSS("height", "36px")
     await expect(field).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
     await expect(search).toHaveAttribute("placeholder", "Search…")
-    await expect(
-      sections(page).getByRole("tab", { name: "Account" })
-    ).toHaveAttribute("aria-selected", "true")
-    const account = settings(page).getByRole("tabpanel", { name: "Account" })
+    await expect(settings(page).getByRole("tablist")).toHaveCount(0)
+    await expect(groups(page)).toHaveText([
+      "Account",
+      "Appearance",
+      "Customize",
+      "Usage",
+    ])
+    const account = group(page, "Account")
     await expect(account).toContainText("Dev")
     // Each test worker signs in as its own Dev (dev+N@chat.test).
     await expect(account).toContainText(/dev(\+\d+)?@chat\.test/)
 
     // Sign out ends the session and lands on sign-in.
-    await settings(page).getByRole("button", { name: "Sign out" }).click()
+    await account.getByRole("button", { name: "Sign out" }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
+  })
+
+  test("Sign out is the last row of Account", async ({ page }) => {
+    await signInAsDev(page)
+    await openSettings(page)
+    const rows = group(page, "Account").locator('[data-slot="item"]')
+    await expect(rows.last()).toContainText("Sign out")
   })
 
   test("it shows its title and a Close button that returns focus to the account row", async ({
@@ -85,14 +97,10 @@ test.describe("on a computer", () => {
     await expect(
       settings(page).getByRole("heading", { name: "Settings" })
     ).toBeVisible()
-    await expectCenteredOnTitle(page, "Account")
-    // Only the open section's name is the big title; "Settings" is a quiet label.
-    const size = (name: string) =>
-      settings(page)
-        .getByRole("heading", { name, exact: true })
-        .evaluate((node) => parseFloat(getComputedStyle(node).fontSize))
-    expect(await size("Account")).toBeGreaterThan(18)
-    expect(await size("Settings")).toBeLessThan(16)
+    await expect(
+      settings(page).getByRole("searchbox", { name: "Search settings" })
+    ).toBeVisible()
+    await expectCenteredOnTitle(page)
     await settings(page).getByRole("button", { name: "Close" }).click()
     await expect(settings(page)).toBeHidden()
     await expect(
@@ -100,7 +108,20 @@ test.describe("on a computer", () => {
     ).toBeFocused()
   })
 
-  test("search keeps the sections that match, and says when none do", async ({
+  test("the title and search stay put while the groups scroll", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openSettings(page)
+    const search = settings(page).getByRole("searchbox", {
+      name: "Search settings",
+    })
+    const before = await search.boundingBox()
+    await heading(page, "Usage").scrollIntoViewIfNeeded()
+    expect((await search.boundingBox())?.y).toBe(before?.y)
+  })
+
+  test("search keeps the rows that match, and says when none do", async ({
     page,
   }) => {
     await signInAsDev(page)
@@ -109,21 +130,30 @@ test.describe("on a computer", () => {
       name: "Search settings",
     })
     await search.fill("sign")
-    await expect(sections(page).getByRole("tab")).toHaveText(["Account"])
+    await expect(groups(page)).toHaveText(["Account"])
+    await expect(group(page, "Account")).not.toContainText("@chat.test")
     await search.fill("wrap")
-    await expect(sections(page).getByRole("tab")).toHaveText(["Appearance"])
+    await expect(groups(page)).toHaveText(["Appearance"])
+    await expect(
+      group(page, "Appearance").getByRole("switch", {
+        name: "Wrap long code blocks",
+      })
+    ).toBeVisible()
+    await expect(
+      group(page, "Appearance").getByRole("button", { name: "Dark theme" })
+    ).toHaveCount(0)
 
     await search.fill("tokens")
-    await expect(sections(page).getByRole("tab")).toHaveText(["Usage"])
+    await expect(groups(page)).toHaveText(["Usage"])
 
     await search.fill("zanzibarite")
-    await expect(sections(page).getByRole("tab")).toHaveCount(0)
+    await expect(groups(page)).toHaveCount(0)
     await expect(settings(page)).toContainText("No settings found")
 
     await settings(page).getByRole("button", { name: "Clear search" }).click()
     await expect(search).toHaveValue("")
     await expect(search).toBeFocused()
-    await expect(sections(page).getByRole("tab")).toHaveText([
+    await expect(groups(page)).toHaveText([
       "Account",
       "Appearance",
       "Customize",
@@ -140,7 +170,6 @@ test.describe("on a computer", () => {
     await expect(code).toHaveCSS("white-space", "pre")
 
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Appearance" }).click()
     const html = page.locator("html")
     const scheme = await html.getAttribute("data-color-scheme")
     await settings(page).getByRole("button", { name: "Dark theme" }).click()
@@ -165,7 +194,6 @@ test.describe("on a computer", () => {
   }) => {
     await signInAsDev(page)
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Appearance" }).click()
     const send = () =>
       page.evaluate(() =>
         getComputedStyle(document.documentElement)
@@ -191,7 +219,6 @@ test.describe("on a computer", () => {
 
     // A pale custom color deepens until the send button's white ink reads.
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Appearance" }).click()
     await settings(page).getByRole("button", { name: "Custom color" }).click()
     const hex = page.getByRole("textbox", { name: "Hex" })
     await hex.fill("#fde68a")
@@ -212,7 +239,6 @@ test.describe("on a computer", () => {
   test("an agent can set the accent color", async ({ page }) => {
     await signInAsDev(page)
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Appearance" }).click()
     const refOf = () =>
       page.evaluate(
         () =>
@@ -243,7 +269,6 @@ test.describe("on a computer", () => {
   test("an agent can turn on Wrap long code blocks", async ({ page }) => {
     await signInAsDev(page)
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Appearance" }).click()
     const wrap = settings(page).getByRole("switch", {
       name: "Wrap long code blocks",
     })
@@ -277,7 +302,6 @@ test.describe("on a computer", () => {
     await signInAsDev(page)
     const openCustomize = async () => {
       await openSettings(page)
-      await sections(page).getByRole("tab", { name: "Customize" }).click()
     }
     await openCustomize()
     const style = settings(page).getByRole("combobox", {
@@ -327,7 +351,6 @@ test.describe("on a computer", () => {
   test("an agent can choose a response style", async ({ page }) => {
     await signInAsDev(page)
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Customize" }).click()
     const style = settings(page).getByRole("combobox", {
       name: /^Response style/,
     })
@@ -376,7 +399,6 @@ test.describe("on a computer", () => {
       expect(await tokensOf(page, "Nano Omni")).toBeGreaterThan(before)
     }).toPass()
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Usage" }).click()
     await expect(
       settings(page).getByRole("img", {
         name: /^Tokens by model: .*Nano Omni \d+%/,
@@ -392,8 +414,7 @@ test.describe("on a computer", () => {
     await expect(replies(page).last()).toContainText("Done.")
     await page.emulateMedia({ forcedColors: "active" })
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Usage" }).click()
-    const usage = settings(page).getByRole("tabpanel", { name: "Usage" })
+    const usage = group(page, "Usage")
     // Forced colors strips every fill, so a block with no border is gone.
     const block = usage.locator('[data-slot="usage-bar"] [data-part]').first()
     await expect(block).toBeVisible()
@@ -407,7 +428,6 @@ test.describe("on a computer", () => {
   /** Opens Settings at Customize and returns its two controls. */
   async function openCustomize(page: Page) {
     await openSettings(page)
-    await sections(page).getByRole("tab", { name: "Customize" }).click()
     return {
       style: settings(page).getByRole("combobox", { name: /^Response style/ }),
       words: settings(page).getByRole("textbox", {
@@ -541,49 +561,37 @@ test.describe("on a computer", () => {
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-  test("the sections come first, then a tap slides to one and Back returns", async ({
+  test("the account row opens Settings as a sheet, one page that scrolls to its groups", async ({
     page,
   }) => {
     await signInAsDev(page)
     const drawer = await openDrawer(page)
+    await hydrated(page)
     await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
-    const menu = page.getByRole("menu")
-    await tapInSheet(menu, menu.getByRole("menuitem", { name: "Settings" }))
 
     const sheet = settings(page)
     await expect(sheet).toBeVisible()
-    const account = sections(page).getByRole("tab", { name: "Account" })
-    await expect(account).toBeVisible()
-    await expect(sheet.getByRole("button", { name: "Sign out" })).toBeHidden()
-
-    await tapInSheet(sheet, account)
+    await expect(sheet).toHaveAttribute("data-presentation", "sheet")
+    await expect(page.getByRole("menu")).toHaveCount(0)
+    await expect(sheet.getByRole("tablist")).toHaveCount(0)
+    await expect(group(page, "Account")).toBeVisible()
     await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible()
-    await expect(account).toBeHidden()
-
-    await sheet.getByRole("button", { name: "Back to settings" }).tap()
-    await expect(account).toBeVisible()
+    // The rest follows on the same page.
+    await heading(page, "Usage").scrollIntoViewIfNeeded()
+    await expect(heading(page, "Usage")).toBeInViewport()
   })
 
-  test("it shows its title and a Close button on both of its screens", async ({
-    page,
-  }) => {
+  test("it shows its title and a Close button", async ({ page }) => {
     await signInAsDev(page)
     const drawer = await openDrawer(page)
+    await hydrated(page)
     await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
-    const menu = page.getByRole("menu")
-    await tapInSheet(menu, menu.getByRole("menuitem", { name: "Settings" }))
 
     const sheet = settings(page)
     await expect(sheet.getByRole("heading", { name: "Settings" })).toBeVisible()
     const close = sheet.getByRole("button", { name: "Close" })
     await expect(close).toBeVisible()
     await expectCenteredOnTitle(page)
-    await tapInSheet(
-      sheet,
-      sections(page).getByRole("tab", { name: "Account" })
-    )
-    await expect(close).toBeVisible()
-    await expectCenteredOnTitle(page, "Account")
     await close.tap()
     await expect(sheet).toBeHidden()
     await expect(

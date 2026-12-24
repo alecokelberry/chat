@@ -12,6 +12,7 @@ import {
 } from "react"
 import type { UIMessage } from "ai"
 import {
+  ChartNoAxesColumnIcon,
   CircleXIcon,
   EllipsisIcon,
   LibraryIcon,
@@ -130,6 +131,12 @@ const ACTIONS: readonly {
     note: "Account, appearance and usage",
     label: "Open settings",
     icon: SettingsIcon,
+  },
+  {
+    value: "action:usage",
+    note: "Tokens used, by model",
+    label: "Show usage",
+    icon: ChartNoAxesColumnIcon,
   },
   {
     value: "action:sidebar",
@@ -372,6 +379,8 @@ function SearchChats({
         return toggleTheme()
       case "action:settings":
         return void tools.settings.open({ payload: "account" })
+      case "action:usage":
+        return void tools.settings.open({ payload: "usage" })
       case "action:sidebar":
         return tools.toggleSidebar()
       case "action:sign-out":

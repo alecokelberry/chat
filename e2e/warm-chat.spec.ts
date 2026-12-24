@@ -134,7 +134,7 @@ test.describe("signing out", () => {
     await sidebar(page)
       .getByRole("button", { name: "Dev", exact: true })
       .click()
-    await page.getByRole("menuitem", { name: "Sign out" }).click()
+    await page.getByRole("button", { name: "Sign out" }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
     expect(sockets.length).toBeGreaterThan(0)
     await expect.poll(() => sockets.every((s) => s.closed)).toBe(true)
