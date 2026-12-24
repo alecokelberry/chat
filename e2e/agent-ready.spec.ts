@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test"
 import {
   closeDeleteToast,
   expect,
+  openFiles,
   pick,
   replies,
   send,
@@ -12,6 +13,7 @@ import {
   signInAsDev,
   test,
   unique,
+  viewerOf,
 } from "./session"
 
 // The agent-ready gate (ui-sdk skill, references/agent-ready.md): on each key screen and state, every control the bridge lists
@@ -165,9 +167,7 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expect(replies(page)).toHaveText([/Done\.$/])
       const path = new URL(page.url()).pathname
 
-      await page.keyboard.press("ControlOrMeta+k")
-      const search = page.getByRole("dialog", { name: "Search" })
-      await search.getByRole("tab", { name: "Files" }).click()
+      const search = await openFiles(page)
       await expect(search.getByRole("listitem").first()).toBeVisible()
       await expectAgentReady(page, "files")
 
@@ -177,9 +177,7 @@ for (const { colorScheme, name, viewport } of pairs) {
         .getByRole("button")
         .first()
         .click()
-      await expect(
-        page.getByRole("dialog").and(page.locator("[data-nested]"))
-      ).toBeVisible()
+      await expect(viewerOf(page)).toBeVisible()
       await expectAgentReady(page, "files viewer")
       await page.keyboard.press("Escape")
       await page.keyboard.press("Escape")

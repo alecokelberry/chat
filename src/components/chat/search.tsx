@@ -8,8 +8,8 @@ import {
   useDialogShortcut,
   type DialogController,
 } from "@/components/ui/dialog"
-import type { FilesSeed } from "@/components/library/library-files"
-import type { ActionTools } from "@/components/chat/search-actions"
+import type { FilesSeed } from "@/lib/chat/library-items"
+import type { PanelTools } from "@/components/chat/search-actions"
 import { SidebarSearchTrigger } from "@/components/ui/sidebar"
 
 const SEARCH_SHORTCUT = "mod+k"
@@ -98,7 +98,7 @@ export function SearchDialog({
 }: {
   controller: DialogController
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
   seed?: FilesSeed
   onSeedUsed?: () => void
 }) {

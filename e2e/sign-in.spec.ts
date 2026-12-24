@@ -7,6 +7,8 @@ import {
   expect,
   expectSignedInAs,
   hydrated,
+  searchDialog,
+  settled,
   sidebar,
   signInAsDev,
   signInAsOwner,
@@ -131,6 +133,26 @@ test("a passkey this server doesn't know isn't offered", async ({
 
 // A session that ends while the app is open (signed out in another tab, or expired): the next page that
 // loads data goes to sign-in, not to an error screen or an empty page.
+test.describe(() => {
+  // The list's failed request is logged on its way to sign-in.
+  test.use({ allowedProblems: [/Couldn't load the files/] })
+
+  test("Files opened after the session ended goes to sign in", async ({
+    page,
+    context,
+  }) => {
+    await signInAsDev(page)
+    await hydrated(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    const files = searchDialog(page).getByRole("radio", { name: "Files" })
+    await expect(files).toBeVisible()
+    await settled(page)
+    await context.clearCookies()
+    await files.click()
+    await expect(page).toHaveURL(/\/sign-in$/)
+  })
+})
+
 test("an old Library link opened after the session ended goes to sign in", async ({
   page,
   context,

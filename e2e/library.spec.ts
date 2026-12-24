@@ -5,7 +5,9 @@ import type { Page } from "@playwright/test"
 import {
   deleteChatAt,
   expect,
-  hydrated,
+  openFiles,
+  searchDialog,
+  viewerOf,
   pick,
   questions,
   replies,
@@ -28,7 +30,7 @@ import {
 const SMALL = "e2e/fixtures/small.jpg" // 400 × 300
 const NOTES = "e2e/fixtures/notes.pdf"
 
-const library = (page: Page) => page.getByRole("dialog", { name: "Search" })
+const library = searchDialog
 /** The Library's files, each a list item: the file, then its ⋯. */
 const files = (page: Page) => library(page).getByRole("listitem")
 const row = (page: Page, name: string) =>
@@ -54,18 +56,7 @@ async function sendFiles(page: Page, tag: string) {
   return { photo, notes }
 }
 
-async function openLibrary(page: Page) {
-  await hydrated(page)
-  await page.keyboard.press("ControlOrMeta+k")
-  await library(page).getByRole("tab", { name: "Files" }).click()
-  await expect(
-    library(page).getByRole("tablist", { name: "Show" })
-  ).toBeVisible()
-}
-
-/** The image viewer: the full-screen dialog holding the carousel. */
-const viewerOf = (page: Page) =>
-  page.getByRole("dialog").and(page.locator("[data-nested]"))
+const openLibrary = openFiles
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -305,9 +296,9 @@ test("Documents finds a text file by a part of its name; reopening Search starts
   await page.keyboard.press("Escape")
   await page.keyboard.press("ControlOrMeta+k")
   await expect(
-    library(page).getByRole("tab", { name: "Chats" })
-  ).toHaveAttribute("aria-selected", "true")
-  await library(page).getByRole("tab", { name: "Files" }).click()
+    library(page).getByRole("radio", { name: "Chats" })
+  ).toHaveAttribute("aria-checked", "true")
+  await library(page).getByRole("radio", { name: "Files" }).click()
   await expect(search).toHaveValue("")
 })
 
@@ -318,8 +309,8 @@ test("Search's Files action opens Files, and an old /library link opens it on it
   await page.keyboard.press("ControlOrMeta+k")
   await page.getByRole("option", { name: "Files", exact: true }).click()
   await expect(
-    library(page).getByRole("tab", { name: "Files" })
-  ).toHaveAttribute("aria-selected", "true")
+    library(page).getByRole("radio", { name: "Files" })
+  ).toHaveAttribute("aria-checked", "true")
   await expect(library(page).getByRole("tab", { name: "All" })).toBeVisible()
   await page.keyboard.press("Escape")
 
@@ -333,6 +324,18 @@ test("Search's Files action opens Files, and an old /library link opens it on it
     library(page).getByRole("searchbox", { name: "Search files" })
   ).toHaveValue("zzz-no-such-file")
   await expect(library(page)).toContainText("No files found")
+})
+
+// ?data=empty is the dev preview of an account with nothing: each tab says what shows there.
+test("each Files tab has its own empty state", async ({ page }) => {
+  await signInAsDev(page)
+  await page.goto("/?data=empty")
+  const dialog = await openLibrary(page)
+  await expect(dialog).toContainText("No files yet")
+  await dialog.getByRole("tab", { name: "Images" }).click()
+  await expect(dialog).toContainText("No images yet")
+  await dialog.getByRole("tab", { name: "Documents" }).click()
+  await expect(dialog).toContainText("No documents yet")
 })
 
 // In the installed iPhone app Download opens the share sheet, and its ⋯ menu closes with the tap.

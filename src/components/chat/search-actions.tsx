@@ -28,6 +28,8 @@ export const ACTIONS: readonly {
   shortcut?: string
   icon: ComponentType<{ "aria-hidden"?: boolean }>
   computerOnly?: true
+  /** Runs without closing Search. */
+  stays?: true
   confirm?: string
   note: string
 }[] = [
@@ -44,6 +46,7 @@ export const ACTIONS: readonly {
     note: "Browse files and images from every chat",
     label: "Files",
     icon: FilesIcon,
+    stays: true,
   },
   {
     value: "action:theme",
@@ -90,7 +93,13 @@ export const ACTION_VALUES: ReadonlySet<string> = new Set(
   ACTIONS.map((action) => action.value)
 )
 
-export type ActionTools = {
+/** What the host gives Search; its Chats side adds `showFiles`. */
+export type PanelTools = {
   settings: SettingsController
   toggleSidebar: () => void
+}
+
+export type ActionTools = PanelTools & {
+  /** Switches Search to Files; `byKeys` when a key press chose it. */
+  showFiles: (byKeys: boolean) => void
 }

@@ -37,3 +37,20 @@ export const downloadName = (item: Pick<LibraryItem, "name" | "kind">) =>
 
 export const fileUrl = (item: LibraryItem) =>
   `/api/chats/${item.chatId}/files/${item.messageId}/${item.part}?v=${item.seq}`
+
+export const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
+  values.find((known) => known === value)
+
+/** Where Search opens on Files: a tab and a file name, as a /library link carried them. */
+export type FilesSeed = { tab?: LibraryTab; q?: string }
+
+export const parseFilesSeed = (
+  search: Record<string, unknown>,
+  nameMax: number
+): FilesSeed => ({
+  tab: oneOf(LIBRARY_TABS, search.tab),
+  q:
+    typeof search.q === "string" && search.q !== ""
+      ? search.q.slice(0, nameMax)
+      : undefined,
+})

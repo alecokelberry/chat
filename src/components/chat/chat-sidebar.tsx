@@ -16,7 +16,7 @@ import {
 } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
 
-import type { FilesSeed } from "@/components/library/library-files"
+import type { FilesSeed } from "@/lib/chat/library-items"
 import { AccountRow, type Account } from "@/components/chat/account-row"
 import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"

@@ -7,6 +7,7 @@ import {
   findWords,
   greeting,
   madeUpWord,
+  openFiles,
   pick,
   pickModel,
   questions,
@@ -110,9 +111,7 @@ test("a private chat answers, then never reaches the list, Search or the Library
   await expect(search).toBeHidden()
 
   // The Library holds the saved chat's file only.
-  await page.keyboard.press("ControlOrMeta+k")
-  const library = page.getByRole("dialog", { name: "Search" })
-  await library.getByRole("tab", { name: "Files" }).click()
+  const library = await openFiles(page)
   await expect(
     library.getByRole("listitem").filter({ hasText: shown })
   ).toBeVisible()

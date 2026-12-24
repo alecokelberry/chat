@@ -16,7 +16,7 @@ import { ChatSidebar } from "@/components/chat/chat-sidebar"
 import { WarmAgentProvider } from "@/components/chat/warm-agent"
 import { DemoBar } from "@/components/ui/demo-bar"
 import { SkipLink } from "@/components/ui/skip-link"
-import { LIBRARY_TABS, type LibraryTab } from "@/lib/chat/library-items"
+import { parseFilesSeed, type FilesSeed } from "@/lib/chat/library-items"
 import { getApp, NAME_MAX } from "@/lib/chat/list"
 import {
   type DataState,
@@ -32,14 +32,10 @@ export const Route = createFileRoute("/_app")({
   // find, tab and q carry an old /library link to Search's Files side (see /library).
   validateSearch: (
     search: Record<string, unknown>
-  ): { data?: DataState; find?: "files"; tab?: LibraryTab; q?: string } => ({
+  ): FilesSeed & { data?: DataState; find?: "files" } => ({
     data: parseDataState(search.data),
     find: search.find === "files" ? "files" : undefined,
-    tab: LIBRARY_TABS.slice(1).find((known) => known === search.tab),
-    q:
-      typeof search.q === "string" && search.q !== ""
-        ? search.q.slice(0, NAME_MAX)
-        : undefined,
+    ...parseFilesSeed(search, NAME_MAX),
   }),
   search: { middlewares: [retainSearchParams(["data"])] },
   // Never stale on its own, so only an invalidate loads it again.

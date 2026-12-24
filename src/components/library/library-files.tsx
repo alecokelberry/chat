@@ -1,6 +1,6 @@
 // The Files side of Search: every image and document attached to a question, in Grok's layout, under day
-// groups. Tab and name search start from what Search was opened with (a /library link); view and order live in
-// a cookie. Pages load as the list's end scrolls into view. Search loads this apart, when Files opens.
+// groups. Search holds the tab and name (so a switch to Chats and back keeps them); view and order live in a
+// cookie. Pages load as the list's end scrolls into view. Search loads this apart, when Files opens.
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearch } from "@tanstack/react-router"
 import {
@@ -47,6 +47,7 @@ import {
   LIBRARY_ORDERS,
   LIBRARY_PAGE,
   LIBRARY_TABS,
+  oneOf,
   type LibraryItem,
   type LibraryOrder,
   type LibraryQuery,
@@ -62,12 +63,7 @@ import {
 } from "@/lib/library-view"
 import { cn } from "@/lib/utils"
 
-export type FilesSeed = { tab?: LibraryTab; q?: string }
-
 type Query = Omit<LibraryQuery, "cursor">
-
-const oneOf = <T extends string>(values: readonly T[], value: unknown) =>
-  values.find((known) => known === value)
 
 const TABS: Record<
   LibraryTab,
@@ -101,18 +97,22 @@ const KIND = { image: "Image", pdf: "PDF", text: "Text" } as const
 const TYPING_PAUSE = 250
 
 export default function LibraryFiles({
-  seed,
-  switcher,
+  tab,
+  name,
+  onTab,
+  onName,
+  focusField,
   onLeave,
 }: {
-  seed?: FilesSeed
-  /** Search's Chats | Files switch, shown under the search field. */
-  switcher: ReactNode
+  tab: LibraryTab
+  name: string
+  onTab: (tab: LibraryTab) => void
+  onName: (name: string) => void
+  /** Focus the name field, when Files opens from a key press in Chats' field. */
+  focusField: boolean
   /** Called when a file's chat opens, so Search can close. */
   onLeave: () => void
 }) {
-  const [tab, setTab] = useState<LibraryTab>(seed?.tab ?? "all")
-  const [name, setName] = useState(seed?.q ?? "")
   const [look, setLook] = useState(libraryLook)
   // Chats from before the index existed show up after it catches up.
   const [indexed, setIndexed] = useState(0)
@@ -128,16 +128,15 @@ export default function LibraryFiles({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-        <NameSearch name={name} onChange={setName} />
+        <NameSearch name={name} onChange={onName} focusField={focusField} />
         {/* A computer has Escape. */}
         <DialogClose glass className="pointer-fine:hidden" />
       </div>
-      {switcher}
       <Tabs
         value={tab}
         onValueChange={(value) => {
           const picked = oneOf(LIBRARY_TABS, value)
-          if (picked !== undefined) setTab(picked)
+          if (picked !== undefined) onTab(picked)
         }}
         className="min-h-0 flex-1"
       >
@@ -168,12 +167,14 @@ export default function LibraryFiles({
         </div>
         <TabsContent value={tab} className="min-h-0 flex-1 overflow-y-auto">
           <div className="pb-3">
-            <Results
-              key={`${indexed}:${JSON.stringify(query)}`}
-              query={query}
-              view={look.view}
-              onLeave={onLeave}
-            />
+            <div className="pb-safe">
+              <Results
+                key={`${indexed}:${JSON.stringify(query)}`}
+                query={query}
+                view={look.view}
+                onLeave={onLeave}
+              />
+            </div>
           </div>
         </TabsContent>
       </Tabs>
@@ -238,10 +239,16 @@ function Results({
 function NameSearch({
   name,
   onChange,
+  focusField,
 }: {
   name: string
   onChange: (name: string) => void
+  focusField: boolean
 }) {
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (focusField) field.current?.focus()
+  }, [focusField])
   const [typed, setTyped] = useState(name)
   const [sent, setSent] = useState(name)
   if (name !== sent) {
@@ -261,6 +268,7 @@ function NameSearch({
       <SearchIcon aria-hidden />
       <Input
         type="search"
+        ref={field}
         aria-label="Search files"
         placeholder="Search…"
         maxLength={NAME_MAX}

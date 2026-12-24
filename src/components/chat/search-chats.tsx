@@ -15,15 +15,20 @@ import type { UIMessage } from "ai"
 import { CircleXIcon, EllipsisIcon, PencilIcon } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
-import type { FilesSeed } from "@/components/library/library-files"
+import type { FilesSeed, LibraryTab } from "@/lib/chat/library-items"
 
 import {
   ACTION_VALUES,
   actionOf,
   ACTIONS,
   type ActionTools,
+  type PanelTools,
 } from "@/components/chat/search-actions"
-import { SideSwitch, type Side } from "@/components/chat/search-side"
+import {
+  FilesBoundary,
+  SideSwitch,
+  type Side,
+} from "@/components/chat/search-side"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList } from "@/components/chat/chat-list"
 import { ThreadPreview } from "@/components/chat/thread"
@@ -96,7 +101,7 @@ export function SearchPanel({
   controller: DialogController
   content: RefObject<HTMLDivElement | null>
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
   /** Opens on Files with this tab and name, as a /library link asks. */
   seed?: FilesSeed
   onSeedUsed?: () => void
@@ -141,7 +146,7 @@ export function SearchPanel({
 
 const LibraryFiles = lazy(() => import("@/components/library/library-files"))
 
-/** Chats or Files under one search field row; Files (the old Library) loads when it first opens. */
+/** Chats or Files under one switch; Files (the old Library) loads when it first opens. The tab and name live here, so a trip to Chats and back keeps them. */
 function SearchBody({
   close,
   onPick,
@@ -152,40 +157,56 @@ function SearchBody({
 }: {
   close: () => void
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
   seed?: FilesSeed
   settled: boolean
   takeTyping: () => string
 }) {
   const [side, setSide] = useState<Side>(seed === undefined ? "chats" : "files")
-  const switcher = <SideSwitch side={side} onSide={setSide} />
+  const [tab, setTab] = useState<LibraryTab>(seed?.tab ?? "all")
+  const [name, setName] = useState(seed?.q ?? "")
+  // Files opened by Enter on the Files action: the field it came from is gone, so Files' takes focus.
+  const [fromKeys, setFromKeys] = useState(false)
   useEffect(() => {
     // Only Chats' field takes the letters typed while Search opened.
     if (side === "files") takeTyping()
   }, [side, takeTyping])
-  if (side === "files")
-    return (
-      <Suspense fallback={switcher}>
-        <LibraryFiles
-          seed={seed}
-          switcher={switcher}
-          onLeave={() => {
-            onPick?.()
-            close()
-          }}
-        />
-      </Suspense>
-    )
   return (
-    <SearchChats
-      close={close}
-      onPick={onPick}
-      tools={tools}
-      settled={settled}
-      takeTyping={takeTyping}
-      switcher={switcher}
-      onFiles={() => setSide("files")}
-    />
+    <>
+      {side === "files" ? (
+        <FilesBoundary>
+          <Suspense fallback={null}>
+            <LibraryFiles
+              tab={tab}
+              name={name}
+              onTab={setTab}
+              onName={setName}
+              focusField={fromKeys}
+              onLeave={() => {
+                onPick?.()
+                close()
+              }}
+            />
+          </Suspense>
+        </FilesBoundary>
+      ) : (
+        <SearchChats
+          close={close}
+          onPick={onPick}
+          tools={{
+            ...tools,
+            showFiles: (byKeys) => {
+              setFromKeys(byKeys)
+              setSide("files")
+            },
+          }}
+          settled={settled}
+          takeTyping={takeTyping}
+        />
+      )}
+      {/* Last in the page, so a field is what Search's first focus lands on, and shown first; one instance, so a switch keeps focus. */}
+      <SideSwitch side={side} onSide={setSide} className="order-first" />
+    </>
   )
 }
 
@@ -322,16 +343,12 @@ function SearchChats({
   tools,
   settled,
   takeTyping,
-  switcher,
-  onFiles,
 }: {
   close: () => void
   onPick?: () => void
   tools: ActionTools
   settled: boolean
   takeTyping: () => string
-  switcher: ReactNode
-  onFiles: () => void
 }) {
   const { chats } = useChatList()
   const navigate = useNavigate()
@@ -352,8 +369,10 @@ function SearchChats({
   const actionItems: CommandDataItem[] = ACTIONS.filter(
     (action) => !(action.computerOnly && phone === true)
   ).map(({ value, label }) => ({ value, label }))
-  function runAction(value: string) {
+  function runAction(value: string, event?: Event) {
     switch (value) {
+      case "action:files":
+        return tools.showFiles(event instanceof KeyboardEvent)
       case "action:theme":
         return toggleTheme()
       case "action:settings":
@@ -428,11 +447,10 @@ function SearchChats({
       autoHighlight
       defaultValue="action:new-chat"
       onAction={(value, { event }) => {
-        if (value === "action:files") return onFiles()
         const action = actionOf(value)
         if (action !== undefined && action.to === undefined) {
-          runAction(value)
-          close()
+          runAction(value, event)
+          if (action.stays !== true) close()
           return
         }
         if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) {
@@ -507,7 +525,6 @@ function SearchChats({
           }
         }}
       />
-      {switcher}
       <RowContext value={rows}>
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 w-full flex-col md:w-dialog-list md:shrink-0">
