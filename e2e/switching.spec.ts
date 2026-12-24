@@ -398,7 +398,11 @@ test("Stop takes back a question that could not connect", async ({ page }) => {
   await field.fill(text)
   await page.keyboard.press("Enter")
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
+  await expect(page.getByRole("alert")).toContainText("Can't connect.", {
+    timeout: 15_000,
+  })
   await page.getByRole("button", { name: "Stop" }).click()
+  await expect(page.getByRole("alert")).toHaveCount(0)
   await expect(field).toHaveValue(text)
   await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0)
   await expect(questions(page)).toHaveCount(0)

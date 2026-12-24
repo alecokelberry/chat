@@ -51,12 +51,31 @@ const sentWith = (model: ModelKey) => ({
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 })
 
+const CONNECT_MS = 8000
+
+/** True once a send has waited `CONNECT_MS` on a socket that won't open; `again` starts the wait over (#587). */
+function useConnectTimeout(waiting: boolean) {
+  const [attempt, setAttempt] = useState(0)
+  const [stalledAt, setStalledAt] = useState(-1)
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => setStalledAt(attempt), CONNECT_MS)
+    return () => clearTimeout(timer)
+  }, [waiting, attempt])
+  return {
+    stalled: waiting && stalledAt === attempt,
+    again: () => setAttempt(attempt + 1),
+  }
+}
+
 function shownError(
   loadFailed: boolean,
+  stalled: boolean,
   status: ChatStatus,
   error: Error | undefined
 ) {
   if (loadFailed) return "Couldn't load this chat."
+  if (stalled) return "Can't connect."
   if (status === "error") return error?.message ?? "Request failed."
 }
 
@@ -115,6 +134,7 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
     messages,
     status
   )
+  const connection = useConnectTimeout(waiting.unsent && !open)
   const sent = useRef(false)
   const composer = useRef<ComposerHandle>(null)
   useEffect(() => {
@@ -159,10 +179,14 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
         messages={shown}
         busy={busy}
         stopped={stopped}
-        error={shownError(fresh.failed, status, error)}
+        error={shownError(fresh.failed, connection.stalled, status, error)}
         onRetry={() => {
           if (previewing) return
           if (fresh.failed) return void fresh.retry()
+          if (connection.stalled) {
+            agent.reconnect()
+            return connection.again()
+          }
           setStopped(false)
           void regenerate()
         }}
