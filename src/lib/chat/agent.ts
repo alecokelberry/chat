@@ -326,6 +326,8 @@ export class ChatAgent extends AIChatAgent<Env> {
   private async indexTurn() {
     try {
       await syncChatIndex(this.env.DB, this.owner, this.messages, !this.indexed)
+      // The list's preview comes from this index, so tabs reload it now.
+      this.broadcast(CHATS_CHANGED)
     } catch (error) {
       console.error("Couldn't index the chat's words for Search", error)
     }
