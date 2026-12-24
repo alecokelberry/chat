@@ -102,10 +102,23 @@ export function RenameField({
     if (value !== null) rename(chat, value)
     if (focused) requestAnimationFrame(() => returnFocus.current?.focus())
   }
+  // ✕ and ✓ end the edit a moment after the click: closing at once removes the focused field while the finger is still lifting, and iOS can drop the touch's pointerup (the next press then isn't primary, so a long-press opens the chat).
+  const later = (value: string | null) => {
+    window.setTimeout(() => finish(value), 120)
+  }
   useEffect(() => {
-    field.current?.focus()
-    field.current?.select()
-    if (field.current !== null) field.current.scrollLeft = 0
+    const input = field.current
+    if (input === null) return
+    const coarse = matchMedia("(pointer: coarse)").matches
+    if (coarse) {
+      // With the whole title selected, iOS holds back the end of a touch on ✕ or ✓ until the next tap, so on touch the caret goes to the end. It is set before focus: moving a caret in a focused field makes iOS scroll to it, and a caret off the start of a long title pans the drawer.
+      input.setSelectionRange(input.value.length, input.value.length)
+      input.focus({ preventScroll: true })
+    } else {
+      input.focus()
+      input.select()
+    }
+    input.scrollLeft = coarse ? input.scrollWidth : 0
   }, [])
   return (
     <>
@@ -126,8 +139,8 @@ export function RenameField({
         }}
       />
       <EditActions
-        onCancel={() => finish(null)}
-        onSave={() => finish(field.current?.value ?? null)}
+        onCancel={() => later(null)}
+        onSave={() => later(field.current?.value ?? null)}
       />
     </>
   )

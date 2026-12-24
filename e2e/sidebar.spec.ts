@@ -7,6 +7,7 @@ import {
   expect,
   expectNoHeldStart,
   greeting,
+  longPress,
   openDrawer,
   recordStartTimes,
   savedMessages,
@@ -15,7 +16,6 @@ import {
   showAllChats,
   signInAsDev,
   signInAsOwner,
-  tapInSheet,
   test,
 } from "./session"
 
@@ -810,35 +810,41 @@ test.describe("on a phone", () => {
     await expect(drawer).toBeHidden()
   })
 
-  // Touch has no hover: every row's … shows, its menu is a sheet (the
-  // …'s own square marks it, not the whole row, as on a computer), and
-  // Rename edits the row without closing the drawer.
+  // Touch has no hover and no …: a long-press on a row opens its menu at
+  // the finger, a short tap still opens the chat, and Rename edits the row
+  // without closing the drawer.
   test("a row's menu works in the drawer", async ({ page }) => {
     await startChat(page, "Rename from my phone")
     const drawer = await openDrawer(page)
     const row = drawer
       .getByRole("listitem")
       .filter({ has: page.locator("a[aria-current=page]") })
-    await row.getByRole("button", { name: /^Actions for / }).tap()
-    const sheet = page.locator('[data-slot="menu-content"]')
-    await expect(sheet).toHaveAttribute("data-presentation", "sheet")
+    const link = row.getByRole("link")
     const opener = row.getByRole("button", { name: /^Actions for / })
-    await expect(opener).toHaveAttribute("data-open")
-    await expect(opener).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
-    await tapInSheet(sheet, page.getByRole("menuitem", { name: "Rename" }))
+    // Nothing shows to tap: the … is there for screen readers only.
+    expect((await opener.boundingBox())?.width).toBeLessThanOrEqual(1)
+    await longPress(page, link)
+    const sheet = page.locator('[data-slot="menu-content"]')
+    await expect(sheet).toHaveAttribute("data-presentation", "popover")
+    // The press that opened it didn't also open the chat.
+    await expect(drawer).toBeVisible()
+    await page.getByRole("menuitem", { name: "Rename" }).tap()
     // The keyboard's Return reads Done.
     await expect(titleField(page)).toHaveAttribute("enterkeyhint", "done")
-    // Escape cancels the rename, not the drawer, and focus goes back to
-    // the row's ….
-    const actions = row.getByRole("button", { name: /^Actions for / })
+    // The title isn't selected on touch (iOS would hold back the end of a tap on ✕ or ✓): the caret sits at its end.
+    expect(
+      await titleField(page).evaluate(
+        (el: HTMLInputElement) => el.selectionEnd === el.selectionStart
+      )
+    ).toBe(true)
+    // Escape cancels the rename, not the drawer.
     await page.keyboard.press("Escape")
     await expect(titleField(page)).toBeHidden()
     await expect(drawer).toBeVisible()
-    await expect(actions).toBeFocused()
     await expect(row.getByRole("link")).toHaveText(TITLE)
 
-    await actions.tap()
-    await tapInSheet(sheet, page.getByRole("menuitem", { name: "Rename" }))
+    await longPress(page, row.getByRole("link"))
+    await page.getByRole("menuitem", { name: "Rename" }).tap()
     // A long, non-Latin title stays one row inside the drawer.
     const name = unique(
       "名前を変えたとても長いチャットのタイトルがここに続きます"
@@ -852,6 +858,21 @@ test.describe("on a phone", () => {
       () => document.documentElement.scrollWidth > window.innerWidth
     )
     expect(wide).toBe(false)
+  })
+
+  // A long-press doesn't open its row, and a press while a rename is open only ends the rename: neither opens the chat under the finger.
+  test("a tap on another row while renaming only ends the rename", async ({
+    page,
+  }) => {
+    await startChat(page, "Another row")
+    await page.goto("/")
+    const drawer = await openDrawer(page)
+    await longPress(page, drawer.getByRole("link", { name: "Seeded pinned" }))
+    await page.getByRole("menuitem", { name: "Rename" }).tap()
+    await titleField(page).waitFor()
+    await drawer.getByRole("link", { name: TITLE }).first().tap()
+    await expect(titleField(page)).toBeHidden()
+    await expect(page).toHaveURL(/\/$/)
   })
 
   // A long list opens with a screenful and fills in once the drawer has

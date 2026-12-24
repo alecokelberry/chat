@@ -5,6 +5,7 @@ import { CheckIcon } from "lucide-react"
 import {
   Menu as MenuPrimitive,
   MenuContent as MenuContentPrimitive,
+  MenuContextTrigger as DropdownMenuContextTrigger,
   MenuGroup as DropdownMenuGroup,
   MenuGroupLabel as MenuGroupLabelPrimitive,
   MenuItem as MenuItemPrimitive,
@@ -104,6 +105,7 @@ function DropdownMenuLabel({
 export {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuContextTrigger,
   DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,

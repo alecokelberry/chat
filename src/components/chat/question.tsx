@@ -7,8 +7,9 @@ import {
   useState,
   type ComponentProps,
 } from "react"
-import { CheckIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react"
+import { CheckIcon, CopyIcon, PencilIcon, PlusIcon, XIcon } from "lucide-react"
 
+import { useHoldGuard } from "@/lib/hold-guard"
 import type { Attachment } from "@/lib/chat/documents"
 import {
   AttachmentsInput,
@@ -17,8 +18,18 @@ import {
   QuestionAttachments,
   useAttachments,
 } from "@/components/chat/attachments"
-import { CopyAction, MessageAction } from "@/components/chat/message-action"
+import {
+  CopyAction,
+  copyText,
+  MessageAction,
+} from "@/components/chat/message-action"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuContextTrigger,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu"
 import { Message, MessageContent } from "@/components/ui/message"
 import { MessageToolbar } from "@/components/ui/message-toolbar"
 import { Textarea } from "@/components/ui/textarea"
@@ -43,6 +54,7 @@ export function Question({
   const [editing, setEditing] = useState(false)
   const editButton = useRef<HTMLButtonElement>(null)
   const wasEditing = useRef(false)
+  const hold = useHoldGuard()
 
   useEffect(() => {
     if (editing) wasEditing.current = true
@@ -62,28 +74,56 @@ export function Question({
       />
     )
 
+  // On touch the icons hide and a long-press on the question opens this menu instead; a computer keeps the icons.
   return (
-    <Message align="end">
-      <MessageContent>
-        <QuestionAttachments attachments={attachments} />
-        {text !== "" && <QuestionBubble>{text}</QuestionBubble>}
-        <MessageToolbar
-          aria-label="Question actions"
-          reveal="hover"
-          align="end"
-        >
-          <MessageAction
-            ref={editButton}
-            label="Edit message"
-            onClick={() => setEditing(true)}
-            disabled={busy}
+    <DropdownMenu onOpenChange={hold.onOpenChange}>
+      <DropdownMenuContextTrigger
+        role="group"
+        aria-label="Your question"
+        render={<Message align="end" />}
+      >
+        <MessageContent>
+          <QuestionAttachments attachments={attachments} />
+          {text !== "" && (
+            <QuestionBubble className="pointer-coarse:select-none pointer-coarse:no-touch-callout">
+              {text}
+            </QuestionBubble>
+          )}
+          <MessageToolbar
+            aria-label="Question actions"
+            reveal="hover"
+            menuOnTouch
+            align="end"
           >
-            <PencilIcon aria-hidden />
-          </MessageAction>
-          {text !== "" && <CopyAction text={text} label="Copy message" />}
-        </MessageToolbar>
-      </MessageContent>
-    </Message>
+            <MessageAction
+              ref={editButton}
+              label="Edit message"
+              onClick={() => setEditing(true)}
+              disabled={busy}
+            >
+              <PencilIcon aria-hidden />
+            </MessageAction>
+            {text !== "" && <CopyAction text={text} label="Copy message" />}
+          </MessageToolbar>
+        </MessageContent>
+      </DropdownMenuContextTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuItem disabled={busy} onSelect={() => setEditing(true)}>
+          <PencilIcon aria-hidden />
+          Edit
+        </DropdownMenuItem>
+        {text !== "" && (
+          <DropdownMenuItem
+            onSelect={() => {
+              void copyText(text)
+            }}
+          >
+            <CopyIcon aria-hidden />
+            Copy
+          </DropdownMenuItem>
+        )}
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

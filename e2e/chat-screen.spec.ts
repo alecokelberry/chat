@@ -1,6 +1,14 @@
 import type { Locator, Page } from "@playwright/test"
 
-import { expect, send, settled, signInAsDev, test } from "./session"
+import {
+  expect,
+  longPress,
+  questions,
+  send,
+  settled,
+  signInAsDev,
+  test,
+} from "./session"
 
 // The chat screen's feel, as the archived Chat had it: where a new chat's
 // greeting sits, what a tap does to the composer on a phone, the waiting
@@ -255,7 +263,8 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("article", { name: "Reply" })).toContainText(
       "Done."
     )
-    await page.getByRole("button", { name: "Edit" }).tap()
+    await longPress(page, questions(page).first())
+    await page.getByRole("menuitem", { name: "Edit" }).tap()
     const field = page.getByRole("textbox", { name: "Edit question" })
     await expect(field).toBeFocused()
     // The field is out of sight for the frame it takes focus; the keyboard opens after that.

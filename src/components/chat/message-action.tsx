@@ -12,12 +12,24 @@ import { Button } from "@/components/ui/button"
 
 type ActionSize = ComponentProps<typeof Button>["size"]
 import { MessageToolbarButton } from "@/components/ui/message-toolbar"
+import { toast } from "@/components/ui/toast"
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip"
 import { cn } from "@/lib/utils"
+
+/** Copies `text`; a failure shows a toast, so both Copy buttons (the icon and the long-press menu) report it alike. Resolves to whether it copied. */
+export function copyText(text: string) {
+  return navigator.clipboard.writeText(text).then(
+    () => true,
+    () => {
+      toast.error("Couldn't copy")
+      return false
+    }
+  )
+}
 
 export function MessageAction({
   ref,
@@ -81,12 +93,9 @@ export function CopyAction({
       label={copied ? "Copied" : label}
       size={size}
       onClick={() => {
-        navigator.clipboard
-          .writeText(typeof text === "function" ? text() : text)
-          .then(
-            () => setCopied(true),
-            () => undefined
-          )
+        void copyText(typeof text === "function" ? text() : text).then(
+          (ok) => ok && setCopied(true)
+        )
       }}
     >
       <span className="grid *:col-start-1 *:row-start-1 *:transition-swap">

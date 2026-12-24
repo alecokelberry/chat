@@ -13,6 +13,7 @@ import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon, LibraryIcon } from "lucide-react"
 
 import { AccountMenu, type Account } from "@/components/chat/account-menu"
+import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/components/settings/settings-dialog"
 import {
   DropdownMenu,
+  DropdownMenuContextTrigger,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -365,6 +367,8 @@ function ChatList({
     setAll(true)
   }
   const stopRenaming = () => setRenaming(null)
+  // A press while a rename is open ends the rename; it doesn't also open the chat under the finger (the keyboard closing moves the rows, and a long-press would land on a link).
+  const pressedWhileRenaming = useRef(false)
   const rows = (chats: ChatSummary[]) =>
     chats.map((chat) => (
       <ChatRow
@@ -386,7 +390,19 @@ function ChatList({
       fade
       className="-mt-list-overlap flex-1 fade-size-long group-data-[collapsible=icon]/sidebar:hidden"
     >
-      <div ref={list} className="pt-list-overlap pb-2">
+      <div
+        ref={list}
+        className="pt-list-overlap pb-2"
+        onPointerDownCapture={() => {
+          pressedWhileRenaming.current = renaming !== null
+        }}
+        onClickCapture={(event) => {
+          if (!pressedWhileRenaming.current) return
+          pressedWhileRenaming.current = false
+          if (event.target instanceof Element && event.target.closest("a"))
+            event.preventDefault()
+        }}
+      >
         {pinned.map((group) => (
           <ChatGroup key={group.label} label={group.label}>
             {rows(group.chats)}
@@ -472,34 +488,55 @@ function ChatRow({
 }) {
   const chat = { id, title, pinned }
   const action = useRef<HTMLButtonElement>(null)
+  const hold = useHoldGuard()
+  const link = useRef<HTMLButtonElement>(null)
+  // On touch the ⋯ is hidden from the eye, so focus goes back to the row itself, not to a control nobody sees.
+  const focusTarget = () =>
+    matchMedia("(pointer: coarse)").matches ? link.current : action.current
+  const rowFocus = {
+    get current() {
+      return focusTarget()
+    },
+  }
   const name = title ?? "New chat"
   useEffect(() => {
     if (movedRow?.id !== id) return
-    if (Date.now() < movedRow.until) action.current?.focus()
+    if (Date.now() < movedRow.until)
+      (matchMedia("(pointer: coarse)").matches ? link : action).current?.focus()
     movedRow = null
   }, [id])
   if (renaming)
     return (
       <SidebarMenuItem>
         <SidebarRowEdit>
-          <RenameField chat={chat} onClose={onRenamed} returnFocus={action} />
+          <RenameField chat={chat} onClose={onRenamed} returnFocus={rowFocus} />
         </SidebarRowEdit>
       </SidebarMenuItem>
     )
+  // The menu sits inside the <li> (a popup renders in place); the trigger area adds no box of its own.
   return (
     <SidebarMenuItem>
-      {/* No router preload: it would fetch the session per row the pointer crosses. */}
-      <SidebarMenuButton
-        render={<Link to="/c/$id" params={{ id }} preload={false} />}
-        onClick={onPick}
-        {...chatIntent(id)}
-      >
-        <span dir="auto">{name}</span>
-      </SidebarMenuButton>
-      <DropdownMenu>
-        <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
-          <EllipsisIcon aria-hidden />
-        </SidebarMenuAction>
+      <DropdownMenu onOpenChange={hold.onOpenChange}>
+        <DropdownMenuContextTrigger
+          role="group"
+          aria-label={`Actions for ${name}`}
+          className="contents"
+        >
+          {/* No router preload: it would fetch the session per row the pointer crosses. */}
+          <SidebarMenuButton
+            render={<Link to="/c/$id" params={{ id }} preload={false} />}
+            onClick={onPick}
+            ref={link}
+            onClickCapture={hold.onClickCapture}
+            className="no-touch-callout"
+            {...chatIntent(id)}
+          >
+            <span dir="auto">{name}</span>
+          </SidebarMenuButton>
+          <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
+            <EllipsisIcon aria-hidden />
+          </SidebarMenuAction>
+        </DropdownMenuContextTrigger>
         <ChatMenuContent
           chat={chat}
           className="data-[presentation=popover]:w-sidebar-row"
