@@ -857,6 +857,12 @@
     opacity: 0.3;
   }
 }
+/* A reply that streamed keeps plain wrapping: `pretty` would reflow the last lines at every pause, and again once it ends. */
+@utility wrap-plain {
+  & :where(p, li, blockquote) {
+    text-wrap: wrap;
+  }
+}
 @utility stream-caret {
   & > * > :where(p, h1, h2, h3, h4, h5, h6):last-child::after,
   & > * > blockquote:last-child > :where(p):last-child::after,

@@ -95,10 +95,18 @@ export default function Reply({
 }) {
   const shown = useSmoothText(text, { streaming, stopped })
   const live = !stopped && (streaming || !shown.done)
+  const [streamed, setStreamed] = useState(live)
+  if (live && !streamed) setStreamed(true)
   const prepared = prepareMarkdown(shown.text, live)
   const { plugins, markdown } = usePlugins(prepared, live)
   return (
-    <div className={cn("typeset typeset-docs", live && "stream-caret")}>
+    <div
+      className={cn(
+        "typeset typeset-docs",
+        live && "stream-caret",
+        streamed && "wrap-plain"
+      )}
+    >
       <Streamdown
         prefix="sd"
         plugins={plugins}

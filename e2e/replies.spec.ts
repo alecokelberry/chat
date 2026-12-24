@@ -514,6 +514,22 @@ test("a finished reply, reloaded, has no fading words", async ({ page }) => {
   expect(await fadingWords(reply)).toEqual([])
 })
 
+test("a reply that streamed keeps plain wrapping, a reloaded one wraps prettily", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Hello burst")
+  const reply = page.getByRole("article", { name: "Reply" })
+  const wrapOf = () =>
+    reply.locator("p").evaluate((p) => getComputedStyle(p).textWrap)
+  await expect(reply).toHaveText(FULL, { timeout: 10_000 })
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  expect(await wrapOf()).toBe("wrap")
+  await page.reload()
+  await expect(reply).toHaveText(FULL)
+  expect(await wrapOf()).toBe("pretty")
+})
+
 test("under reduced motion no word fades", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await signInAsDev(page)
