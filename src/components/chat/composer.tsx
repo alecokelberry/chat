@@ -13,8 +13,10 @@ import { ArrowUpIcon, CheckIcon, SquareIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { useCoarsePointer } from "@/components/ui/preferences"
+import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { Spinner } from "@/components/ui/spinner"
 import { Textarea } from "@/components/ui/textarea"
+import { Toggle } from "@/components/ui/toggle"
 import {
   Tooltip,
   TooltipContent,
@@ -66,6 +68,7 @@ export function Composer({
   initialDraft,
   onDraft,
   isPrivate,
+  onPrivateChange,
   focusOnMount = false,
   busy = false,
   connecting = false,
@@ -78,6 +81,8 @@ export function Composer({
   initialDraft?: ComposerDraft
   onDraft?: (started: boolean) => void
   isPrivate?: boolean
+  /** On a new chat only: shows the Private toggle in the tool row. */
+  onPrivateChange?: (on: boolean) => void
   focusOnMount?: boolean
   busy?: boolean
   /** Its chat's socket isn't up yet: a press of Send is held (the words stay in the box) and goes the moment it is. */
@@ -187,6 +192,16 @@ export function Composer({
           <div className="flex items-center gap-x-1">
             <AttachButton controller={attachments.controller} />
             <ModelPicker value={model} onValueChange={onModelChange} />
+            {onPrivateChange !== undefined && (
+              <Toggle
+                variant="tool"
+                pressed={isPrivate === true}
+                onPressedChange={onPrivateChange}
+              >
+                <PrivateChatIcon aria-hidden />
+                Private
+              </Toggle>
+            )}
             <div className="ms-auto">
               <SendOrStop
                 busy={busy}
