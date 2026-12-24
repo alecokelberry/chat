@@ -37,3 +37,10 @@ export const downloadName = (item: Pick<LibraryItem, "name" | "kind">) =>
 
 export const fileUrl = (item: LibraryItem) =>
   `/api/chats/${item.chatId}/files/${item.messageId}/${item.part}?v=${item.seq}`
+
+/** The file's bytes; throws when the request fails, so an error page is never taken for the file. */
+export async function fetchFile(item: LibraryItem) {
+  const response = await fetch(fileUrl(item))
+  if (!response.ok) throw new Error(`File request failed: ${response.status}`)
+  return response.blob()
+}

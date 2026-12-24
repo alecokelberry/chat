@@ -36,6 +36,7 @@ import {
 } from "@/components/ui/tooltip"
 import {
   downloadName,
+  fetchFile,
   fileUrl,
   type LibraryItem,
 } from "@/lib/chat/library-items"
@@ -46,7 +47,7 @@ async function saveInApp(event: React.MouseEvent, item: LibraryItem) {
   if (!("standalone" in navigator) || navigator.standalone !== true) return
   event.preventDefault()
   try {
-    const blob = await (await fetch(fileUrl(item))).blob()
+    const blob = await fetchFile(item)
     const file = new File([blob], downloadName(item), { type: blob.type })
     if (!("canShare" in navigator) || !navigator.canShare({ files: [file] }))
       throw new Error("No sharing")
