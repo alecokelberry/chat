@@ -6,10 +6,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useRouter, useSearch } from "@tanstack/react-router"
 import { useAgentChat } from "@cloudflare/ai-chat/react"
-import type { ChatStatus } from "ai"
+import type { ChatStatus, UIMessage } from "ai"
 
 import { useListChanged } from "@/components/chat/chat-list"
-import { Composer } from "@/components/chat/composer"
+import { Composer, type ComposerHandle } from "@/components/chat/composer"
 import { Thread } from "@/components/chat/thread"
 import { useChatConnection } from "@/components/chat/chat-socket"
 import { useFreshMessages } from "@/components/chat/use-fresh-messages"
@@ -51,6 +51,20 @@ const sentWith = (model: ModelKey) => ({
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 })
 
+function shownError(
+  loadFailed: boolean,
+  status: ChatStatus,
+  error: Error | undefined
+) {
+  if (loadFailed) return "Couldn't load this chat."
+  if (status === "error") return error?.message ?? "Request failed."
+}
+
+const textOf = (message: UIMessage | undefined) =>
+  message?.parts
+    .map((part) => (part.type === "text" ? part.text : ""))
+    .join("") ?? ""
+
 const replying = (status: ChatStatus, isStreaming: boolean) =>
   status === "submitted" || status === "streaming" || isStreaming
 
@@ -88,15 +102,21 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
     resume: !isNew,
     syncMessagesToServer: false,
   })
-  useFreshMessages({
+  const fresh = useFreshMessages({
     id,
     enabled: !isNew && isPrivate !== true,
     open,
     messages,
     setMessages,
   })
-  const waiting = shownThread(first?.message, messages, status)
+  const [dropped, setDropped] = useState(false)
+  const waiting = shownThread(
+    dropped ? undefined : first?.message,
+    messages,
+    status
+  )
   const sent = useRef(false)
+  const composer = useRef<ComposerHandle>(null)
   useEffect(() => {
     if (isPrivate !== true) remember(id, messages)
   }, [id, isPrivate, messages])
@@ -104,7 +124,8 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
   const [model, setModel] = useState(first?.model ?? lastModel(messages).key)
 
   useEffect(() => {
-    if (first === undefined || sent.current || !(open || held)) return
+    if (first === undefined || dropped || sent.current || !(open || held))
+      return
     sent.current = true
     takeHandedOff(id)
     // The question shown while waiting is the one sent, so the thread swaps nothing.
@@ -113,7 +134,7 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
       parts: first.message.parts,
       metadata: sentWith(first.model),
     })
-  }, [first, sendMessage, id, open, held])
+  }, [first, dropped, sendMessage, id, open, held])
 
   const previewing = previewEnabled && data !== undefined
   const { thread } = waiting
@@ -138,11 +159,10 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
         messages={shown}
         busy={busy}
         stopped={stopped}
-        error={
-          status === "error" ? (error?.message ?? "Request failed.") : undefined
-        }
+        error={shownError(fresh.failed, status, error)}
         onRetry={() => {
           if (previewing) return
+          if (fresh.failed) return void fresh.retry()
           setStopped(false)
           void regenerate()
         }}
@@ -152,6 +172,8 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
       />
       <div className="mx-auto w-full max-w-composer px-2 pb-2 sm:px-0">
         <Composer
+          ref={composer}
+          connecting={!(open || held)}
           isPrivate={isPrivate}
           focusOnMount={isNew}
           busy={busy}
@@ -166,7 +188,13 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
             })
           }}
           onStop={() => {
-            if (waiting.unsent) return
+            if (waiting.unsent) {
+              // Never sent, so nothing runs: take the question back (#587).
+              takeHandedOff(id)
+              setDropped(true)
+              composer.current?.fill(textOf(first?.message))
+              return
+            }
             setStopped(true)
             return stop()
           }}

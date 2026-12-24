@@ -363,3 +363,43 @@ test("after an Edit, going back to the chat shows the new version", async ({
   await row(page, path).click()
   await expect(questions(page)).toHaveText([edited])
 })
+
+// A follow-up pressed in a saved chat before its socket opens waits in the
+// composer and goes once the socket is up; it isn't queued on a socket that
+// leaving the chat would drop with it (#585).
+test("a follow-up sent before the socket opens waits in the box", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const path = await startChat(page, unique("Follow me"))
+  const release = await holdSockets(page)
+  await page.goto(path)
+  await hydrated(page)
+  const more = unique("Sent while connecting")
+  const field = page.getByRole("textbox", { name: "Message" })
+  await field.fill(more)
+  await page.keyboard.press("Enter")
+  await expect(field).toHaveValue(more)
+  await expect(questions(page)).toHaveCount(1)
+  await release()
+  await expect(questions(page).last()).toHaveText(more)
+  await expect(replies(page)).toHaveCount(2)
+  await expect(field).toHaveValue("")
+})
+
+// Stop takes back a private chat's first question when its socket never opens (#587).
+test("Stop takes back a question that could not connect", async ({ page }) => {
+  await signInAsDev(page)
+  await holdSockets(page)
+  await page.goto("/private")
+  await hydrated(page)
+  const text = unique("Never connects")
+  const field = page.getByRole("textbox", { name: "Message" })
+  await field.fill(text)
+  await page.keyboard.press("Enter")
+  await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
+  await page.getByRole("button", { name: "Stop" }).click()
+  await expect(field).toHaveValue(text)
+  await expect(page.getByRole("button", { name: "Stop" })).toHaveCount(0)
+  await expect(questions(page)).toHaveCount(0)
+})
