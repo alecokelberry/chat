@@ -492,7 +492,7 @@ test.describe("on a touch phone", () => {
     await expect(sheet).toBeHidden()
     await expect(
       page.getByRole("button", { name: "Open sidebar" })
-    ).toBeVisible()
+    ).toBeFocused()
   })
 
   test("the drawer's Search opens a sheet over it, and the header has none", async ({
