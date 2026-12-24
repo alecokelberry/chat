@@ -528,7 +528,15 @@ function ChatRow({
         <DropdownMenuContextTrigger className="contents">
           {/* No router preload: it would fetch the session per row the pointer crosses. */}
           <SidebarMenuButton
-            render={<Link to="/c/$id" params={{ id }} preload={false} />}
+            render={
+              // Not draggable: iOS lifts a dragged link's row over the menu a long-press opens.
+              <Link
+                to="/c/$id"
+                params={{ id }}
+                preload={false}
+                draggable={false}
+              />
+            }
             onClick={onPick}
             ref={link}
             onClickCapture={hold.onClickCapture}
