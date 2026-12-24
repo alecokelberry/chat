@@ -5,7 +5,6 @@ import {
   type ComponentType,
   use,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -330,7 +329,6 @@ function SearchPreview({ id }: { id: string | null }) {
 
 type WordsItem = CommandDataItem & { line: MatchSegment[] }
 
-// Memos kept: the compiler skips this component (it reads a ref during render).
 function SearchChats({
   close,
   onPick,
@@ -358,13 +356,9 @@ function SearchChats({
   const phone = usePhone()
   const toggleTheme = useToggleTheme()
   const signOut = useSignOut()
-  const actionItems = useMemo<CommandDataItem[]>(
-    () =>
-      ACTIONS.filter((action) => !(action.computerOnly && phone === true)).map(
-        ({ value, label }) => ({ value, label })
-      ),
-    [phone]
-  )
+  const actionItems: CommandDataItem[] = ACTIONS.filter(
+    (action) => !(action.computerOnly && phone === true)
+  ).map(({ value, label }) => ({ value, label }))
   function runAction(value: string) {
     switch (value) {
       case "action:theme":
@@ -378,27 +372,21 @@ function SearchChats({
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
-  const rows = useMemo(
-    () => ({
-      chats: new Map(chats.map((chat) => [chat.id, chat])),
-      setRenaming,
-      field,
-      menus,
-      preview: setHighlighted,
-    }),
-    [chats, menus]
-  )
-  const groups = useMemo<CommandData>(
-    () => [
-      { type: "group", label: "Actions", items: actionItems },
-      {
-        type: "group",
-        label: "Chats",
-        items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
-      },
-    ],
-    [actionItems, chats]
-  )
+  const rows = {
+    chats: new Map(chats.map((chat) => [chat.id, chat])),
+    setRenaming,
+    field,
+    menus,
+    preview: setHighlighted,
+  }
+  const groups: CommandData = [
+    { type: "group", label: "Actions", items: actionItems },
+    {
+      type: "group",
+      label: "Chats",
+      items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
+    },
+  ]
   const [query, setQuery] = useState("")
   const typed = query.trim() !== ""
   const found = useAsyncOptions(
@@ -408,7 +396,9 @@ function SearchChats({
   )
   const { list, view, reveal } = useCommandWindow()
   const typedRef = useRef(query)
-  typedRef.current = query
+  useEffect(() => {
+    typedRef.current = query
+  }, [query])
   const { reload } = found
   useEffect(() => {
     void indexOlderChats().then(
@@ -418,25 +408,16 @@ function SearchChats({
       () => undefined
     )
   }, [reload])
-  const words = useMemo<WordsItem[]>(() => {
-    const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
-    return found.items.flatMap(({ id, snippet }) => {
-      const label = titles.get(id)
-      if (label === undefined || fuzzyScore(label, query) > 0) return []
-      return [{ value: WORDS + id, label, line: marksOf(snippet) }]
-    })
-  }, [chats, found.items, query])
-  const items = useMemo(
-    () => [...actionItems, ...chats.map(toItem), ...words],
-    [actionItems, chats, words]
-  )
-  const filter = useMemo(
-    () =>
-      fuzzyThen(
-        words.map((item) => item.value),
-        ACTION_VALUES
-      ),
-    [words]
+  const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
+  const words = found.items.flatMap(({ id, snippet }): WordsItem[] => {
+    const label = titles.get(id)
+    if (label === undefined || fuzzyScore(label, query) > 0) return []
+    return [{ value: WORDS + id, label, line: marksOf(snippet) }]
+  })
+  const items = [...actionItems, ...chats.map(toItem), ...words]
+  const filter = fuzzyThen(
+    words.map((item) => item.value),
+    ACTION_VALUES
   )
   const toSection = (step: 1 | -1) => {
     const next = nextSection(sections.current, command.getValue(), step)
