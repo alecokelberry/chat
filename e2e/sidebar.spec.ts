@@ -831,6 +831,12 @@ test.describe("on a phone", () => {
     await page.getByRole("menuitem", { name: "Rename" }).tap()
     // The keyboard's Return reads Done.
     await expect(titleField(page)).toHaveAttribute("enterkeyhint", "done")
+    // The title isn't selected on touch (iOS would hold back the end of a tap on ✕ or ✓): the caret sits at its end.
+    expect(
+      await titleField(page).evaluate(
+        (el: HTMLInputElement) => el.selectionEnd === el.selectionStart
+      )
+    ).toBe(true)
     // Escape cancels the rename, not the drawer.
     await page.keyboard.press("Escape")
     await expect(titleField(page)).toBeHidden()
@@ -860,19 +866,15 @@ test.describe("on a phone", () => {
   }) => {
     await signInAsDev(page)
     const drawer = await openDrawer(page)
-    const url = page.url()
     await longPress(page, drawer.getByRole("link", { name: "Seeded pinned" }))
     await page.getByRole("menuitem", { name: "Rename" }).tap()
     await titleField(page).waitFor()
     await drawer
-      .getByRole("listitem")
-      .getByRole("link")
-      .filter({ hasNotText: "Seeded pinned" })
+      .getByRole("link", { name: /^Seeded (?!pinned)/ })
       .first()
       .tap()
     await expect(titleField(page)).toBeHidden()
-    await settled(page)
-    expect(page.url()).toBe(url)
+    await expect(page).toHaveURL(/\/$/)
   })
 
   // A long list opens with a screenful and fills in once the drawer has

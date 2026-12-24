@@ -104,7 +104,11 @@ export function RenameField({
   }
   useEffect(() => {
     field.current?.focus()
-    field.current?.select()
+    // With the whole title selected, iOS holds back the end of a touch on ✕ or ✓ until the next tap; on touch the caret goes to the end instead.
+    if (matchMedia("(pointer: coarse)").matches) {
+      const end = field.current?.value.length ?? 0
+      field.current?.setSelectionRange(end, end)
+    } else field.current?.select()
     if (field.current !== null) field.current.scrollLeft = 0
   }, [])
   return (
