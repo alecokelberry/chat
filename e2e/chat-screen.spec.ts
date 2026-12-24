@@ -479,25 +479,30 @@ test.describe("on a phone, with the keyboard up", () => {
     await expect(message).toBeFocused()
   })
 
-  // The model pill takes the same care as Send, or the first tap
-  // on them only drops the keyboard (#522). Playwright has no iOS keyboard,
-  // so this checks the press itself is default-prevented, which is what keeps focus.
-  test("the model pill keeps the field focused on press", async ({ page }) => {
+  // One tap on the model pill opens the picker, with the draft kept (#522).
+  // On an iPhone the press used to move focus to the pill, which dropped the
+  // keyboard and moved the pill before the tap landed, so it took two. The
+  // press no longer takes focus (`keepFocus`); the keyboard still closes once
+  // the list takes focus, on purpose. Playwright has no iOS keyboard, so this
+  // checks the press is default-prevented and that one tap opens the list.
+  test("one tap on the model pill opens the picker and keeps the draft", async ({
+    page,
+  }) => {
     await signInAsDev(page)
     const message = page.getByRole("textbox", { name: "Message" })
     await message.tap()
-    for (const name of [/^Model: /]) {
-      const button = page
-        .getByRole("button", { name })
-        .or(page.getByRole("combobox", { name }))
-      const proceeds = await button
-        .first()
-        .evaluate((el) =>
-          el.dispatchEvent(
-            new MouseEvent("mousedown", { bubbles: true, cancelable: true })
-          )
-        )
-      expect(proceeds).toBe(false)
-    }
+    await message.fill("A draft")
+    const pill = page.getByRole("combobox", { name: /^Model: / })
+    const proceeds = await pill.evaluate((el) =>
+      el.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, cancelable: true })
+      )
+    )
+    expect(proceeds).toBe(false)
+    await pill.tap()
+    await expect(page.locator('[data-slot="select-content"]')).toBeVisible()
+    await page.getByRole("option", { name: "Ultra" }).tap()
+    await expect(pill).toContainText("Ultra")
+    await expect(message).toHaveValue("A draft")
   })
 })
