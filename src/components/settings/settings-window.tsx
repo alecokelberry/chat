@@ -51,15 +51,12 @@ import { getCustomizeNow } from "@/lib/auth/session"
 import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
 import { getUsage } from "@/lib/chat/list"
 import { initialsOf } from "@/lib/settings/initials"
-import { findSections, SECTIONS, type SectionId } from "@/lib/settings/sections"
+import { findSections, type SectionId } from "@/lib/settings/sections"
 import type { UsageSplit } from "@/lib/settings/usage-split"
 
 export type PageProps = { account: Account; customize: Customize }
 
 type Rows = { rows: readonly string[] }
-
-const CUSTOMIZE_ROWS =
-  SECTIONS.find((section) => section.id === "customize")?.settings.length ?? 0
 
 /** Whether a group shows a row, given the names its search left in it. */
 const has = (rows: readonly string[], ...names: string[]) =>
@@ -296,31 +293,30 @@ function CustomizeGroup({ saved, rows }: Rows & { saved: Customize }) {
           </SelectContent>
         </Select>
       </SettingsRow>
-      {(style === "custom" || rows.length < CUSTOMIZE_ROWS) &&
-        has(rows, "Custom instructions") && (
-          <SettingsField
-            stacked
-            name="Custom instructions"
-            description={
-              custom.length > CUSTOM_MAX - 200
-                ? `${custom.length.toLocaleString()} of ${CUSTOM_MAX.toLocaleString()} characters`
-                : "How Chat should answer: tone, length, format, anything"
-            }
-          >
-            <Textarea
-              variant="box"
-              maxLength={CUSTOM_MAX}
-              placeholder="Answer in British English, and keep code in TypeScript…"
-              value={custom}
-              onValueChange={(value) => {
-                touched.current = true
-                typed.current = value
-                setCustom(value)
-              }}
-              onBlur={saveTyped}
-            />
-          </SettingsField>
-        )}
+      {style === "custom" && has(rows, "Custom instructions") && (
+        <SettingsField
+          stacked
+          name="Custom instructions"
+          description={
+            custom.length > CUSTOM_MAX - 200
+              ? `${custom.length.toLocaleString()} of ${CUSTOM_MAX.toLocaleString()} characters`
+              : "How Chat should answer: tone, length, format, anything"
+          }
+        >
+          <Textarea
+            variant="box"
+            maxLength={CUSTOM_MAX}
+            placeholder="Answer in British English, and keep code in TypeScript…"
+            value={custom}
+            onValueChange={(value) => {
+              touched.current = true
+              typed.current = value
+              setCustom(value)
+            }}
+            onBlur={saveTyped}
+          />
+        </SettingsField>
+      )}
     </SettingsCard>
   )
 }

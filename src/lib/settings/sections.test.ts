@@ -69,3 +69,9 @@ test.each([
     setting
   )
 })
+
+test("every keyword is for a setting the section has", () => {
+  for (const section of SECTIONS)
+    for (const name of Object.keys(section.keywords ?? {}))
+      expect(section.settings).toContain(name)
+})

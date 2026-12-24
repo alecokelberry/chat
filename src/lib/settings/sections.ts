@@ -38,6 +38,9 @@ export const SECTIONS: readonly Section[] = [
       "Custom instructions",
       ...Object.values(STYLE_NAMES),
     ],
+    keywords: {
+      "Response style": "custom instructions tone personalize",
+    },
   },
   {
     id: "usage",
