@@ -2,7 +2,11 @@ import { fc, it } from "@fast-check/vitest"
 import type { UIMessage } from "ai"
 import { beforeEach, expect, test } from "vitest"
 
-import { searchMessages, syncChatIndex } from "@/lib/chat/message-index"
+import {
+  listChatsWithPreviews,
+  searchMessages,
+  syncChatIndex,
+} from "@/lib/chat/message-index"
 import { testD1 } from "@/lib/chat/test-d1"
 
 // Runs the chat index against a real SQLite with the app's migrations (test-d1.ts), so the FTS5
@@ -297,4 +301,33 @@ test("when the index write fails, the chat reads as unindexed", async () => {
       .prepare("select indexed from chat where userId = 'u' and id = 'c'")
       .get()
   ).toEqual({ indexed: 0 })
+})
+
+test("the chat list carries each chat's latest message as a plain preview", async () => {
+  await sync([
+    question("q1", words("Hi")),
+    reply(
+      "a1",
+      "# Plan\n\nStart with **the basics**.\n\n```ts\nconst a = 1\n```"
+    ),
+  ])
+  await sync([question("q2", words("Only code?"))], false, owner("other"))
+  await sync([reply("a2", "```\nonly code\n```")], false, owner("c", "v"))
+  const chats = await listChatsWithPreviews(d1, "u")
+  expect(
+    chats
+      .map(({ id, preview }) => [id, preview])
+      .toSorted((a, b) => String(a[0]).localeCompare(String(b[0])))
+  ).toEqual([
+    ["c", "Plan Start with the basics."],
+    ["other", "Only code?"],
+  ])
+  expect((await listChatsWithPreviews(d1, "v"))[0]?.preview).toBeNull()
+})
+
+test("a chat that isn't indexed yet has no preview", async () => {
+  expect((await listChatsWithPreviews(d1, "u")).map((c) => c.preview)).toEqual([
+    null,
+    null,
+  ])
 })
