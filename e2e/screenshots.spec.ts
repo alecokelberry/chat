@@ -18,7 +18,8 @@ import {
 // system draws text a little differently, so these skip elsewhere. Update
 // them, after a change meant to move pixels, with the `screenshots` workflow
 // (Actions tab, Run workflow, on the PR's branch: .github/workflows/
-// screenshots.yml), and read the changed PNGs in the PR.
+// screenshots.yml; its header says how to take the PNGs), and read them
+// before committing.
 //
 // What keeps them still: each test signs in as its own fresh account (no
 // chat but the one it makes, whichever worker or rerun it lands on), the
