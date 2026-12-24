@@ -171,10 +171,12 @@ test.describe(() => {
 test("sign-in and setup requests are limited per address", async ({
   playwright,
 }) => {
-  // Its own address, so the other tests' counts stay untouched.
+  // A fresh address each run, so neither the other tests' counts nor a repeated run's are touched.
   const api = await playwright.request.newContext({
     baseURL: BASE_URL,
-    extraHTTPHeaders: { "cf-connecting-ip": "10.99.99.99" },
+    extraHTTPHeaders: {
+      "cf-connecting-ip": `10.99.${Math.floor(Math.random() * 254) + 1}.${Math.floor(Math.random() * 254) + 1}`,
+    },
   })
   const statuses: number[] = []
   for (let attempt = 0; attempt < 8; attempt++) {
