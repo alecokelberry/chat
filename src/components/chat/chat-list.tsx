@@ -3,9 +3,7 @@
 import {
   createContext,
   use,
-  useCallback,
   useEffect,
-  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -62,7 +60,6 @@ function focusNewPage() {
     document.getElementById("main")?.focus()
 }
 
-// Memos kept: the compiler skips this component (try without catch).
 export function ChatListProvider({
   chats: loaded,
   children,
@@ -71,22 +68,17 @@ export function ChatListProvider({
   children: ReactNode
 }) {
   const [deleting, setDeleting] = useState<ReadonlySet<string>>(new Set())
-  const listed = useMemo(
-    () =>
-      deleting.size === 0
-        ? loaded
-        : loaded.filter((chat) => !deleting.has(chat.id)),
-    [loaded, deleting]
-  )
+  const listed =
+    deleting.size === 0
+      ? loaded
+      : loaded.filter((chat) => !deleting.has(chat.id))
   const [changes, setChanges] = useState<Pending[]>([])
   const router = useRouter()
   const writing = useRef(0)
   const counter = useRef(0)
-  const listChanged = useCallback(
-    () => (writing.current > 0 ? Promise.resolve() : router.invalidate()),
-    [router]
-  )
-  const chats = useMemo(() => applyChanges(listed, changes), [listed, changes])
+  const listChanged = () =>
+    writing.current > 0 ? Promise.resolve() : router.invalidate()
+  const chats = applyChanges(listed, changes)
   const [seen, setSeen] = useState(loaded)
   if (seen !== loaded) {
     setSeen(loaded)
@@ -98,87 +90,86 @@ export function ChatListProvider({
     const pending = timers.current
     return () => pending.forEach(clearTimeout)
   }, [])
-  const change = useCallback(
-    async (next: Patch, write: () => Promise<unknown>, failed: string) => {
-      const seq = (counter.current += 1)
-      const drop = () => setChanges((shown) => dropChange(shown, seq))
-      setChanges((shown) => addChange(shown, next, seq))
-      const timer = setTimeout(drop, SHOWN_FOR)
-      timers.current.add(timer)
-      writing.current += 1
+  const change = async (
+    next: Patch,
+    write: () => Promise<unknown>,
+    failed: string
+  ) => {
+    const seq = (counter.current += 1)
+    const drop = () => setChanges((shown) => dropChange(shown, seq))
+    setChanges((shown) => addChange(shown, next, seq))
+    const timer = setTimeout(drop, SHOWN_FOR)
+    timers.current.add(timer)
+    writing.current += 1
+    const run = async () => {
       try {
-        try {
-          await write()
-          setChanges((shown) => finishChange(shown, seq))
-        } catch {
-          drop()
-          toast.error(failed)
-        }
-        // Held until the list has loaded, so the change's own broadcast
-        // landing meanwhile doesn't start a second load.
-        await router.invalidate({ sync: true })
-      } finally {
-        writing.current -= 1
+        await write()
+        setChanges((shown) => finishChange(shown, seq))
+      } catch {
+        drop()
+        toast.error(failed)
       }
+      // Held until the list has loaded, so the change's own broadcast
+      // landing meanwhile doesn't start a second load.
+      await router.invalidate({ sync: true })
+    }
+    await run().finally(() => {
+      writing.current -= 1
+    })
+  }
+  const actions: Omit<ChatList, "chats"> = {
+    rename: (chat, title) => {
+      const clean = title.trim()
+      if (clean === "" || clean === chat.title) return
+      void change(
+        { id: chat.id, title: clean },
+        () => renameChat({ data: { id: chat.id, title: clean } }),
+        "Couldn't rename the chat"
+      )
     },
-    [router]
-  )
-  const actions = useMemo<Omit<ChatList, "chats">>(
-    () => ({
-      rename: (chat, title) => {
-        const clean = title.trim()
-        if (clean === "" || clean === chat.title) return
-        void change(
-          { id: chat.id, title: clean },
-          () => renameChat({ data: { id: chat.id, title: clean } }),
-          "Couldn't rename the chat"
-        )
-      },
-      pin: (chat, pinned) =>
-        void change(
-          { id: chat.id, pinned },
-          () => pinChat({ data: { id: chat.id, pinned } }),
-          pinned ? "Couldn't pin the chat" : "Couldn't unpin the chat"
-        ),
-      delete: ({ id }) => {
-        const hide = (hidden: boolean) =>
-          setDeleting((all) => {
-            const next = new Set(all)
-            if (hidden) next.add(id)
-            else next.delete(id)
-            return next
-          })
-        hide(true)
-        forget(id)
-        if (router.state.location.pathname === `/c/${id}`)
-          void router.navigate({ to: "/" }).then(focusNewPage)
-        let undone = false
-        toast("Chat deleted", {
-          action: {
-            label: "Undo",
-            onAction: () => {
-              undone = true
-              hide(false)
-            },
-          },
-          onDismiss: () => {
-            if (undone) return
-            void (async () => {
-              try {
-                await deleteChat({ data: { id } })
-              } catch {
-                toast.error("Couldn't delete the chat")
-              }
-              await router.invalidate()
-              hide(false)
-            })()
-          },
+    pin: (chat, pinned) =>
+      void change(
+        { id: chat.id, pinned },
+        () => pinChat({ data: { id: chat.id, pinned } }),
+        pinned ? "Couldn't pin the chat" : "Couldn't unpin the chat"
+      ),
+    delete: ({ id }) => {
+      const hide = (hidden: boolean) =>
+        setDeleting((all) => {
+          const next = new Set(all)
+          if (hidden) next.add(id)
+          else next.delete(id)
+          return next
         })
-      },
-    }),
-    [change, router]
-  )
-  const list = useMemo(() => ({ chats, ...actions }), [chats, actions])
+      hide(true)
+      forget(id)
+      if (router.state.location.pathname === `/c/${id}`)
+        void router.navigate({ to: "/" }).then(focusNewPage)
+      let undone = false
+      toast("Chat deleted", {
+        action: {
+          label: "Undo",
+          onAction: () => {
+            undone = true
+            hide(false)
+          },
+        },
+        onDismiss: () => {
+          if (undone) return
+          void (async () => {
+            try {
+              await deleteChat({ data: { id } })
+            } catch {
+              toast.error("Couldn't delete the chat")
+            }
+            await router.invalidate()
+            hide(false)
+          })()
+        },
+      })
+    },
+  }
+  const list = { chats, ...actions }
   return (
     <ChatListContext value={list}>
       <ListChangedContext value={listChanged}>{children}</ListChangedContext>
