@@ -164,6 +164,7 @@ export function Composer({
       >
         <form
           ref={setPill}
+          data-toast-avoid
           data-private={isPrivate}
           className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
           onSubmit={(event) => {
