@@ -154,6 +154,14 @@ for (const { colorScheme, name, viewport } of pairs) {
           `settings ${tab}`,
           tab === "Account" ? ["Sign out"] : []
         )
+        const entries = await onPage(page)
+        expect(
+          entries.some(
+            (entry) =>
+              entry.label === "Close" || (entry.buttons ?? []).includes("Close")
+          ),
+          `settings ${tab}: Close isn't listed`
+        ).toBe(true)
       }
     })
 

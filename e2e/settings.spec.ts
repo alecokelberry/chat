@@ -28,6 +28,18 @@ const settings = (page: Page) => page.getByRole("dialog", { name: "Settings" })
 const sections = (page: Page) =>
   settings(page).getByRole("tablist", { name: "Settings" })
 
+/** Close floats over the dialog by hand-set offsets, so check it still sits on the page title's centre line. */
+async function expectCenteredOnTitle(page: Page, heading = "Settings") {
+  const title = await settings(page)
+    .getByRole("heading", { name: heading, exact: true })
+    .boundingBox()
+  const close = await settings(page)
+    .getByRole("button", { name: "Close" })
+    .boundingBox()
+  const middle = (box: typeof title) => (box?.y ?? 0) + (box?.height ?? 0) / 2
+  expect(Math.abs(middle(title) - middle(close))).toBeLessThan(6)
+}
+
 /** Opens Settings from the account menu, as a person does. */
 async function openSettings(page: Page) {
   await sidebar(page).getByRole("button", { name: "Dev", exact: true }).click()
@@ -58,6 +70,22 @@ test.describe("on a computer", () => {
     // Sign out ends the session and lands on sign-in.
     await settings(page).getByRole("button", { name: "Sign out" }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
+  })
+
+  test("it shows its title and a Close button that returns focus to the account row", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await openSettings(page)
+    await expect(
+      settings(page).getByRole("heading", { name: "Settings" })
+    ).toBeVisible()
+    await expectCenteredOnTitle(page, "Account")
+    await settings(page).getByRole("button", { name: "Close" }).click()
+    await expect(settings(page)).toBeHidden()
+    await expect(
+      sidebar(page).getByRole("button", { name: "Dev", exact: true })
+    ).toBeFocused()
   })
 
   test("search keeps the sections that match, and says when none do", async ({
@@ -522,5 +550,32 @@ test.describe("on a phone", () => {
 
     await sheet.getByRole("button", { name: "Back to settings" }).tap()
     await expect(account).toBeVisible()
+  })
+
+  test("it shows its title and a Close button on both of its screens", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
+    const menu = page.getByRole("menu")
+    await tapInSheet(menu, menu.getByRole("menuitem", { name: "Settings" }))
+
+    const sheet = settings(page)
+    await expect(sheet.getByRole("heading", { name: "Settings" })).toBeVisible()
+    const close = sheet.getByRole("button", { name: "Close" })
+    await expect(close).toBeVisible()
+    await expectCenteredOnTitle(page)
+    await tapInSheet(
+      sheet,
+      sections(page).getByRole("tab", { name: "Account" })
+    )
+    await expect(close).toBeVisible()
+    await expectCenteredOnTitle(page, "Account")
+    await close.tap()
+    await expect(sheet).toBeHidden()
+    await expect(
+      drawer.getByRole("button", { name: "Dev", exact: true })
+    ).toBeFocused()
   })
 })
