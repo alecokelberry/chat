@@ -100,6 +100,7 @@ export function Settings({
   const shown = ids.includes(chosen) ? chosen : ids[0]
   return (
     <>
+      {/* Offsets match the title rows (-mt-2.5 h-14 md:h-16 below, SettingsPage); settings.spec.ts checks they line up. */}
       <DialogClose className="absolute end-3 top-9 z-10 md:top-4" />
       <SettingsLayout
         page={page}
