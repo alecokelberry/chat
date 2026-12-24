@@ -13,10 +13,9 @@ import { accountOf } from "@/lib/auth/session"
 import { agentName, CHAT_ID } from "@/lib/chat/id"
 import { listAttachments } from "@/lib/chat/library"
 import { LIBRARY_ORDERS, LIBRARY_TABS } from "@/lib/chat/library-items"
-import { searchMessages } from "@/lib/chat/message-index"
+import { listChatsWithPreviews, searchMessages } from "@/lib/chat/message-index"
 import {
   deleteChatRow,
-  listChats,
   unindexedChats,
   updateChat,
   type ChatOwner,
@@ -29,7 +28,7 @@ export const getApp = createServerFn({ method: "GET" }).handler(async () => {
   if (session === null) return null
   return {
     user: accountOf(session.user),
-    chats: await listChats(env.DB, session.user.id),
+    chats: await listChatsWithPreviews(env.DB, session.user.id),
   }
 })
 

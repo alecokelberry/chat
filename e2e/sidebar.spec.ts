@@ -40,14 +40,14 @@ test("a new chat shows at the top as New chat, then takes its title", async ({
   const open = sidebar(page).locator("a[aria-current=page]")
   // While the reply streams, the chat is listed but not yet named.
   await expect(page.getByRole("button", { name: "Stop" })).toBeVisible()
-  await expect(open).toHaveText("New chat")
+  await expect(open).toContainText("New chat")
   await expect(
     sidebar(page).getByRole("region", { name: "Today" })
   ).toContainText("New chat")
 
-  await expect(open).toHaveText(TITLE)
+  await expect(open).toContainText(TITLE)
   await page.reload()
-  await expect(open).toHaveText(TITLE)
+  await expect(open).toContainText(TITLE)
 })
 
 test("a chat moves up when it gets a message", async ({ page }) => {
@@ -206,7 +206,7 @@ test("Rename in the row saves on Enter and ✓, cancels on Escape and ✕", asyn
   await page.keyboard.type(first)
   await page.keyboard.press("Enter")
   await expect(titleField(page)).toBeHidden()
-  await expect(openRow(page).getByRole("link")).toHaveText(first)
+  await expect(openRow(page).getByRole("link")).toContainText(first)
   await expect(pill).toHaveText(first)
   // Focus goes back to the row's …, not to the page.
   await expect(rowMenu(page)).toBeFocused()
@@ -217,12 +217,12 @@ test("Rename in the row saves on Enter and ✓, cancels on Escape and ✕", asyn
   await page.keyboard.type("Not this")
   await page.keyboard.press("Escape")
   await expect(titleField(page)).toBeHidden()
-  await expect(openRow(page).getByRole("link")).toHaveText(first)
+  await expect(openRow(page).getByRole("link")).toContainText(first)
   await rowMenu(page).click()
   await menu(page).getByRole("menuitem", { name: "Rename" }).click()
   await page.keyboard.type("Nor this")
   await sidebar(page).getByRole("button", { name: "Cancel" }).click()
-  await expect(openRow(page).getByRole("link")).toHaveText(first)
+  await expect(openRow(page).getByRole("link")).toContainText(first)
 
   // ✓ saves, and the name survives a reload and the next reply: Lightning
   // names only a chat without a title.
@@ -231,13 +231,13 @@ test("Rename in the row saves on Enter and ✓, cancels on Escape and ✕", asyn
   await menu(page).getByRole("menuitem", { name: "Rename" }).click()
   await page.keyboard.type(second)
   await sidebar(page).getByRole("button", { name: "Save" }).click()
-  await expect(openRow(page).getByRole("link")).toHaveText(second)
+  await expect(openRow(page).getByRole("link")).toContainText(second)
   await send(page, "Keep my name")
   await expect(
     page.getByRole("article", { name: "Reply" }).nth(1)
   ).toContainText("Done.")
   await page.reload()
-  await expect(openRow(page).getByRole("link")).toHaveText(second)
+  await expect(openRow(page).getByRole("link")).toContainText(second)
   await expect(pill).toHaveText(second)
 })
 
@@ -379,7 +379,7 @@ test("a rename that fails goes back and says so", async ({ page }) => {
   await page.keyboard.type(unique("Not mine"))
   await page.keyboard.press("Enter")
   await expect(toasts(page).getByText("Couldn't rename the chat")).toBeVisible()
-  await expect(openRow(page).getByRole("link")).toHaveText(TITLE)
+  await expect(openRow(page).getByRole("link")).toContainText(TITLE)
 })
 
 test("Open in new tab opens the chat in a new tab", async ({ page }) => {
@@ -431,7 +431,7 @@ test("the header's … menu pins and renames in the pill", async ({ page }) => {
   await page.keyboard.type(name)
   await page.keyboard.press("Enter")
   await expect(pill).toHaveText(name)
-  await expect(openRow(page).getByRole("link")).toHaveText(name)
+  await expect(openRow(page).getByRole("link")).toContainText(name)
   await expect(actions).toBeFocused()
 
   await actions.click()
@@ -478,7 +478,7 @@ test("renaming the open chat loads the list once, apart from a late echo", async
   const name = unique("Counted once")
   await page.keyboard.type(name)
   await page.keyboard.press("Enter")
-  await expect(openRow(page).getByRole("link")).toHaveText(name)
+  await expect(openRow(page).getByRole("link")).toContainText(name)
   // The write tells the chat's tab, whose message may land after the load.
   const sinceWrite = () => {
     const at = events.indexOf("write")
@@ -542,9 +542,9 @@ test("Delete hides the open chat at once, and Undo puts it back", async ({
 
   await toasts(page).getByRole("button", { name: "Undo" }).click()
   await expect(toasts(page)).toHaveCount(0)
-  await expect(rowFor(page, path)).toHaveText(TITLE)
+  await expect(rowFor(page, path)).toContainText(TITLE)
   await page.reload()
-  await expect(rowFor(page, path)).toHaveText(TITLE)
+  await expect(rowFor(page, path)).toContainText(TITLE)
   await deleteForGood(page, path)
 })
 
@@ -607,7 +607,7 @@ test("a delete that fails brings the chat back and says so", async ({
   await expect(rowFor(page, path)).toHaveCount(0)
   await page.evaluate(() => window.toast.dismiss())
   await expect(toasts(page).getByText("Couldn't delete the chat")).toBeVisible()
-  await expect(rowFor(page, path)).toHaveText(TITLE)
+  await expect(rowFor(page, path)).toContainText(TITLE)
   expect(await savedMessages(page, id)).toBe(2)
   await page.unrouteAll()
   await page.evaluate(() => window.toast.dismiss())
@@ -685,7 +685,7 @@ test("holds up with 1,000 chats and worst-case titles", async ({ page }) => {
   await expect(rows.filter({ hasText: "Seeded chat 996" })).toHaveCount(1)
   expect(await rows.count()).toBeGreaterThanOrEqual(1000)
 
-  // Long titles stay on one 40px row inside the column.
+  // Long titles stay on one line inside the column (the worst-case chats have no preview, so the row is one 40px line).
   const row = sidebar(page).getByRole("link", { name: long })
   const box = await row.boundingBox()
   const column = await sidebar(page).boundingBox()
@@ -802,7 +802,7 @@ test.describe("on a phone", () => {
     await expect(drawer).toBeVisible()
     // It slides in from the start edge and rests against it.
     await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(0)
-    await expect(drawer.locator("a[aria-current=page]")).toHaveText(TITLE)
+    await expect(drawer.locator("a[aria-current=page]")).toContainText(TITLE)
     // Picking New Chat goes there and closes the drawer.
     await drawer.getByRole("link", { name: "New Chat", exact: true }).tap()
     await expect(page).toHaveURL(/\/$/)
@@ -840,7 +840,7 @@ test.describe("on a phone", () => {
     await page.keyboard.press("Escape")
     await expect(titleField(page)).toBeHidden()
     await expect(drawer).toBeVisible()
-    await expect(row.getByRole("link")).toHaveText(TITLE)
+    await expect(row.getByRole("link")).toContainText(TITLE)
 
     await longPress(page, row.getByRole("link"))
     await page.getByRole("menuitem", { name: "Rename" }).tap()
@@ -850,9 +850,10 @@ test.describe("on a phone", () => {
     )
     await titleField(page).fill(name)
     await page.keyboard.press("Enter")
-    await expect(row.getByRole("link")).toHaveText(name)
+    await expect(row.getByRole("link")).toContainText(name)
     await expect(drawer).toBeVisible()
-    expect((await row.getByRole("link").boundingBox())?.height).toBe(40)
+    const title = row.locator("a span[dir]").first()
+    expect((await title.boundingBox())?.height).toBeLessThanOrEqual(24)
     const wide = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     )

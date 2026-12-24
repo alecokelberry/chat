@@ -30,7 +30,13 @@ import type { UIMessage } from "ai"
 import { attachmentOf } from "@/lib/chat/documents"
 import { attachmentsOf } from "@/lib/chat/library"
 import { MATCH_END, MATCH_START } from "@/lib/chat/match-marks"
-import { chat, type ChatOwner } from "@/lib/chat/store"
+import { PREVIEW_RAW, previewOf } from "@/lib/chat/preview"
+import {
+  chat,
+  listChats,
+  type ChatOwner,
+  type ChatSummary,
+} from "@/lib/chat/store"
 
 /** One message's text. `seq` is the index's row id: an integer key of its
  *  own, since FTS5 points at rows by an integer that must never change. */
@@ -262,6 +268,51 @@ export async function syncChatIndex(
     }
     throw error
   }
+}
+
+/** The start (PREVIEW_RAW characters) of each given chat's latest indexed message, by chat id:
+ *  the chat list's previews, cut in D1 so the Worker never reads whole messages. A chat with
+ *  nothing indexed has no entry. */
+export async function latestTexts(
+  d1: D1Database,
+  userId: string,
+  chatIds: readonly string[]
+): Promise<Map<string, string>> {
+  if (chatIds.length === 0) return new Map()
+  const { results } = await d1
+    .prepare(
+      `select value as id, (select substr(text, 1, ?3) from message_text
+        where userId = ?1 and chatId = value order by seq desc limit 1) as text
+      from json_each(?2)`
+    )
+    .bind(userId, JSON.stringify(chatIds), PREVIEW_RAW)
+    .all<{ id: string; text: string | null }>()
+  const texts = new Map<string, string>()
+  for (const { id, text } of results) if (text !== null) texts.set(id, text)
+  return texts
+}
+
+/** The chats that get a preview: the first of the list (pins, then latest activity), which is what
+ *  a row shows before "Show more" (SHOW_FIRST in chat-sidebar.tsx) and the drawer mounts. Older
+ *  rows show the title alone, which keeps a long list's read to a few hundred rows. */
+export const PREVIEWED = 100
+
+/** The user's chats for the list, each with its preview (null when its latest message is
+ *  unindexed, empty or only code). */
+export async function listChatsWithPreviews(
+  d1: D1Database,
+  userId: string
+): Promise<ChatSummary[]> {
+  const chats = await listChats(d1, userId)
+  const texts = await latestTexts(
+    d1,
+    userId,
+    chats.slice(0, PREVIEWED).map((chat) => chat.id)
+  )
+  return chats.map((chat) => {
+    const raw = texts.get(chat.id)
+    return { ...chat, preview: raw === undefined ? null : previewOf(raw) }
+  })
 }
 
 /** The FTS5 query for what was typed: its words, each quoted, so nothing

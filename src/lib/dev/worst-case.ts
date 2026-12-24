@@ -33,6 +33,16 @@ const TITLES: (string | null)[] = [
   "  Sam   Lee's   notes  ",
 ]
 
+const PREVIEWS: (string | null)[] = [
+  "Supercalifragilisticexpialidocious-and-then-some-unbreakable-preview-with-no-spaces-at-all-just-keeps-going",
+  "Planning the quarterly launch of the new onboarding flow with design, engineering, support and legal, including the rollout, the fallback plan and the metrics we'll watch",
+  "ملخص طويل حول إعدادات الخصوصية والأمان في التطبيق ونقاط العمل التالية للفريق",
+  "東京旅行の計画についての長い返信のはじまりがここに入ります。三日目は京都へ向かいます",
+  "👩🏽‍💻 🦊 🚀 Short one",
+  null,
+  "J",
+]
+
 function fakeChats(count: number, now: number): ChatSummary[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `00000000-0000-4000-a000-${String(i + 1).padStart(12, "0")}`,
@@ -40,6 +50,7 @@ function fakeChats(count: number, now: number): ChatSummary[] {
     pinned: i < 3,
     updatedAt: now - i * 3_600_000,
     createdAt: now - (count - i) * 3_600_000,
+    preview: PREVIEWS[i] ?? null,
   }))
 }
 
@@ -58,6 +69,7 @@ export function previewChats(
         pinned: false,
         updatedAt: now,
         createdAt: now,
+        preview: "Hello! How can I help you today?",
       },
     ]
   return fakeChats(1000, now)
