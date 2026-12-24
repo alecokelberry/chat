@@ -149,7 +149,7 @@ for (const { colorScheme, name, viewport } of pairs) {
       }
     })
 
-    test("the Library and its viewer", async ({ page }) => {
+    test("Files and the image viewer", async ({ page }) => {
       await signInAsDev(page)
       await pick(page, [
         {
@@ -165,23 +165,25 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expect(replies(page)).toHaveText([/Done\.$/])
       const path = new URL(page.url()).pathname
 
-      const drawer = await list(page)
-      await drawer.getByRole("link", { name: "Library" }).click()
-      await expect(page).toHaveURL(/\/library$/)
-      await expect(
-        page.getByRole("main").getByRole("listitem").first()
-      ).toBeVisible()
-      await expectAgentReady(page, "library")
+      await page.keyboard.press("ControlOrMeta+k")
+      const search = page.getByRole("dialog", { name: "Search" })
+      await search.getByRole("tab", { name: "Files" }).click()
+      await expect(search.getByRole("listitem").first()).toBeVisible()
+      await expectAgentReady(page, "files")
 
-      await page
-        .getByRole("main")
+      await search
         .getByRole("listitem")
         .filter({ hasText: "agent.jpg" })
         .getByRole("button")
         .first()
         .click()
-      await expect(page.getByRole("dialog")).toBeVisible()
-      await expectAgentReady(page, "library viewer")
+      await expect(
+        page.getByRole("dialog").and(page.locator("[data-nested]"))
+      ).toBeVisible()
+      await expectAgentReady(page, "files viewer")
+      await page.keyboard.press("Escape")
+      await page.keyboard.press("Escape")
+      await expect(search).toBeHidden()
       await deleteForGood(page, path)
     })
 

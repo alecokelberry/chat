@@ -3,7 +3,7 @@ import { expect, greeting, send, signInAsDev, test } from "./session"
 // ⌘J (Ctrl+J elsewhere) starts a new chat from anywhere, and the error and
 // not-found pages (src/components/error-page.tsx) show instead of a blank
 // screen. A page that threw is made by failing the chat list's request,
-// which every navigation inside the app asks for again.
+// which the app asks for again whenever the list changes.
 
 test("⌘J starts a new chat from a saved chat", async ({ page }) => {
   await signInAsDev(page)
@@ -78,11 +78,8 @@ test.describe("a page that throws", () => {
     await page.route("**/_serverFn/**", (route) =>
       route.fulfill({ status: 500, body: "boom" })
     )
-    // The Library's loader calls the server; a chat's link no longer does.
-    await page
-      .getByRole("navigation", { name: "Chats" })
-      .getByRole("link", { name: "Library" })
-      .click()
+    // A new chat changes the list, so the app asks the server for it again.
+    await send(page, "Make a chat that fails")
     await expect(
       page.getByRole("heading", { name: "Something went wrong." })
     ).toBeVisible()
@@ -92,6 +89,8 @@ test.describe("a page that throws", () => {
     await expect(
       page.getByRole("heading", { name: "Something went wrong." })
     ).toHaveCount(0)
-    await expect(page.getByRole("heading", { name: "Library" })).toBeVisible()
+    await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+      "Done."
+    )
   })
 })

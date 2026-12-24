@@ -1,4 +1,4 @@
-// Search: ⌘K or a search icon opens ui-sdk's Command in a Dialog (a sheet on a phone) through one controller.
+// Search: ⌘K or a search icon opens ui-sdk's Command in a Dialog (a sheet on a phone) through one controller; Chats and Files (the old Library) are its two sides.
 // The dialog and list (search-chats.tsx) load when Search is about to open.
 // Letters typed between asking for Search and its field taking focus would land on the page, so they're held for the field.
 import { useRef, useSyncExternalStore, type ComponentProps } from "react"
@@ -8,7 +8,8 @@ import {
   useDialogShortcut,
   type DialogController,
 } from "@/components/ui/dialog"
-import type { ActionTools } from "@/components/chat/search-chats"
+import type { FilesSeed } from "@/components/library/library-files"
+import type { ActionTools } from "@/components/chat/search-actions"
 import { SidebarSearchTrigger } from "@/components/ui/sidebar"
 
 const SEARCH_SHORTCUT = "mod+k"
@@ -56,7 +57,7 @@ function takeTyping() {
   return text
 }
 
-function openSearch(controller: DialogController) {
+export function openSearch(controller: DialogController) {
   if (held === undefined && !controller.isOpen()) {
     held = ""
     window.addEventListener("keydown", holdTyping, true)
@@ -92,10 +93,14 @@ export function SearchDialog({
   controller,
   onPick,
   tools,
+  seed,
+  onSeedUsed,
 }: {
   controller: DialogController
   onPick?: () => void
   tools: ActionTools
+  seed?: FilesSeed
+  onSeedUsed?: () => void
 }) {
   const content = useRef<HTMLDivElement>(null)
   useDialogShortcut(controller, SEARCH_SHORTCUT, content, "Search", () =>
@@ -113,6 +118,8 @@ export function SearchDialog({
         content={content}
         onPick={onPick}
         tools={tools}
+        seed={seed}
+        onSeedUsed={onSeedUsed}
         takeTyping={takeTyping}
       />
     )

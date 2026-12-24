@@ -110,9 +110,9 @@ test("a private chat answers, then never reaches the list, Search or the Library
   await expect(search).toBeHidden()
 
   // The Library holds the saved chat's file only.
-  await sidebar(page).getByRole("link", { name: "Library" }).click()
-  await expect(page).toHaveURL(/\/library$/)
-  const library = page.getByRole("main")
+  await page.keyboard.press("ControlOrMeta+k")
+  const library = page.getByRole("dialog", { name: "Search" })
+  await library.getByRole("tab", { name: "Files" }).click()
   await expect(
     library.getByRole("listitem").filter({ hasText: shown })
   ).toBeVisible()

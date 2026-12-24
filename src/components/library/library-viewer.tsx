@@ -81,10 +81,12 @@ function Bar({
   item,
   children,
   onClose,
+  onLeave,
 }: {
   item: LibraryItem
   children: ReactNode
   onClose: () => void
+  onLeave: () => void
 }) {
   return (
     <div className="flex h-14 shrink-0 items-center gap-3 px-4">
@@ -112,7 +114,13 @@ function Bar({
         render={
           <Button
             size="header"
-            render={<Link to="/c/$id" params={{ id: item.chatId }} />}
+            render={
+              <Link
+                to="/c/$id"
+                params={{ id: item.chatId }}
+                onClick={onLeave}
+              />
+            }
           />
         }
       >
@@ -133,11 +141,13 @@ export function LibraryViewer({
   at,
   onAt,
   onClose,
+  onLeave,
 }: {
   images: LibraryItem[]
   at: number | null
   onAt: (at: number) => void
   onClose: () => void
+  onLeave: () => void
 }) {
   const item = at === null ? undefined : images[at]
   const many = images.length > 1
@@ -152,7 +162,7 @@ export function LibraryViewer({
       <DialogContent full initialFocus="[data-slot=carousel-viewport]">
         {item !== undefined && at !== null && (
           <>
-            <Bar item={item} onClose={onClose}>
+            <Bar item={item} onClose={onClose} onLeave={onLeave}>
               <span className="truncate text-sm font-medium">{item.name}</span>
               <span className="shrink-0 text-sm font-medium whitespace-pre text-muted-foreground tabular-nums">
                 {` · ${at + 1} / ${images.length}`}
@@ -216,9 +226,11 @@ type Text =
 export function DocumentReader({
   item,
   onClose,
+  onLeave,
 }: {
   item: LibraryItem | null
   onClose: () => void
+  onLeave: () => void
 }) {
   return (
     <Dialog
@@ -231,7 +243,7 @@ export function DocumentReader({
       <DialogContent full>
         {item !== null && (
           <>
-            <Bar item={item} onClose={onClose}>
+            <Bar item={item} onClose={onClose} onLeave={onLeave}>
               <span className="truncate text-sm font-medium">{item.name}</span>
             </Bar>
             <DocumentText key={item.seq} item={item} />
@@ -288,13 +300,17 @@ export function FileActions({
   item,
   variant = "ghost",
   className,
+  onLeave,
 }: {
   item: LibraryItem
   variant?: "ghost" | "overlay"
   className?: string
+  onLeave: () => void
 }) {
+  // Controlled, because a prevented click (the share sheet in the installed app) leaves a menu open.
+  const [open, setOpen] = useState(false)
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
         render={
           <Button
@@ -313,7 +329,10 @@ export function FileActions({
             <a
               href={fileUrl(item)}
               download={downloadName(item)}
-              onClick={(event) => void saveInApp(event, item)}
+              onClick={(event) => {
+                void saveInApp(event, item)
+                setOpen(false)
+              }}
               aria-label="Download"
             />
           }
@@ -322,7 +341,9 @@ export function FileActions({
           Download
         </DropdownMenuItem>
         <DropdownMenuItem
-          render={<Link to="/c/$id" params={{ id: item.chatId }} />}
+          render={
+            <Link to="/c/$id" params={{ id: item.chatId }} onClick={onLeave} />
+          }
         >
           <ChatIcon aria-hidden />
           Open chat

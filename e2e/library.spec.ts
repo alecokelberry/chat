@@ -5,29 +5,30 @@ import type { Page } from "@playwright/test"
 import {
   deleteChatAt,
   expect,
+  hydrated,
   pick,
   questions,
   replies,
-  sidebar,
   signInAsDev,
   test,
   unique,
 } from "./session"
 
-// The Library (src/routes/_app/library.tsx): Library under New Chat (and
-// in Search's actions) opens a list of every file attached in any chat,
-// newest first under day groups, each showing the image itself or the
+// Files, the Library's old page now the second side of Search
+// (src/components/library/library-files.tsx): Search's Chats | Files switch (or its Files action) lists
+// every file attached in any chat, newest first under day groups, each showing the image itself or the
 // document's kind. An image opens full screen, paging through the rest; a
 // document opens in a reader; either, and each file's ⋯, downloads it or
 // opens the chat it came from. A deleted chat's files leave at once, and
 // Undo brings them back; an edit that takes a file out takes it out of the Library.
-// Tabs and a name search narrow it, kept in the address; the order flips
-// it and Grid/List switches it, kept on the device.
+// Tabs and a name search narrow it; the order flips it and Grid/List
+// switches it, kept on the device. An old /library?tab=&q= link opens
+// Search on Files with them.
 
 const SMALL = "e2e/fixtures/small.jpg" // 400 × 300
 const NOTES = "e2e/fixtures/notes.pdf"
 
-const library = (page: Page) => page.getByRole("main")
+const library = (page: Page) => page.getByRole("dialog", { name: "Search" })
 /** The Library's files, each a list item: the file, then its ⋯. */
 const files = (page: Page) => library(page).getByRole("listitem")
 const row = (page: Page, name: string) =>
@@ -54,12 +55,17 @@ async function sendFiles(page: Page, tag: string) {
 }
 
 async function openLibrary(page: Page) {
-  await sidebar(page).getByRole("link", { name: "Library" }).click()
-  await expect(page).toHaveURL(/\/library$/)
+  await hydrated(page)
+  await page.keyboard.press("ControlOrMeta+k")
+  await library(page).getByRole("tab", { name: "Files" }).click()
   await expect(
-    library(page).getByRole("heading", { name: "Library" })
+    library(page).getByRole("tablist", { name: "Show" })
   ).toBeVisible()
 }
+
+/** The image viewer: the full-screen dialog holding the carousel. */
+const viewerOf = (page: Page) =>
+  page.getByRole("dialog").and(page.locator("[data-nested]"))
 
 test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -69,6 +75,7 @@ test("lists a question's files under Today; a document opens in the reader, ⋯ 
   await signInAsDev(page)
   const { photo, notes } = await sendFiles(page, unique("a").slice(2))
   const chat = page.url()
+  await page.goto("/")
 
   await openLibrary(page)
   const today = library(page).getByRole("region", { name: "Today" })
@@ -86,11 +93,11 @@ test("lists a question's files under Today; a document opens in the reader, ⋯ 
     names.findIndex((text) => text.includes(photo))
   )
 
-  // ui-sdk's agent test: an agent finds the Library and its rows by name.
+  // ui-sdk's agent test: an agent finds Files and its rows by name.
   const labels = await page.evaluate(() =>
     window.agent.snapshot().map((entry) => entry.label)
   )
-  expect(labels).toContain("Library")
+  expect(labels).toContain("Search files")
   expect(labels.some((label) => label?.includes(notes) === true)).toBe(true)
 
   await row(page, notes).click()
@@ -105,6 +112,7 @@ test("lists a question's files under Today; a document opens in the reader, ⋯ 
     .click()
   await page.getByRole("menuitem", { name: "Open chat" }).click()
   await expect(page).toHaveURL(chat)
+  await expect(library(page)).toHaveCount(0)
 })
 
 test("an image opens full screen, pages through the others, downloads and opens its chat", async ({
@@ -129,13 +137,14 @@ test("an image opens full screen, pages through the others, downloads and opens 
   await page.keyboard.press("Enter")
   await expect(replies(page)).toHaveText([/Done\.$/])
   const chat = page.url()
+  await page.goto("/")
 
   await openLibrary(page)
   await page.getByRole("searchbox", { name: "Search files" }).fill(tag)
   await expect(files(page)).toHaveCount(2)
   // Newest first: the second image was attached last.
   await row(page, second).click()
-  const viewer = page.getByRole("dialog")
+  const viewer = viewerOf(page)
   await expect(viewer).toContainText(`${second} · 1 / 2`)
   await expect(viewer.getByRole("img", { name: second })).toBeVisible()
   await page.keyboard.press("ArrowRight")
@@ -166,6 +175,7 @@ test("an image opens full screen, pages through the others, downloads and opens 
 
   await viewer.getByRole("link", { name: "Open chat" }).click()
   await expect(page).toHaveURL(chat)
+  await expect(library(page)).toHaveCount(0)
 })
 
 test("an edit that takes a file out takes it out of the Library", async ({
@@ -198,22 +208,15 @@ test("tabs, a name search and Oldest narrow and flip the list", async ({
 
   const tabs = page.getByRole("tablist", { name: "Show" })
   await tabs.getByRole("tab", { name: "Images" }).click()
-  await expect(page).toHaveURL(/tab=images/)
   await expect(row(page, photo)).toBeVisible()
   await expect(row(page, notes)).toHaveCount(0)
-  await page.reload()
-  await expect(tabs.getByRole("tab", { name: "Images" })).toHaveAttribute(
-    "aria-selected",
-    "true"
-  )
-  await tabs.getByRole("tab", { name: "Files" }).click()
+  await tabs.getByRole("tab", { name: "Documents" }).click()
   await expect(row(page, notes)).toBeVisible()
   await expect(row(page, photo)).toHaveCount(0)
   await tabs.getByRole("tab", { name: "All" }).click()
 
   const search = page.getByRole("searchbox", { name: "Search files" })
   await search.fill(`notes-${tag}`.toUpperCase())
-  await expect(page).toHaveURL(/q=/)
   await expect(files(page)).toHaveCount(1)
   await expect(row(page, notes)).toBeVisible()
   await search.fill(`nothing-${tag}`)
@@ -227,6 +230,8 @@ test("tabs, a name search and Oldest narrow and flip the list", async ({
   await page.getByRole("menuitemradio", { name: "Oldest" }).click()
   await expect(files(page).first()).toContainText(photo)
   await page.reload()
+  await openLibrary(page)
+  await library(page).getByRole("searchbox", { name: "Search files" }).fill(tag)
   await expect(files(page).first()).toContainText(photo)
 })
 
@@ -248,27 +253,23 @@ test("Grid shows the files as squares, List as rows, after a reload too", async 
   await list.click()
   await expect(list).toHaveAttribute("aria-pressed", "true")
   await page.reload()
+  await openLibrary(page)
   await expect(list).toHaveAttribute("aria-pressed", "true")
   const line = await row(page, photo).boundingBox()
   expect(line?.width).toBeGreaterThan((line?.height ?? 0) * 4)
 
-  // Back from a chat, without a reload, still the view last picked.
-  await files(page)
-    .filter({ hasText: photo })
-    .getByRole("button", { name: `Actions for ${photo}` })
-    .click()
-  await page.getByRole("menuitem", { name: "Open chat" }).click()
-  await expect(page).toHaveURL(/\/c\//)
-  await page.goBack()
-  await expect(page).toHaveURL(/\/library$/)
+  // Reopened, still the view last picked.
+  await page.keyboard.press("Escape")
+  await openLibrary(page)
   await expect(list).toHaveAttribute("aria-pressed", "true")
 
   await grid.click()
   await page.reload()
+  await openLibrary(page)
   await expect(grid).toHaveAttribute("aria-pressed", "true")
 })
 
-test("Files finds a text file by a part of its name; Back clears the box", async ({
+test("Documents finds a text file by a part of its name; reopening Search starts fresh", async ({
   page,
 }) => {
   await signInAsDev(page)
@@ -293,26 +294,68 @@ test("Files finds a text file by a part of its name; Back clears the box", async
   await openLibrary(page)
   await page
     .getByRole("tablist", { name: "Show" })
-    .getByRole("tab", { name: "Files" })
+    .getByRole("tab", { name: "Documents" })
     .click()
-  await expect(page).toHaveURL(/tab=files/)
   const search = page.getByRole("searchbox", { name: "Search files" })
   await search.fill(`list-${tag}`)
-  await expect(page).toHaveURL(/q=/)
   await expect(files(page)).toHaveCount(1)
   await expect(row(page, list)).toContainText("Text")
 
-  // The search replaced its entry, so Back is All with no search.
-  await page.goBack()
-  await expect(page).toHaveURL(/\/library$/)
+  // Search opens on Chats again, and Files with no name.
+  await page.keyboard.press("Escape")
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(
+    library(page).getByRole("tab", { name: "Chats" })
+  ).toHaveAttribute("aria-selected", "true")
+  await library(page).getByRole("tab", { name: "Files" }).click()
   await expect(search).toHaveValue("")
 })
 
-test("Search's actions open the Library", async ({ page }) => {
+test("Search's Files action opens Files, and an old /library link opens it on its tab and name", async ({
+  page,
+}) => {
   await signInAsDev(page)
   await page.keyboard.press("ControlOrMeta+k")
-  await page.getByRole("option", { name: "Library", exact: true }).click()
-  await expect(page).toHaveURL(/\/library$/)
+  await page.getByRole("option", { name: "Files", exact: true }).click()
+  await expect(
+    library(page).getByRole("tab", { name: "Files" })
+  ).toHaveAttribute("aria-selected", "true")
+  await expect(library(page).getByRole("tab", { name: "All" })).toBeVisible()
+  await page.keyboard.press("Escape")
+
+  // Nothing holds this name: the empty Files state, on the tab and name the link carries.
+  await page.goto("/library?tab=images&q=zzz-no-such-file")
+  await expect(page).toHaveURL(/\/(\?data=.*)?$/)
+  await expect(
+    library(page).getByRole("tab", { name: "Images" })
+  ).toHaveAttribute("aria-selected", "true")
+  await expect(
+    library(page).getByRole("searchbox", { name: "Search files" })
+  ).toHaveValue("zzz-no-such-file")
+  await expect(library(page)).toContainText("No files found")
+})
+
+// In the installed iPhone app Download opens the share sheet, and its ⋯ menu closes with the tap.
+test("a file's ⋯ menu closes after Download in the installed app", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { value: true })
+    navigator.canShare = () => true
+    navigator.share = () => new Promise(() => undefined)
+  })
+  await signInAsDev(page)
+  const { photo } = await sendFiles(page, unique("s").slice(2))
+  await page.goto("/")
+  await openLibrary(page)
+  await files(page)
+    .filter({ hasText: photo })
+    .getByRole("button", { name: `Actions for ${photo}` })
+    .click()
+  const menu = page.getByRole("menu")
+  await expect(menu).toBeVisible()
+  await menu.getByRole("menuitem", { name: "Download" }).click()
+  await expect(menu).toHaveCount(0)
 })
 
 test("a deleted chat's files leave the Library at once, and Undo brings them back", async ({
@@ -321,14 +364,21 @@ test("a deleted chat's files leave the Library at once, and Undo brings them bac
   await signInAsDev(page)
   const { notes } = await sendFiles(page, unique("d").slice(2))
   const path = new URL(page.url()).pathname
-  await openLibrary(page)
-  await expect(row(page, notes)).toContainText("PDF")
+
+  // Search covers the chat list, so each check opens Files and closes it again.
+  const inFiles = async (check: () => Promise<void>) => {
+    await openLibrary(page)
+    await check()
+    await page.keyboard.press("Escape")
+    await expect(library(page)).toBeHidden()
+  }
+  await inFiles(() => expect(row(page, notes)).toContainText("PDF"))
 
   const remove = () => deleteChatAt(page, path)
   await remove()
-  await expect(row(page, notes)).toHaveCount(0)
+  await inFiles(() => expect(row(page, notes)).toHaveCount(0))
   await page.getByRole("button", { name: "Undo" }).click()
-  await expect(row(page, notes)).toBeVisible()
+  await inFiles(() => expect(row(page, notes)).toBeVisible())
 
   // Deleted for good, it stays gone after a reload.
   await remove()
@@ -336,7 +386,10 @@ test("a deleted chat's files leave the Library at once, and Undo brings them bac
   await expect
     .poll(async () => {
       await page.reload()
-      return row(page, notes).count()
+      await openLibrary(page)
+      const count = await row(page, notes).count()
+      await page.keyboard.press("Escape")
+      return count
     })
     .toBe(0)
 })
