@@ -1,5 +1,5 @@
-// A new chat's page for / and /private: greeting and starters stacked above the composer, which is docked at the bottom as in a saved chat.
-// Private flips between the two routes; the page owns what a send does (onSend). The draft and model
+// A new chat's page for / and /private: greeting, starters and composer share one left edge. On a phone the composer docks at the bottom as in a saved chat; on a computer the three sit together in the middle of the column.
+// The composer's Private toggle flips between the two routes; the page owns what a send does (onSend). The draft and model
 // cross the flip in `carried`, since each route mounts its own page.
 import { useEffect, useRef, useState } from "react"
 import { useNavigate } from "@tanstack/react-router"
@@ -8,11 +8,6 @@ import { Button } from "@/components/ui/button"
 import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { Page } from "@/components/page"
 import { Toggle } from "@/components/ui/toggle"
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip"
 import {
   Composer,
   type ComposerDraft,
@@ -47,20 +42,19 @@ export function NewChat({
   const [model, setModel] = useState(draft?.model ?? DEFAULT_MODEL)
   const [started, setStarted] = useState(false)
   const composer = useRef<ComposerHandle>(null)
+  const navigate = useNavigate()
   return (
     <Page className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area">
-      <PrivateToggle
-        pressed={isPrivate}
-        onFlip={() => {
-          const current = composer.current?.draft()
-          carried = current && { ...current, model }
-        }}
-      />
-      {/* Gives way when space is short (a phone's keyboard): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
-      <div className="size-container mx-auto flex min-h-0 w-full max-w-composer flex-1 flex-col overflow-y-auto px-2 pt-header sm:px-0">
-        <h1 className="mt-auto px-4 pb-6 text-center text-3xl font-medium">
-          What can I help with?
+      {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
+      <div className="mx-auto flex min-h-0 w-full max-w-composer flex-1 flex-col overflow-y-auto px-2 pt-header max-md:size-container sm:px-0 md:mt-auto md:flex-none md:overflow-visible md:pt-0">
+        <h1 className="mt-auto px-3 pb-2 text-start text-3xl font-medium md:pb-4">
+          {isPrivate ? "Private chat" : "What can I help with?"}
         </h1>
+        {isPrivate && (
+          <p className="px-3 pb-6 text-base text-muted-foreground">
+            Not saved, and gone when you leave.
+          </p>
+        )}
         {!isPrivate && !started && (
           <ul aria-label="Starters" className="pb-3 short:hidden">
             {STARTERS.map(({ icon: Icon, text }) => (
@@ -79,7 +73,7 @@ export function NewChat({
         )}
       </div>
       <div
-        className="mx-auto w-full max-w-composer px-2 pb-2 sm:px-0"
+        className="mx-auto w-full max-w-composer px-2 pb-2 sm:px-0 md:mb-auto"
         onFocus={onWriting}
       >
         <Composer
@@ -89,50 +83,25 @@ export function NewChat({
           model={model}
           onModelChange={setModel}
           isPrivate={isPrivate}
+          tools={
+            <Toggle
+              variant="tool"
+              aria-label="Private chat"
+              pressed={isPrivate}
+              onPressedChange={(next) => {
+                const current = composer.current?.draft()
+                carried = current && { ...current, model }
+                void navigate({ to: next ? "/private" : "/" })
+              }}
+            >
+              <PrivateChatIcon aria-hidden />
+              Private
+            </Toggle>
+          }
           connecting={connecting}
           onSend={(text, files) => onSend(text, files, model)}
         />
-        {isPrivate && (
-          <p className="mt-3 flex items-center justify-center gap-1.5 px-2 text-center text-sm text-muted-foreground">
-            <PrivateChatIcon aria-hidden className="size-3.5 shrink-0" />
-            This chat won’t appear in your history.
-          </p>
-        )}
       </div>
     </Page>
-  )
-}
-
-function PrivateToggle({
-  pressed,
-  onFlip,
-}: {
-  pressed: boolean
-  onFlip: () => void
-}) {
-  const navigate = useNavigate()
-  const [on, setOn] = useState(pressed)
-  return (
-    <div className="absolute end-4 top-0 z-10 box-content flex h-header items-center pt-safe">
-      <Tooltip type="label">
-        <TooltipTrigger
-          render={
-            <Toggle
-              variant="pill"
-              pressed={on}
-              onPressedChange={(next) => {
-                setOn(next)
-                onFlip()
-                void navigate({ to: next ? "/private" : "/" })
-              }}
-            />
-          }
-        >
-          <PrivateChatIcon aria-hidden />
-          Private
-        </TooltipTrigger>
-        <TooltipContent side="bottom">Private chat</TooltipContent>
-      </Tooltip>
-    </div>
   )
 }
