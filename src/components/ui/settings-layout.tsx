@@ -1,17 +1,9 @@
-// Settings' look (the window is src/components/settings/settings-window.tsx): a left nav of Tabs and the section's page of Cards of Items.
-// Below md the nav and the page take turns in the sheet: `page` on SettingsLayout shows the page, with a back button.
-import type * as React from "react"
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  SearchIcon,
-  XIcon,
-} from "lucide-react"
+// Settings' look (the window is src/components/settings/settings-window.tsx): one page, a title and search that stay put above a scrolling list of headed groups of Cards of Items.
+import * as React from "react"
+import { SearchIcon, XIcon } from "lucide-react"
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field"
 import { InputClear, InputGroup } from "@ui-sdk/react/input"
-import { TabsTabIcon } from "@ui-sdk/react/tabs"
 
-import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { searchFill } from "@/components/ui/field-box"
 import { Input } from "@/components/ui/input"
@@ -23,37 +15,29 @@ import {
   ItemMedia,
   ItemTitle,
 } from "@/components/ui/item"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn } from "@/lib/utils"
 
-function SettingsLayout({
-  page,
-  className,
-  ...props
-}: React.ComponentProps<typeof Tabs> & { page: boolean }) {
+function SettingsLayout({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <Tabs
-      orientation="vertical"
-      data-page={page ? "" : undefined}
-      className={cn(
-        "group/settings flex min-h-0 flex-1 md:flex-row",
-        className
-      )}
-      {...props}
-    />
+    <div className={cn("flex min-h-0 flex-1 flex-col", className)} {...props} />
   )
 }
 
-function SettingsNav({ className, ...props }: React.ComponentProps<"div">) {
+function SettingsHeader({
+  className,
+  children,
+  ...props
+}: React.ComponentProps<"header">) {
   return (
-    <div
-      data-slot="settings-nav"
+    <header
       className={cn(
-        "flex min-h-0 w-full flex-col gap-2 p-2.5 group-data-page/settings:max-md:hidden md:w-sidebar md:shrink-0 md:border-e md:border-sidebar-border",
+        "flex shrink-0 flex-col gap-2 px-4 pb-3 md:px-6",
         className
       )}
       {...props}
-    />
+    >
+      {children}
+    </header>
   )
 }
 
@@ -80,14 +64,11 @@ function SettingsSearch(props: React.ComponentProps<typeof Input>) {
   )
 }
 
-function SettingsNavList({
-  className,
-  ...props
-}: React.ComponentProps<typeof TabsList>) {
+function SettingsScroll({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <TabsList
+    <div
       className={cn(
-        "min-h-0 w-full items-stretch justify-start gap-px overflow-y-auto",
+        "flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-4 pt-2 pb-8 md:px-6",
         className
       )}
       {...props}
@@ -95,31 +76,7 @@ function SettingsNavList({
   )
 }
 
-function SettingsNavItem({
-  icon,
-  children,
-  className,
-  ...props
-}: Omit<React.ComponentProps<typeof TabsTrigger>, "children"> & {
-  icon: React.ReactNode
-  children: React.ReactNode
-}) {
-  return (
-    <TabsTrigger
-      className={cn(
-        "h-10 w-full shrink-0 justify-start rounded-item bg-transparent text-start text-base text-ink-secondary ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-selected:bg-transparent aria-selected:text-ink-secondary md:aria-selected:bg-sidebar-accent md:aria-selected:text-sidebar-accent-foreground [&_svg]:size-icon",
-        className
-      )}
-      {...props}
-    >
-      <TabsTabIcon>{icon}</TabsTabIcon>
-      <span className="min-w-0 flex-1 truncate">{children}</span>
-      <ChevronRightIcon aria-hidden className="text-sidebar-icon md:hidden" />
-    </TabsTrigger>
-  )
-}
-
-function SettingsNavEmpty({ className, ...props }: React.ComponentProps<"p">) {
+function SettingsEmpty({ className, ...props }: React.ComponentProps<"p">) {
   return (
     <p
       className={cn("px-3 py-2.5 text-sm text-muted-foreground", className)}
@@ -128,38 +85,27 @@ function SettingsNavEmpty({ className, ...props }: React.ComponentProps<"p">) {
   )
 }
 
-function SettingsPage({
+/** A headed group of settings; `id` lets Settings open scrolled to it. */
+function SettingsGroup({
+  id,
   title,
-  onBack,
   className,
   children,
   ...props
-}: Omit<React.ComponentProps<typeof TabsContent>, "children"> & {
-  children: React.ReactNode
-  title: string
-  onBack: () => void
-}) {
+}: Omit<React.ComponentProps<"section">, "title"> & { title: string }) {
+  const heading = React.useId()
   return (
-    <TabsContent
-      className={cn(
-        "min-h-0 overflow-y-auto rounded-none px-4 pb-6 focus-visible:ring-0 not-group-data-page/settings:max-md:hidden md:px-6",
-        className
-      )}
+    <section
+      id={id}
+      aria-labelledby={heading}
+      className={cn("flex scroll-mt-2 flex-col gap-4", className)}
       {...props}
     >
-      <div className="flex h-14 items-center gap-1 md:h-16">
-        <Button
-          size="header"
-          aria-label="Back to settings"
-          className="-ms-1.5 md:hidden"
-          onClick={onBack}
-        >
-          <ChevronLeftIcon aria-hidden />
-        </Button>
-        <h2 className="truncate font-display text-2xl">{title}</h2>
-      </div>
+      <h2 id={heading} className="px-1 font-display text-2xl">
+        {title}
+      </h2>
       <div className="flex flex-col gap-6">{children}</div>
-    </TabsContent>
+    </section>
   )
 }
 
@@ -261,13 +207,12 @@ function SettingsField({
 
 export {
   SettingsCard,
+  SettingsEmpty,
   SettingsField,
+  SettingsGroup,
+  SettingsHeader,
   SettingsLayout,
-  SettingsNav,
-  SettingsNavEmpty,
-  SettingsNavItem,
-  SettingsNavList,
-  SettingsPage,
   SettingsRow,
+  SettingsScroll,
   SettingsSearch,
 }

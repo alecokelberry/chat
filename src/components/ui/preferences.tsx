@@ -164,15 +164,13 @@ function useIsDark() {
   return usePreference(colorScheme).resolved === "dark"
 }
 
-/** D flips the theme from anywhere signed in. An open menu takes D as type-ahead, so it holds the key, except the account menu (data-theme-menu). */
+/** D flips the theme from anywhere signed in. An open menu takes D as type-ahead, so it holds the key. */
 function useThemeShortcut() {
   const toggle = useToggleTheme()
   useShortcut("d", toggle, {
     description: "Switch light and dark",
     when: () =>
-      document.querySelector(
-        '[role="dialog"], [role="menu"]:not([data-theme-menu])'
-      ) === null,
+      document.querySelector('[role="dialog"], [role="menu"]') === null,
   })
 }
 

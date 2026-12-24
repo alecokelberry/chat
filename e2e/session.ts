@@ -313,12 +313,7 @@ export async function findWords(page: Page, text: string) {
 export async function tokensOf(page: Page, model: string) {
   const settings = page.getByRole("dialog", { name: "Settings" })
   await sidebar(page).getByRole("button", { name: "Dev", exact: true }).click()
-  await page.getByRole("menuitem", { name: "Settings" }).click()
-  await settings
-    .getByRole("tablist", { name: "Settings" })
-    .getByRole("tab", { name: "Usage" })
-    .click()
-  const usage = settings.getByRole("tabpanel", { name: "Usage" })
+  const usage = settings.getByRole("region", { name: "Usage" })
   await expect(usage.locator('[aria-busy="false"]')).toBeVisible()
   const row = usage
     .getByRole("list", { name: "Tokens by model" })

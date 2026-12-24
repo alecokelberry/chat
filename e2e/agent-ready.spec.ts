@@ -112,14 +112,6 @@ for (const { colorScheme, name, viewport } of pairs) {
       await deleteForGood(page, path)
     })
 
-    test("the account menu", async ({ page }) => {
-      await signInAsDev(page)
-      const drawer = await list(page)
-      await drawer.getByRole("button", { name: "Dev", exact: true }).click()
-      await expect(page.getByRole("menu")).toBeVisible()
-      await expectAgentReady(page, "account menu", ["Sign out"])
-    })
-
     test("Search", async ({ page }) => {
       await signInAsDev(page)
       await page.keyboard.press("ControlOrMeta+k")
@@ -131,24 +123,16 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expectAgentReady(page, "search results")
     })
 
-    test("each Settings tab", async ({ page }) => {
+    test("each Settings group", async ({ page }) => {
       await signInAsDev(page)
       const drawer = await list(page)
       await drawer.getByRole("button", { name: "Dev", exact: true }).click()
-      await page.getByRole("menuitem", { name: "Settings" }).click()
       const settings = page.getByRole("dialog", { name: "Settings" })
       await expect(settings).toBeVisible()
       for (const tab of ["Account", "Appearance", "Customize", "Usage"]) {
-        // On a phone the sections come first and a tap slides to one.
-        const back = settings.getByRole("button", { name: "Back to settings" })
-        if (phone && (await back.isVisible())) {
-          await back.click()
-          await expect(back).toBeHidden()
-        }
-        await settings.getByRole("tab", { name: tab }).click()
-        await expect(
-          settings.getByRole("tabpanel", { name: tab })
-        ).toBeVisible()
+        const region = settings.getByRole("region", { name: tab })
+        await region.locator("h2").scrollIntoViewIfNeeded()
+        await expect(region).toBeVisible()
         await expectAgentReady(
           page,
           `settings ${tab}`,

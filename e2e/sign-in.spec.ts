@@ -164,11 +164,6 @@ test.describe(() => {
     await sidebar(page)
       .getByRole("button", { name: "Dev", exact: true })
       .click()
-    await page.getByRole("menuitem", { name: "Settings" }).click()
-    await page
-      .getByRole("dialog", { name: "Settings" })
-      .getByRole("tab", { name: "Usage" })
-      .click()
     await expect(page).toHaveURL(/\/sign-in$/)
   })
 })
