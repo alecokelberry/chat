@@ -9,7 +9,7 @@ const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-test("the status bar dims with the drawer, is the page color under a full-screen Search over it, and clears with the drawer", async ({
+test("the drawer pushes the page aside with no dim, so the status bar keeps the page color, with and without Search over it", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -20,18 +20,14 @@ test("the status bar dims with the drawer, is the page color under a full-screen
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
   const drawer = await openDrawer(page)
-  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(249)
-  const dimmed = red(await statusBar(page))
-  // One scrim is 20% of near-black over the page (src/styles/app.css).
-  expect(dimmed).toBeCloseTo(249 * 0.8 + 5 * 0.2, -1)
+  await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
-  // Search is a whole screen, so the bar takes its page color, not the drawer's dim.
   await page.getByRole("button", { name: "Search" }).last().tap()
   await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
   await page.keyboard.press("Escape")
-  await expect.poll(async () => red(await statusBar(page))).toBe(dimmed)
+  await expect.poll(() => statusBar(page)).toBe(LIGHT)
   await page.keyboard.press("Escape")
   await expect(drawer).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)

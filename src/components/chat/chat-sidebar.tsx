@@ -42,12 +42,12 @@ import {
   Sidebar,
   SidebarDrawer,
   SidebarDrawerContent,
+  SidebarDrawerOutlet,
   SidebarDrawerTrigger,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupAction,
   SidebarGroupCollapsible,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
@@ -140,7 +140,7 @@ export function ChatSidebar({
     return () => cancelAnimationFrame(frame)
   }, [instant])
   return (
-    <div className="sticky top-0 flex keyboard-fit h-dvh bg-background text-foreground">
+    <div className="sticky top-0 flex keyboard-fit h-dvh overflow-x-clip bg-background text-foreground">
       <Sidebar aria-label="Chats" collapsed={collapsed} instant={instant}>
         <SidebarTrigger
           collapsed={collapsed}
@@ -165,22 +165,21 @@ export function ChatSidebar({
           />
         </SidebarFooter>
       </Sidebar>
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <SidebarDrawer
-          open={open && phone === true}
-          onOpenChange={(next, details) => {
-            if (
-              details.reason === "escape-key" &&
-              details.event?.target instanceof Element &&
-              details.event.target.closest("[data-slot=sidebar-row-edit]") !==
-                null
-            )
-              details.cancel()
-            else setOpen(next)
-          }}
-          onOpenChangeComplete={setOpened}
-          themeColor
-        >
+      <SidebarDrawer
+        open={open && phone === true}
+        onOpenChange={(next, details) => {
+          if (
+            details.reason === "escape-key" &&
+            details.event?.target instanceof Element &&
+            details.event.target.closest("[data-slot=sidebar-row-edit]") !==
+              null
+          )
+            details.cancel()
+          else setOpen(next)
+        }}
+        onOpenChangeComplete={setOpened}
+      >
+        <SidebarDrawerOutlet className="relative flex min-w-0 flex-1 flex-col">
           <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
             <ScriptOnce>{EARLY_TAP}</ScriptOnce>
             <SidebarDrawerTrigger
@@ -192,30 +191,36 @@ export function ChatSidebar({
               <SearchButton controller={search} tooltip={false} glass />
             </div>
           </header>
-          {phone === true && (
-            <SidebarDrawerContent title="Chats">
-              <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
-                <SearchButton controller={search} tooltip={false} />
+          {children}
+        </SidebarDrawerOutlet>
+        {phone === true && (
+          <SidebarDrawerContent title="Chats">
+            <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
+              <SearchButton controller={search} tooltip={false} />
+            </div>
+            <div className="relative z-10 flex flex-col gap-1 px-2.5">
+              <PageLinks onClick={close} tooltip={false} />
+            </div>
+            <ChatList
+              chats={chats}
+              limit={opened ? undefined : FIRST_SCREEN}
+              onPick={close}
+            />
+            <SidebarFooter>
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <AccountMenu account={account} settings={settings} />
+                </div>
+                <NewChatLink
+                  onClick={close}
+                  tooltip={false}
+                  className="w-auto shrink-0"
+                />
               </div>
-              <SidebarHeader className="relative z-10">
-                <NewChatLink onClick={close} tooltip={false} />
-              </SidebarHeader>
-              <div className="relative z-10 flex flex-col gap-1 px-2.5">
-                <PageLinks onClick={close} tooltip={false} />
-              </div>
-              <ChatList
-                chats={chats}
-                limit={opened ? undefined : FIRST_SCREEN}
-                onPick={close}
-              />
-              <SidebarFooter>
-                <AccountMenu account={account} settings={settings} />
-              </SidebarFooter>
-            </SidebarDrawerContent>
-          )}
-        </SidebarDrawer>
-        {children}
-      </div>
+            </SidebarFooter>
+          </SidebarDrawerContent>
+        )}
+      </SidebarDrawer>
       <SearchDialog
         controller={search}
         onPick={close}
@@ -233,9 +238,11 @@ export function ChatSidebar({
 function NewChatLink({
   onClick,
   tooltip = true,
+  className,
 }: {
   onClick?: () => void
   tooltip?: boolean
+  className?: string
 }) {
   return (
     <NewChatTooltip
@@ -246,6 +253,7 @@ function NewChatLink({
           variant="raised"
           render={<Link to="/" />}
           onClick={onClick}
+          className={className}
         />
       }
     >

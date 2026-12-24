@@ -12,6 +12,7 @@ import {
   Drawer,
   DrawerBackdrop,
   DrawerContent,
+  DrawerOutlet,
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer"
@@ -173,6 +174,18 @@ function SidebarDrawerTrigger({
   )
 }
 
+// The page the drawer pushes aside: it slides right by the drawer's width as the sheet opens, following the finger.
+function SidebarDrawerOutlet(
+  props: Omit<React.ComponentProps<typeof DrawerOutlet>, "keyframes">
+) {
+  return (
+    <DrawerOutlet
+      keyframes={{ translate: ["0px", "var(--spacing-drawer)"] }}
+      {...props}
+    />
+  )
+}
+
 function SidebarDrawerContent({
   title,
   className,
@@ -184,10 +197,10 @@ function SidebarDrawerContent({
 }) {
   return (
     <>
-      <DrawerBackdrop className="fixed inset-0 z-40 bg-overlay" />
+      <DrawerBackdrop className="fixed inset-0 z-40" />
       <DrawerContent
         className={cn(
-          "flex h-full w-sidebar flex-col bg-sidebar pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden",
+          "flex h-full w-drawer flex-col bg-sidebar pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden",
           className
         )}
         {...props}
@@ -196,19 +209,6 @@ function SidebarDrawerContent({
         {children}
       </DrawerContent>
     </>
-  )
-}
-
-function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-header"
-      className={cn(
-        "flex h-sidebar-header shrink-0 items-center px-2.5",
-        className
-      )}
-      {...props}
-    />
   )
 }
 
@@ -397,12 +397,12 @@ export {
   Sidebar,
   SidebarDrawer,
   SidebarDrawerContent,
+  SidebarDrawerOutlet,
   SidebarDrawerTrigger,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupAction,
   SidebarGroupCollapsible,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,

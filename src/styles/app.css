@@ -146,6 +146,7 @@
 
   --spacing-icon: 20px;
   --spacing-sidebar: 254px;
+  --spacing-drawer: min(83vw, 22rem);
   --spacing-sidebar-rail: 56px;
   --spacing-sidebar-row: calc(var(--spacing-sidebar) - 21px);
   --spacing-sidebar-header: 56px;

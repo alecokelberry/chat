@@ -1,3 +1,4 @@
+import type { Page } from "@playwright/test"
 import { expect, send, signInAsDev, signInAsOwner, test } from "./session"
 
 // The open chat's title in its pill at the top (src/routes/_app/c.$id.tsx,
@@ -55,6 +56,14 @@ test("the tab is titled after the page, and follows the chat's title", async ({
   await expect(page).toHaveTitle("My tab – Chat")
 })
 
+async function openChat(page: Page, name: string, phone: boolean) {
+  if (phone) await page.getByRole("button", { name: "Open sidebar" }).click()
+  await page.getByRole("link", { name }).click()
+  // The drawer pushes the page aside until it has closed.
+  if (phone)
+    await expect(page.getByRole("dialog", { name: "Chats" })).toBeHidden()
+}
+
 for (const width of [390, 1440]) {
   test(`worst-case titles stay on one line, clear of the buttons, at ${width}`, async ({
     page,
@@ -62,9 +71,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 })
     await signInAsOwner(page)
     for (const name of WORST) {
-      if (width < 768)
-        await page.getByRole("button", { name: "Open sidebar" }).click()
-      await page.getByRole("link", { name }).click()
+      await openChat(page, name, width < 768)
       const title = page.getByRole("heading", { level: 1, name })
       await expect(title).toBeVisible()
       const box = await title.boundingBox()
