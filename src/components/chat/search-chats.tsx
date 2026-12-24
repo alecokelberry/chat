@@ -167,11 +167,14 @@ export function SearchPanel({
   content,
   onPick,
   tools,
+  takeTyping,
 }: {
   controller: DialogController
   content: RefObject<HTMLDivElement | null>
   onPick?: () => void
   tools: ActionTools
+  /** Letters typed before the field took focus. */
+  takeTyping: () => string
 }) {
   // iOS draws the caret where the field was while the sheet slides and the keyboard rises: show it once both settle.
   const [settled, setSettled] = useState(false)
@@ -182,6 +185,7 @@ export function SearchPanel({
       controller={controller}
       onOpenChange={(open) => {
         if (open) setOpens((count) => count + 1)
+        else takeTyping()
       }}
       onOpenChangeComplete={(open) => {
         if (!open) return setSettled(false)
@@ -196,6 +200,7 @@ export function SearchPanel({
           onPick={onPick}
           tools={tools}
           settled={settled}
+          takeTyping={takeTyping}
         />
       </DialogContent>
     </Dialog>
@@ -334,11 +339,13 @@ function SearchChats({
   onPick,
   tools,
   settled,
+  takeTyping,
 }: {
   close: () => void
   onPick?: () => void
   tools: ActionTools
   settled: boolean
+  takeTyping: () => string
 }) {
   const { chats } = useChatList()
   const navigate = useNavigate()
@@ -470,6 +477,10 @@ function SearchChats({
         caretHidden={!settled}
         hidden={renamed !== undefined}
         aria-label="Search chats and actions"
+        onFocus={() => {
+          const early = takeTyping()
+          if (early !== "") command.setQuery(early)
+        }}
         // A computer has Escape.
         action={<DialogClose glass className="pointer-fine:hidden" />}
         clear={
