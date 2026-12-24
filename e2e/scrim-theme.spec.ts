@@ -38,3 +38,31 @@ test("the scrim behind an open sheet takes the new theme's strength", async ({
     .toBe(true)
   expect((await scrim()).live).not.toBe(light.live)
 })
+
+test("the drawer's own scrim follows the theme with no help", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await openDrawer(page)
+  const backdrop = page.locator('[data-slot="drawer-backdrop"]')
+  const fill = () =>
+    backdrop.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const light = await fill()
+  await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
+  await page.getByRole("menuitem", { name: "Theme" }).tap()
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-color-scheme",
+    "dark"
+  )
+  await expect.poll(fill).not.toBe(light)
+  const dark = await fill()
+  const live = await page.evaluate(() => {
+    const probe = document.createElement("span")
+    probe.style.color = "var(--overlay)"
+    document.body.appendChild(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  })
+  expect(dark).toBe(live)
+})
