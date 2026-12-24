@@ -109,8 +109,11 @@ const PRIVATE_CHECK_EVERY = 60
 /** What a socket keeps: the session the Worker let it in with (route.ts). */
 type SocketState = { sessionId: string }
 
-/** Seconds between the checks that close sockets whose session has ended. */
-const SESSION_CHECK_EVERY = 20
+/** Seconds between the checks that close sockets whose session has ended. Each wakes the object, and an
+ *  object kept awake spends the free plan's Durable Object duration (13,000 GB-s a day; a 128 MB object
+ *  awake all day spends 10,800), so it is rare: 288 wakes a day, a few percent of that for each chat
+ *  left open. A local run (DEV_SIGN_IN) checks every 5 s so a test can see it. */
+const sessionCheckEvery = (devSignIn: string) => (devSignIn === "1" ? 5 : 300)
 
 /** Milliseconds a private chat waits after a socket closes for a
  *  reconnect before it may wipe itself. */
@@ -223,7 +226,10 @@ export class ChatAgent extends AIChatAgent<Env> {
     const state: SocketState = { sessionId }
     connection.setState(state)
     // Idempotent: a reconnect, or a second tab, keeps the one alarm.
-    await this.scheduleEvery(SESSION_CHECK_EVERY, "closeEndedSessions")
+    await this.scheduleEvery(
+      sessionCheckEvery(this.env.DEV_SIGN_IN),
+      "closeEndedSessions"
+    )
     // Idempotent: a reconnect, or a second tab, keeps the one alarm.
     if (this.isPrivate)
       await this.scheduleEvery(PRIVATE_CHECK_EVERY, "endIfLeft")

@@ -264,7 +264,7 @@ test.describe(() => {
       headers: { origin: BASE_URL },
     })
     expect(signedOut.ok()).toBe(true)
-    // Nothing is sent: the chat's own check, every 20 seconds, closes it.
+    // Nothing is sent: the chat's own check, every few seconds on a local run, closes it.
     const code = await page.evaluate(() => Reflect.get(window, "chatClosed"))
     expect(code).toBe(4401)
   })
