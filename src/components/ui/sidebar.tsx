@@ -200,7 +200,7 @@ function SidebarDrawerContent({
       <DrawerBackdrop data-clear className="fixed inset-0 z-40" />
       <DrawerContent
         className={cn(
-          "flex h-full w-drawer flex-col bg-sidebar pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden",
+          "flex h-full w-drawer flex-col bg-sidebar pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden after:absolute after:inset-y-0 after:right-full after:w-24 after:bg-sidebar",
           className
         )}
         {...props}
