@@ -864,7 +864,12 @@ test.describe("on a phone", () => {
     await longPress(page, drawer.getByRole("link", { name: "Seeded pinned" }))
     await page.getByRole("menuitem", { name: "Rename" }).tap()
     await titleField(page).waitFor()
-    await drawer.getByRole("link", { name: "Seeded kept title" }).tap()
+    await drawer
+      .getByRole("listitem")
+      .getByRole("link")
+      .filter({ hasNotText: "Seeded pinned" })
+      .first()
+      .tap()
     await expect(titleField(page)).toBeHidden()
     await settled(page)
     expect(page.url()).toBe(url)
