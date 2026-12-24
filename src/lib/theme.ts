@@ -6,7 +6,7 @@ import { getRequestHeader } from "@tanstack/react-start/server"
 
 type Theme = "light" | "dark" | "system"
 
-export const THEME_COLOR = { light: "#f9f8f7", dark: "#1e1d1d" } as const
+export const THEME_COLOR = { light: "#faf8f4", dark: "#171614" } as const
 
 export function nextTheme(
   showing: "light" | "dark",

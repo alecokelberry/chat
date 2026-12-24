@@ -22,7 +22,7 @@ registerMode(modeLrgb)
 registerMode(modeOklab)
 const oklch = registerMode(modeOklch)
 
-export const INK = { light: "#fefefc", dark: "#1e1d1d" } as const
+export const INK = { light: "#fffefb", dark: "#171614" } as const
 
 const MIN_CONTRAST = 3
 
