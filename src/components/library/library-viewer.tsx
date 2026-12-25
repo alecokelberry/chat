@@ -1,6 +1,6 @@
 // The Library's image viewer and document reader, full screen. Images sit in ui-sdk's Carousel: native scroll snap pages them under the finger, with its own arrow keys and Previous/Next.
 // A top bar holds Download, Open chat and Close.
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState, type MouseEvent, type ReactNode } from "react"
 import {
   Carousel,
   CarouselContent,
@@ -9,7 +9,7 @@ import {
   CarouselPrevious,
   CarouselViewport,
 } from "@/components/ui/carousel"
-import { Link } from "@tanstack/react-router"
+import { Link, useNavigate } from "@tanstack/react-router"
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
@@ -27,7 +27,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { useBackCloses } from "@/lib/back-closes"
+import { useBackCloses, useLeaveTo } from "@/lib/back-closes"
 import { Spinner } from "@/components/ui/spinner"
 import { toast } from "@/components/ui/toast"
 import {
@@ -79,6 +79,20 @@ function BarAction({
   )
 }
 
+/** A click on "Open chat": steps out of Search and any viewer, closes them, then goes to the chat as the next page (Back returns to where Files was opened from). */
+function useOpenChat(id: string, onLeave: () => void) {
+  const navigate = useNavigate()
+  const leaveTo = useLeaveTo()
+  return (event: MouseEvent<HTMLAnchorElement>) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    leaveTo(() => {
+      onLeave()
+      void navigate({ to: "/c/$id", params: { id } })
+    })
+  }
+}
+
 function Bar({
   item,
   children,
@@ -90,6 +104,7 @@ function Bar({
   onClose: () => void
   onLeave: () => void
 }) {
+  const openChat = useOpenChat(item.chatId, onLeave)
   return (
     <div className="flex h-14 shrink-0 items-center gap-3 px-4">
       <DialogTitle className="flex min-w-0 flex-1">{children}</DialogTitle>
@@ -120,8 +135,7 @@ function Bar({
               <Link
                 to="/c/$id"
                 params={{ id: item.chatId }}
-                replace
-                onClick={onLeave}
+                onClick={openChat}
               />
             }
           />
@@ -314,6 +328,7 @@ export function FileActions({
 }) {
   // Controlled, because a prevented click (the share sheet in the installed app) leaves a menu open.
   const [open, setOpen] = useState(false)
+  const openChat = useOpenChat(item.chatId, onLeave)
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
@@ -347,12 +362,7 @@ export function FileActions({
         </DropdownMenuItem>
         <DropdownMenuItem
           render={
-            <Link
-              to="/c/$id"
-              params={{ id: item.chatId }}
-              replace
-              onClick={onLeave}
-            />
+            <Link to="/c/$id" params={{ id: item.chatId }} onClick={openChat} />
           }
         >
           <ChatIcon aria-hidden />

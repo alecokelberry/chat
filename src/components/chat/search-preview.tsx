@@ -50,6 +50,7 @@ export function SearchPreview({ id }: { id: string | null }) {
           {action.note}
         </p>
       ) : (
+        id !== null &&
         shown !== null &&
         (shown.messages === null ? (
           <p className="text-sm text-muted-foreground">

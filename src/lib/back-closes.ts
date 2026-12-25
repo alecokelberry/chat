@@ -42,3 +42,22 @@ export function useBackCloses(open: boolean, close: () => void) {
     }
   }, [open, router])
 }
+
+/**
+ * Runs `go` (a navigation) from the page under every open dialog: steps back out of them first, so none leaves its entry
+ * behind, then `go` adds the next page as a normal step forward. With no dialog open it just runs.
+ */
+export function useLeaveTo() {
+  const router = useRouter()
+  return (go: () => void) => {
+    const { history } = router
+    const depth = depthOf(history.location.state)
+    if (depth === 0) return go()
+    const stop = history.subscribe(({ action }) => {
+      if (action.type === "PUSH" || action.type === "REPLACE") return
+      stop()
+      go()
+    })
+    history.go(-depth)
+  }
+}

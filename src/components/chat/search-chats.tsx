@@ -231,11 +231,14 @@ function SearchBody({
 }
 
 /** After a pick the chat opens behind the closing dialog, and its composer should take focus (a phone's keyboard stays down), as it would after Escape. */
+const SAME_CHAT_AFTER = 20
+
 function focusComposerSoon(from: string) {
   if (!matchMedia("(pointer: fine)").matches) return
   let frames = 0
   const tick = () => {
-    const moved = location.pathname !== from
+    // The same chat picked again never moves the path: its composer takes focus once the pick has had time to move it.
+    const moved = location.pathname !== from || frames >= SAME_CHAT_AFTER
     const field = document.querySelector<HTMLElement>("[aria-label=Message]")
     if (moved && field !== null) return field.focus()
     if (++frames < 60) requestAnimationFrame(tick)
