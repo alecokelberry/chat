@@ -30,9 +30,18 @@ type HighlightResult = TokensResult
 let highlighter: Promise<HighlighterCore> | undefined
 const loaded = new Map<string, Promise<void>>()
 
+// The names come in a message in the worker, so only a bundled theme's own name is called.
+function loadTheme(name: Themes[number]) {
+  const load = Object.hasOwn(bundledThemes, name)
+    ? bundledThemes[name]
+    : undefined
+  if (load === undefined) throw new Error(`Unknown theme: ${name}`)
+  return load()
+}
+
 function getHighlighter(themes: Themes) {
   highlighter ??= createHighlighterCore({
-    themes: themes.map((name) => bundledThemes[name]()),
+    themes: themes.map(loadTheme),
     langs: [],
     engine: createJavaScriptRawEngine(),
   })
