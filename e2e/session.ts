@@ -487,3 +487,21 @@ export async function deleteChatAt(page: Page, path: string) {
   await row.getByRole("button", { name: /^Actions for / }).click()
   await page.getByRole("menu").getByRole("menuitem", { name: "Delete" }).click()
 }
+
+/** Search's dialog. */
+export const searchDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Search" })
+
+/** Opens Search on its Files side (⌘K, then the switch) and returns the dialog. */
+export async function openFiles(page: Page) {
+  await hydrated(page)
+  await page.keyboard.press("ControlOrMeta+k")
+  const dialog = searchDialog(page)
+  await dialog.getByRole("radio", { name: "Files" }).click()
+  await expect(dialog.getByRole("tablist", { name: "Show" })).toBeVisible()
+  return dialog
+}
+
+/** The full-screen dialog (image viewer or reader) opened over Search. */
+export const viewerOf = (page: Page) =>
+  page.getByRole("dialog").and(page.locator("[data-nested]"))

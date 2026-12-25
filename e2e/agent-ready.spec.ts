@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test"
 import {
   closeDeleteToast,
   expect,
+  openFiles,
   pick,
   replies,
   send,
@@ -12,6 +13,7 @@ import {
   signInAsDev,
   test,
   unique,
+  viewerOf,
 } from "./session"
 
 // The agent-ready gate (ui-sdk skill, references/agent-ready.md): on each key screen and state, every control the bridge lists
@@ -156,7 +158,7 @@ for (const { colorScheme, name, viewport } of pairs) {
       }
     })
 
-    test("the Library and its viewer", async ({ page }) => {
+    test("Files and the image viewer", async ({ page }) => {
       await signInAsDev(page)
       await pick(page, [
         {
@@ -172,23 +174,21 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expect(replies(page)).toHaveText([/Done\.$/])
       const path = new URL(page.url()).pathname
 
-      const drawer = await list(page)
-      await drawer.getByRole("link", { name: "Library" }).click()
-      await expect(page).toHaveURL(/\/library$/)
-      await expect(
-        page.getByRole("main").getByRole("listitem").first()
-      ).toBeVisible()
-      await expectAgentReady(page, "library")
+      const search = await openFiles(page)
+      await expect(search.getByRole("listitem").first()).toBeVisible()
+      await expectAgentReady(page, "files")
 
-      await page
-        .getByRole("main")
+      await search
         .getByRole("listitem")
         .filter({ hasText: "agent.jpg" })
         .getByRole("button")
         .first()
         .click()
-      await expect(page.getByRole("dialog")).toBeVisible()
-      await expectAgentReady(page, "library viewer")
+      await expect(viewerOf(page)).toBeVisible()
+      await expectAgentReady(page, "files viewer")
+      await page.keyboard.press("Escape")
+      await page.keyboard.press("Escape")
+      await expect(search).toBeHidden()
       await deleteForGood(page, path)
     })
 

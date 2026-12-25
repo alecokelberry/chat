@@ -411,11 +411,13 @@ test("the PDF reader loads only once a PDF is picked", async ({ page }) => {
     if (request.resourceType() === "script") scripts.push(request.url())
   })
   await signInAsDev(page)
-  expect(scripts.filter((url) => /unpdf|pdf/i.test(url))).toEqual([])
+  expect(
+    scripts.filter((url) => /\/assets\/[^/-]*pdf[^/-]*-/i.test(url))
+  ).toEqual([])
   await pick(page, [NOTES])
   await expect(chips(page)).toHaveCount(1)
   expect(
-    scripts.filter((url) => /unpdf|pdf/i.test(url)).length
+    scripts.filter((url) => /\/assets\/[^/-]*pdf[^/-]*-/i.test(url)).length
   ).toBeGreaterThan(0)
 })
 

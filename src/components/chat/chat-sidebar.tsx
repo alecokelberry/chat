@@ -6,18 +6,24 @@ import {
   useEffect,
   useRef,
   useState,
-  type ComponentType,
   type ReactNode,
 } from "react"
-import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
-import { EllipsisIcon, LibraryIcon } from "lucide-react"
+import {
+  Link,
+  ScriptOnce,
+  useNavigate,
+  useSearch,
+} from "@tanstack/react-router"
+import { EllipsisIcon } from "lucide-react"
 
+import type { FilesSeed } from "@/lib/chat/library-items"
 import { AccountRow, type Account } from "@/components/chat/account-row"
 import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
   createSearchController,
+  openSearch,
   SearchButton,
   SearchDialog,
 } from "@/components/chat/search"
@@ -123,6 +129,20 @@ export function ChatSidebar({
   // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
   if (phone === false && open) setOpen(false)
   const [search] = useState(createSearchController)
+  // A /library link arrives as ?find=files&tab=&q=: open Search on Files with them, then clear the address.
+  const { find, tab, q } = useSearch({ from: "/_app" })
+  const [seed, setSeed] = useState<FilesSeed>()
+  useEffect(() => {
+    if (find !== "files") return
+    // oxlint-disable-next-line react/set-state-in-effect -- the link is read once, then leaves the address
+    setSeed({ tab, q })
+    openSearch(search)
+    void navigate({
+      to: ".",
+      search: (prev) => ({ data: prev.data }),
+      replace: true,
+    })
+  }, [find, tab, q, search, navigate])
   const [settings] = useState(createSettingsController)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -157,7 +177,6 @@ export function ChatSidebar({
         </div>
         <div className="relative z-10 flex flex-col gap-1 px-2.5">
           <NewChatLink />
-          <PageLinks tooltip={collapsed} />
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
@@ -202,9 +221,6 @@ export function ChatSidebar({
                 onClick={close}
               />
             </div>
-            <div className="relative z-10 flex flex-col gap-1 px-2.5">
-              <PageLinks onClick={close} tooltip={false} />
-            </div>
             <ChatList
               chats={chats}
               limit={opened ? undefined : FIRST_SCREEN}
@@ -229,6 +245,8 @@ export function ChatSidebar({
         controller={search}
         onPick={close}
         tools={{ settings, toggleSidebar: () => toggle(false) }}
+        seed={seed}
+        onSeedUsed={() => setSeed(undefined)}
       />
       <SettingsDialog
         controller={settings}
@@ -264,58 +282,6 @@ function NewChatLink({
       <NewChatGlyph />
       <span>New Chat</span>
     </NewChatTooltip>
-  )
-}
-
-function PageLinks({
-  onClick,
-  tooltip,
-}: {
-  onClick?: () => void
-  tooltip: boolean
-}) {
-  return (
-    <>
-      <NavLink
-        to="/library"
-        label="Library"
-        icon={LibraryIcon}
-        onClick={onClick}
-        tooltip={tooltip}
-      />
-    </>
-  )
-}
-
-function NavLink({
-  to,
-  label,
-  icon: Icon,
-  onClick,
-  tooltip,
-}: {
-  to: "/library"
-  label: string
-  icon: ComponentType<{ "aria-hidden"?: boolean }>
-  onClick?: () => void
-  tooltip: boolean
-}) {
-  return (
-    <Tooltip disabled={!tooltip}>
-      <TooltipTrigger
-        render={
-          <SidebarMenuButton
-            variant="nav"
-            render={<Link to={to} />}
-            onClick={onClick}
-          />
-        }
-      >
-        <Icon aria-hidden />
-        <span>{label}</span>
-      </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
-    </Tooltip>
   )
 }
 

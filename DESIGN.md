@@ -71,7 +71,7 @@ WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the re
 - **Wrapping:** headings balance and paragraphs wrap pretty (`text-wrap`, set once in app.css).
 - **Transparency:** under `prefers-reduced-transparency` nothing blurs. Panels are opaque, so menus never use `backdrop-blur`. The two things that float over scrolling content are the exception, and both go opaque under it (the `reduced-transparency:` variant): glass buttons and the header's blur edge. iOS Safari doesn't support `prefers-reduced-transparency`, so on an iPhone they always blur; there is no setting for it.
 - **Glass:** what floats over content (the header's buttons, Jump to latest, a viewer's arrows) is a round Button `variant="glass"` (`size="glass"` is 40px with a 48px touch area): `popover` at 60% under a 16px blur, the `tooltip` hairline shadow and a `border-strong` ring, which keeps it visible in dark. Header buttons: the sidebar on a phone (Search is only in the drawer), Chat actions, Private. Under the header, the thread fades under a blur edge (`MessageScroller`) that is there only while something is scrolled under it, and a forced-colors screen draws a rule instead. Jump to latest sits at the end of the composer's column, 12px above the composer; on a phone it overlaps the right of the last lines, which the blur keeps readable.
-- **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it.
+- **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it. The exception is a dialog's inside, Search's Files tab and name: a dialog is not an address, so they live in Search and start fresh each time it opens (an old `/library?tab=&q=` link still opens it on them).
 - **Copy:** loading states and placeholders end in "…" (`Loading…`, `Ask anything…`).
 
 ## Components
@@ -99,12 +99,12 @@ Every control is a ui-sdk part, so keyboards, screen readers and agents all see 
 
 ## Screens
 
-| Screen   | Answers                                     |
-| -------- | ------------------------------------------- |
-| New chat | What can I ask?                             |
-| Chat     | The reply, and what the model did to get it |
-| Library  | Where's that file I sent?                   |
-| Sign-in  | One tap: your passkey                       |
+| Screen   | Answers                                      |
+| -------- | -------------------------------------------- |
+| New chat | What can I ask?                              |
+| Chat     | The reply, and what the model did to get it  |
+| Files    | Where's that file I sent? (a side of Search) |
+| Sign-in  | One tap: your passkey                        |
 
 ## Taste
 
