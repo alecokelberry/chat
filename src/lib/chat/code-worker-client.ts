@@ -39,7 +39,7 @@ export function createWorkerCodePlugin(options: {
   start: () => Worker
 }): CodeHighlighterPlugin {
   const { themes } = options
-  // Started with the first block to highlight, not with the page: its download isn't first-load work.
+  // Started by the first request (the idle warm-up or a block), not with the page: its download isn't first-load work.
   let worker: Worker | undefined
   let started = false
   let nextId = 0
