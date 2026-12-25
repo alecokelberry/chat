@@ -293,8 +293,9 @@ test("Documents finds a text file by a part of its name; reopening Search starts
   await expect(files(page)).toHaveCount(1)
   await expect(row(page, list)).toContainText("Text")
 
-  // Search opens on Chats again, and Files with no name.
+  // Search opens on Chats again, and Files with no name. Back's entry for the closed dialog goes first.
   await page.keyboard.press("Escape")
+  await overlaysGone(page)
   await page.keyboard.press("ControlOrMeta+k")
   await expect(
     library(page).getByRole("radio", { name: "Chats" })
