@@ -2,7 +2,8 @@
 // Typing adds message matches from the server; from md a preview of the highlighted chat (or a line about the highlighted action) sits beside the list.
 import {
   createContext,
-  type ComponentType,
+  lazy,
+  Suspense,
   use,
   useEffect,
   useRef,
@@ -11,20 +12,24 @@ import {
   type RefObject,
 } from "react"
 import type { UIMessage } from "ai"
-import {
-  ChartNoAxesColumnIcon,
-  CircleXIcon,
-  EllipsisIcon,
-  LibraryIcon,
-  LogOutIcon,
-  PanelLeftIcon,
-  PencilIcon,
-  SettingsIcon,
-} from "lucide-react"
+import { CircleXIcon, EllipsisIcon, PencilIcon } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
+import type { FilesSeed, LibraryTab } from "@/lib/chat/library-items"
+
+import {
+  ACTION_VALUES,
+  actionOf,
+  ACTIONS,
+  type ActionTools,
+  type PanelTools,
+} from "@/components/chat/search-actions"
+import {
+  FilesBoundary,
+  SideSwitch,
+  type Side,
+} from "@/components/chat/search-side"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
-import type { SettingsController } from "@/components/settings/settings-dialog"
 import { useChatList } from "@/components/chat/chat-list"
 import { ThreadPreview } from "@/components/chat/thread"
 import {
@@ -62,18 +67,12 @@ import {
   type DialogController,
 } from "@/components/ui/dialog"
 import { ChatIcon } from "@/components/ui/chat-icons"
-import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { Button } from "@/components/ui/button"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
 import { DropdownMenu } from "@/components/ui/dropdown-menu"
 import { useToggleTheme } from "@/components/ui/preferences"
-import {
-  NEW_CHAT_SHORTCUT,
-  TOGGLE_SIDEBAR_SHORTCUT,
-} from "@/components/ui/sidebar"
-import { ThemeIcon } from "@/components/ui/theme-icon"
 import { toast } from "@/components/ui/toast"
-import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
+import { useSignOut } from "@/lib/auth/use-sign-out"
 import { findInMessages, indexOlderChats, QUERY_MAX } from "@/lib/chat/list"
 import { sortChats } from "@/lib/chat/groups"
 import { marksOf } from "@/lib/chat/match-marks"
@@ -90,102 +89,28 @@ const toItem = (chat: ChatSummary): CommandDataItem => ({
 
 const RECENT = 50
 
-const ThemeActionIcon = () => (
-  <ThemeIcon className="flex-none! [&_svg]:size-4.5" />
-)
-
-const ACTIONS: readonly {
-  value: string
-  label: string
-  to?: "/" | "/library"
-  shortcut?: string
-  icon: ComponentType<{ "aria-hidden"?: boolean }>
-  computerOnly?: true
-  confirm?: string
-  note: string
-}[] = [
-  {
-    value: "action:new-chat",
-    note: "Start a blank chat",
-    label: "New Chat",
-    to: "/",
-    shortcut: NEW_CHAT_SHORTCUT,
-    icon: NewChatGlyph,
-  },
-  {
-    value: "action:library",
-    note: "Browse files and images from every chat",
-    label: "Library",
-    to: "/library",
-    icon: LibraryIcon,
-  },
-  {
-    value: "action:theme",
-    note: "Switch between light and dark",
-    label: "Change theme",
-    shortcut: "d",
-    icon: ThemeActionIcon,
-  },
-  {
-    value: "action:settings",
-    note: "Account, appearance and usage",
-    label: "Open settings",
-    icon: SettingsIcon,
-  },
-  {
-    value: "action:usage",
-    note: "Tokens used, by model",
-    label: "Show usage",
-    icon: ChartNoAxesColumnIcon,
-  },
-  {
-    value: "action:sidebar",
-    note: "Show or hide the chat list",
-    label: "Toggle sidebar",
-    shortcut: TOGGLE_SIDEBAR_SHORTCUT,
-    icon: PanelLeftIcon,
-    computerOnly: true,
-  },
-  {
-    value: "action:sign-out",
-    note: "End this session on this device",
-    label: "Sign out",
-    icon: LogOutIcon,
-    confirm: SIGN_OUT_CONFIRM,
-  },
-]
-
-type Action = (typeof ACTIONS)[number]
-
-const actionOf = (value: string): Action | undefined =>
-  ACTIONS.find((action) => action.value === value)
-
-const ACTION_VALUES: ReadonlySet<string> = new Set(
-  ACTIONS.map((action) => action.value)
-)
-
-export type ActionTools = {
-  settings: SettingsController
-  toggleSidebar: () => void
-}
-
 export function SearchPanel({
   controller,
   content,
   onPick,
   tools,
+  seed,
+  onSeedUsed,
   takeTyping,
 }: {
   controller: DialogController
   content: RefObject<HTMLDivElement | null>
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
+  /** Opens on Files with this tab and name, as a /library link asks. */
+  seed?: FilesSeed
+  onSeedUsed?: () => void
   /** Letters typed before the field took focus. */
   takeTyping: () => string
 }) {
   // iOS draws the caret where the field was while the sheet slides and the keyboard rises: show it once both settle.
   const [settled, setSettled] = useState(false)
-  // Each open starts fresh, even one that catches the dialog as it closes.
+  // Each open starts fresh, even one that catches the dialog as it closes; a link that asks for Files starts a body of its own.
   const [opens, setOpens] = useState(0)
   // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
   const phone = usePhone()
@@ -197,7 +122,11 @@ export function SearchPanel({
         else takeTyping()
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) return setSettled(false)
+        if (!open) {
+          setSettled(false)
+          onSeedUsed?.()
+          return
+        }
         void viewportSettled().then(() => setSettled(controller.isOpen()))
       }}
     >
@@ -208,16 +137,83 @@ export function SearchPanel({
         finalFocus={phone === true ? "#sidebar-trigger" : undefined}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <SearchChats
-          key={opens}
+        <SearchBody
+          key={`${opens}:${seed === undefined}`}
           close={() => controller.close()}
           onPick={onPick}
           tools={tools}
+          seed={seed}
           settled={settled}
           takeTyping={takeTyping}
         />
       </DialogContent>
     </Dialog>
+  )
+}
+
+const LibraryFiles = lazy(() => import("@/components/library/library-files"))
+
+/** Chats or Files under one switch; Files (the old Library) loads when it first opens. The tab and name live here, so a trip to Chats and back keeps them. */
+function SearchBody({
+  close,
+  onPick,
+  tools,
+  seed,
+  settled,
+  takeTyping,
+}: {
+  close: () => void
+  onPick?: () => void
+  tools: PanelTools
+  seed?: FilesSeed
+  settled: boolean
+  takeTyping: () => string
+}) {
+  const [side, setSide] = useState<Side>(seed === undefined ? "chats" : "files")
+  const [tab, setTab] = useState<LibraryTab>(seed?.tab ?? "all")
+  const [name, setName] = useState(seed?.q ?? "")
+  // Files opened by Enter on the Files action: the field it came from is gone, so Files' takes focus.
+  const [fromKeys, setFromKeys] = useState(false)
+  useEffect(() => {
+    // Only Chats' field takes the letters typed while Search opened.
+    if (side === "files") takeTyping()
+  }, [side, takeTyping])
+  return (
+    <>
+      {side === "files" ? (
+        <FilesBoundary>
+          <Suspense fallback={null}>
+            <LibraryFiles
+              tab={tab}
+              name={name}
+              onTab={setTab}
+              onName={setName}
+              focusField={fromKeys}
+              onLeave={() => {
+                onPick?.()
+                close()
+              }}
+            />
+          </Suspense>
+        </FilesBoundary>
+      ) : (
+        <SearchChats
+          close={close}
+          onPick={onPick}
+          tools={{
+            ...tools,
+            showFiles: (byKeys) => {
+              setFromKeys(byKeys)
+              setSide("files")
+            },
+          }}
+          settled={settled}
+          takeTyping={takeTyping}
+        />
+      )}
+      {/* Last in the page, so a field is what Search's first focus lands on, and shown first; one instance, so a switch keeps focus. */}
+      <SideSwitch side={side} onSide={setSide} className="order-first" />
+    </>
   )
 }
 
@@ -380,8 +376,10 @@ function SearchChats({
   const actionItems: CommandDataItem[] = ACTIONS.filter(
     (action) => !(action.computerOnly && phone === true)
   ).map(({ value, label }) => ({ value, label }))
-  function runAction(value: string) {
+  function runAction(value: string, event?: Event) {
     switch (value) {
+      case "action:files":
+        return tools.showFiles(event instanceof KeyboardEvent)
       case "action:theme":
         return toggleTheme()
       case "action:settings":
@@ -458,8 +456,8 @@ function SearchChats({
       onAction={(value, { event }) => {
         const action = actionOf(value)
         if (action !== undefined && action.to === undefined) {
-          runAction(value)
-          close()
+          runAction(value, event)
+          if (action.stays !== true) close()
           return
         }
         if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) {

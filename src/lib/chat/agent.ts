@@ -37,7 +37,7 @@
 // as the send moves it up). Search also asks it to index itself whole
 // (indexAll) when it opens, for a chat from before the index.
 //
-// The Library (src/routes/_app/library.tsx) shows a question's file by
+// The Library, Search's Files side (src/components/library/library-files.tsx), shows a question's file by
 // asking for it here, at /api/chats/<id>/files/<message id>/<part>: the
 // agent answers with an image's bytes, from the data URL the chat keeps,
 // or a document's text, and the browser may keep it for good (the Library's address for a file
