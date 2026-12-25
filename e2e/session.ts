@@ -497,8 +497,9 @@ export async function openFiles(page: Page) {
   await hydrated(page)
   await page.keyboard.press("ControlOrMeta+k")
   const dialog = searchDialog(page)
-  await dialog.getByRole("radio", { name: "Files" }).click()
-  await expect(dialog.getByRole("tablist", { name: "Show" })).toBeVisible()
+  const files = dialog.getByRole("radio", { name: "Files" })
+  await files.click()
+  await expect(files).toBeChecked()
   return dialog
 }
 

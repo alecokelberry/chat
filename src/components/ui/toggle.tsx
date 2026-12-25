@@ -1,6 +1,6 @@
 // Toggle: ui-sdk's toggle button, from shadcn's registry (cva variants) restyled to our look. `default` is a small icon toggle for a toggle group; `tool` is a labelled toggle in the composer's tool row (Private); `pill` is Grok's glass header pill, whose name stays the same pressed or not, as ui-sdk asks.
 import type * as React from "react"
-import { Toggle as TogglePrimitive, ToggleIcon } from "@ui-sdk/react/toggle"
+import { Toggle as TogglePrimitive } from "@ui-sdk/react/toggle"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { buttonVariants } from "@/components/ui/button"
@@ -36,4 +36,4 @@ function Toggle({
   )
 }
 
-export { Toggle, ToggleIcon }
+export { Toggle }

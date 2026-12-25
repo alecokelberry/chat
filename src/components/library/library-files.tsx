@@ -1,16 +1,10 @@
-// The Files side of Search: every image and document attached to a question, in Grok's layout, under day
-// groups. Search holds the tab and name (so a switch to Chats and back keeps them); view and order live in a
-// cookie. Pages load as the list's end scrolls into view. Search loads this apart, when Files opens.
+// The Files side of Search: every image and document attached to a question, newest first, images as a grid
+// under "Images" and documents as a list under "Documents". Search holds the tab and name (so a switch to
+// Chats and back keeps them). Pages load as the list's end scrolls into view. Search loads this apart, when
+// Files opens.
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearch } from "@tanstack/react-router"
-import {
-  FileTextIcon,
-  ImageOffIcon,
-  LayoutGridIcon,
-  ListIcon,
-  SearchIcon,
-  Settings2Icon,
-} from "lucide-react"
+import { FileTextIcon, ImageOffIcon, SearchIcon } from "lucide-react"
 
 import { useChatList } from "@/components/chat/chat-list"
 import {
@@ -21,75 +15,36 @@ import {
 import { Button } from "@/components/ui/button"
 import { AttachmentName } from "@/components/ui/attachment"
 import { DialogClose } from "@/components/ui/dialog"
-import {
-  Empty,
-  EmptyDescription,
-  EmptyHeader,
-  EmptyTitle,
-} from "@/components/ui/empty"
 import { searchFill } from "@/components/ui/field-box"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { ToggleIcon } from "@/components/ui/toggle"
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { groupByDay } from "@/lib/chat/groups"
 import {
   fileUrl,
-  LIBRARY_ORDERS,
   LIBRARY_PAGE,
   LIBRARY_TABS,
   mergePage,
   oneOf,
   type LibraryItem,
-  type LibraryOrder,
   type LibraryQuery,
   type LibraryTab,
 } from "@/lib/chat/library-items"
 import { getLibrary, indexOlderChats, NAME_MAX } from "@/lib/chat/list"
 import { relativeTime } from "@/lib/chat/relative-time"
 import { previewLibrary } from "@/lib/dev/worst-case"
-import {
-  libraryLook,
-  saveLibraryLook,
-  type LibraryView,
-} from "@/lib/library-view"
 import { cn } from "@/lib/utils"
 
 type Query = Omit<LibraryQuery, "cursor">
 
-const TABS: Record<
-  LibraryTab,
-  { label: string; empty: { title: string; body: string } }
-> = {
-  all: {
-    label: "All",
-    empty: {
-      title: "No files yet",
-      body: "Files you attach in a chat show up here.",
-    },
-  },
+const TABS: Record<LibraryTab, { label: string; empty: string }> = {
+  all: { label: "All", empty: "Files you attach in a chat show up here." },
   images: {
     label: "Images",
-    empty: {
-      title: "No images yet",
-      body: "Photos you attach in a chat show up here.",
-    },
+    empty: "Photos you attach in a chat show up here.",
   },
   files: {
     label: "Documents",
-    empty: {
-      title: "No documents yet",
-      body: "PDFs and text files you attach in a chat show up here.",
-    },
+    empty: "PDFs and text files you attach in a chat show up here.",
   },
 }
 
@@ -102,19 +57,17 @@ export default function LibraryFiles({
   name,
   onTab,
   onName,
-  focusField,
   onLeave,
 }: {
   tab: LibraryTab
   name: string
   onTab: (tab: LibraryTab) => void
   onName: (name: string) => void
-  /** Focus the name field, when Files opens from a key press in Chats' field. */
-  focusField: boolean
   /** Called when a file's chat opens, so Search can close. */
   onLeave: () => void
 }) {
-  const [look, setLook] = useState(libraryLook)
+  // With no file at all the tools have nothing to work on, so only the sentence shows.
+  const [bare, setBare] = useState(false)
   // Chats from before the index existed show up after it catches up.
   const [indexed, setIndexed] = useState(0)
   useEffect(() => {
@@ -125,13 +78,13 @@ export default function LibraryFiles({
       () => undefined
     )
   }, [])
-  const query: Query = { tab, name, order: look.order }
+  const query: Query = { tab, name }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-        <NameSearch name={name} onChange={onName} focusField={focusField} />
+        {!bare && <NameSearch name={name} onChange={onName} />}
         {/* A computer has Escape. */}
-        <DialogClose glass className="pointer-fine:hidden" />
+        <DialogClose glass className="ms-auto pointer-fine:hidden" />
       </div>
       <Tabs
         value={tab}
@@ -141,31 +94,17 @@ export default function LibraryFiles({
         }}
         className="min-h-0 flex-1"
       >
-        <div className="flex items-center justify-between gap-2 px-3 pb-2">
-          <TabsList aria-label="Show">
-            {LIBRARY_TABS.map((key) => (
-              <TabsTrigger key={key} value={key}>
-                {TABS[key].label}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-          <div className="flex items-center gap-2">
-            <ViewSwitch
-              view={look.view}
-              onView={(view) => {
-                saveLibraryLook({ ...look, view })
-                setLook({ ...look, view })
-              }}
-            />
-            <Options
-              order={look.order}
-              onOrder={(order) => {
-                saveLibraryLook({ ...look, order })
-                setLook({ ...look, order })
-              }}
-            />
+        {!bare && (
+          <div className="px-3 pb-2">
+            <TabsList aria-label="Show">
+              {LIBRARY_TABS.map((key) => (
+                <TabsTrigger key={key} value={key}>
+                  {TABS[key].label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
           </div>
-        </div>
+        )}
         <TabsContent value={tab} className="min-h-0 flex-1 overflow-y-auto">
           <div className="pb-3">
             <div className="pb-safe">
@@ -173,7 +112,7 @@ export default function LibraryFiles({
                 key={JSON.stringify(query)}
                 query={query}
                 indexed={indexed}
-                view={look.view}
+                onBare={setBare}
                 onLeave={onLeave}
               />
             </div>
@@ -188,25 +127,29 @@ export default function LibraryFiles({
 function Results({
   query,
   indexed,
-  view,
+  onBare,
   onLeave,
 }: {
   query: Query
   /** Bumps when older chats finish indexing: the first page loads again, keeping what's scrolled to. */
   indexed: number
-  view: LibraryView
+  /** Tells Files whether there is no file at all (the All tab, no name typed, an empty first page). */
+  onBare: (bare: boolean) => void
   onLeave: () => void
 }) {
   const { data } = useSearch({ from: "/_app" })
   // The caller remounts this for each query, so the first one holds; Files keeps it for its pages.
   const [fixed] = useState(query)
   const [first, setFirst] = useState<LibraryItem[] | "failed" | null>(null)
-  const { tab, name, order } = query
+  const { tab, name } = query
   useEffect(() => {
     let stale = false
-    getLibrary({ data: { tab, name, order } }).then(
+    getLibrary({ data: { tab, name } }).then(
       (items) => {
-        if (!stale) setFirst(items)
+        if (stale) return
+        setFirst(items)
+        if (tab === "all" && name === "")
+          onBare(previewLibrary(items, data).length === 0)
       },
       (error: unknown) => {
         console.error("Couldn't load the files", error)
@@ -216,7 +159,7 @@ function Results({
     return () => {
       stale = true
     }
-  }, [tab, name, order, indexed])
+  }, [tab, name, indexed, onBare, data])
   if (first === null)
     return (
       <div className="flex justify-center pt-12">
@@ -226,15 +169,14 @@ function Results({
     )
   if (first === "failed")
     return (
-      <NothingHere title="Couldn’t load your files">
-        Check your connection and try again.
+      <NothingHere>
+        Couldn’t load your files. Check your connection and try again.
       </NothingHere>
     )
   return (
     <Files
       first={previewLibrary(first, data)}
       query={fixed}
-      view={view}
       more={data === undefined}
       onLeave={onLeave}
     />
@@ -244,16 +186,10 @@ function Results({
 function NameSearch({
   name,
   onChange,
-  focusField,
 }: {
   name: string
   onChange: (name: string) => void
-  focusField: boolean
 }) {
-  const field = useRef<HTMLInputElement>(null)
-  useEffect(() => {
-    if (focusField) field.current?.focus()
-  }, [focusField])
   const [typed, setTyped] = useState(name)
   const [sent, setSent] = useState(name)
   if (name !== sent) {
@@ -273,7 +209,6 @@ function NameSearch({
       <SearchIcon aria-hidden />
       <Input
         type="search"
-        ref={field}
         aria-label="Search files"
         autoCapitalize="none"
         autoCorrect="off"
@@ -287,109 +222,28 @@ function NameSearch({
   )
 }
 
-function ViewSwitch({
-  view,
-  onView,
-}: {
-  view: LibraryView
-  onView: (view: LibraryView) => void
-}) {
+function NothingHere({ children }: { children: ReactNode }) {
   return (
-    <ToggleGroup<LibraryView>
-      aria-label="View"
-      value={[view]}
-      deselectable={false}
-      onValueChange={([pressed]) => {
-        if (pressed !== undefined) onView(pressed)
-      }}
-    >
-      <ToggleGroupItem value="grid" aria-label="Grid">
-        <ToggleIcon>
-          <LayoutGridIcon />
-        </ToggleIcon>
-      </ToggleGroupItem>
-      <ToggleGroupItem value="list" aria-label="List">
-        <ToggleIcon>
-          <ListIcon />
-        </ToggleIcon>
-      </ToggleGroupItem>
-    </ToggleGroup>
-  )
-}
-
-function Options({
-  order,
-  onOrder,
-}: {
-  order: LibraryOrder
-  onOrder: (order: LibraryOrder) => void
-}) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={<Button size="header" aria-label="View options" />}
-      >
-        <Settings2Icon aria-hidden />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          value={order}
-          onValueChange={(value) => {
-            const picked = oneOf(LIBRARY_ORDERS, value)
-            if (picked !== undefined) onOrder(picked)
-          }}
-        >
-          <DropdownMenuLabel>Order</DropdownMenuLabel>
-          <DropdownMenuRadioItem value="newest" closeOnSelect>
-            Newest
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="oldest" closeOnSelect>
-            Oldest
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  )
-}
-
-function NothingHere({
-  title,
-  children,
-}: {
-  title: string
-  children: ReactNode
-}) {
-  return (
-    <Empty className="mx-3 w-auto">
-      <EmptyHeader>
-        <EmptyTitle>{title}</EmptyTitle>
-        <EmptyDescription>{children}</EmptyDescription>
-      </EmptyHeader>
-    </Empty>
+    <p className="px-6 py-12 text-center text-sm text-balance text-muted-foreground">
+      {children}
+    </p>
   )
 }
 
 function Nothing({ query }: { query: Query }) {
   if (query.name !== "")
-    return (
-      <NothingHere title="No files found">
-        No file name holds “{query.name}”.
-      </NothingHere>
-    )
-  const { title, body } = TABS[query.tab].empty
-  return <NothingHere title={title}>{body}</NothingHere>
+    return <NothingHere>No file name holds “{query.name}”.</NothingHere>
+  return <NothingHere>{TABS[query.tab].empty}</NothingHere>
 }
 
 function Files({
   first,
   query,
-  view,
   more,
   onLeave,
 }: {
   first: LibraryItem[]
   query: Query
-  view: LibraryView
   more: boolean
   onLeave: () => void
 }) {
@@ -400,7 +254,7 @@ function Files({
   const [lastFirst, setLastFirst] = useState(first)
   if (first !== lastFirst) {
     setLastFirst(first)
-    setItems((had) => mergePage(first, had, query.order))
+    setItems((had) => mergePage(first, had))
     setDone(!more || first.length < LIBRARY_PAGE)
   }
   // One failed page stops the list from asking again until Try again.
@@ -441,51 +295,20 @@ function Files({
   const items = loadedItems.filter((item) => listed.has(item.chatId))
   if (items.length === 0 && done) return <Nothing query={query} />
   const now = Date.now()
-  const byDay = groupByDay(items, (item) => item.at, now)
-  const groups = query.order === "oldest" ? byDay.toReversed() : byDay
-  const images = groups
-    .flatMap((group) => group.items)
-    .filter((item) => item.kind === "image")
+  const images = items.filter((item) => item.kind === "image")
+  const documents = items.filter((item) => item.kind !== "image")
   const at = images.findIndex((item) => item.seq === viewing)
   const open = (item: LibraryItem) =>
     item.kind === "image" ? setViewing(item.seq) : setReading(item)
   return (
     <>
-      {groups.map((group) => (
-        <section key={group.label} aria-label={group.label} className="pb-3">
-          <h2 className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
-            {group.label}
-          </h2>
-          {view === "grid" ? (
-            <ul className="grid grid-cols-3 gap-2 px-3 sm:grid-cols-4 md:grid-cols-5">
-              {group.items.map((item) => (
-                <li key={item.seq} className="group/file relative">
-                  <Tile item={item} onOpen={() => open(item)} />
-                  <FileActions
-                    item={item}
-                    variant="overlay"
-                    onLeave={onLeave}
-                    className="absolute end-1.5 top-1.5"
-                  />
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <ul className="flex flex-col gap-px">
-              {group.items.map((item) => (
-                <li key={item.seq} className="flex items-center gap-1">
-                  <Row item={item} now={now} onOpen={() => open(item)} />
-                  <FileActions
-                    item={item}
-                    className="me-1.5"
-                    onLeave={onLeave}
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ))}
+      <ImageGrid images={images} onOpen={open} onLeave={onLeave} />
+      <DocumentList
+        documents={documents}
+        now={now}
+        onOpen={open}
+        onLeave={onLeave}
+      />
       {failed && (
         <div className="flex items-center justify-center gap-3 px-3 py-4 text-sm text-muted-foreground">
           Couldn’t load more files
@@ -511,12 +334,84 @@ function Files({
   )
 }
 
+function ImageGrid({
+  images,
+  onOpen,
+  onLeave,
+}: {
+  images: LibraryItem[]
+  onOpen: (item: LibraryItem) => void
+  onLeave: () => void
+}) {
+  if (images.length === 0) return null
+  return (
+    <section aria-label="Images" className="pb-3">
+      <h2 className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
+        Images
+      </h2>
+      <ul className="grid grid-cols-3 gap-2 px-3 sm:grid-cols-4 md:grid-cols-5">
+        {images.map((item) => (
+          <li key={item.seq} className="group/file relative">
+            <Tile item={item} onOpen={() => onOpen(item)} />
+            <FileActions
+              item={item}
+              variant="overlay"
+              onLeave={onLeave}
+              className="absolute end-1.5 top-1.5"
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function DocumentList({
+  documents,
+  now,
+  onOpen,
+  onLeave,
+}: {
+  documents: LibraryItem[]
+  now: number
+  onOpen: (item: LibraryItem) => void
+  onLeave: () => void
+}) {
+  if (documents.length === 0) return null
+  return (
+    <section aria-label="Documents" className="pb-3">
+      <h2 className="px-3 pt-2 pb-1 text-xs font-medium text-muted-foreground">
+        Documents
+      </h2>
+      <ul className="flex flex-col gap-px">
+        {documents.map((item) => (
+          <li key={item.seq} className="flex items-center gap-1">
+            <Row item={item} now={now} onOpen={() => onOpen(item)} />
+            <FileActions item={item} className="me-1.5" onLeave={onLeave} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function Tile({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
   const [broken, setBroken] = useState(false)
-  const image = item.kind === "image" && !broken
   return (
     <Button variant="tile" size="none" onClick={onOpen}>
-      {image ? (
+      {broken ? (
+        <>
+          <span className="text-muted-foreground">
+            <ImageOffIcon aria-hidden />
+          </span>
+          <span className="line-clamp-2 w-full text-xs font-medium break-all">
+            {item.name}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {KIND[item.kind]}
+          </span>
+        </>
+      ) : (
         <>
           <img
             src={fileUrl(item)}
@@ -527,22 +422,6 @@ function Tile({ item, onOpen }: { item: LibraryItem; onOpen: () => void }) {
           />
           <span className="sr-only">
             {item.name}, {KIND[item.kind]}
-          </span>
-        </>
-      ) : (
-        <>
-          <span className="text-muted-foreground">
-            {item.kind === "image" ? (
-              <ImageOffIcon aria-hidden />
-            ) : (
-              <FileTextIcon aria-hidden />
-            )}
-          </span>
-          <span className="line-clamp-2 w-full text-xs font-medium break-all">
-            {item.name}
-          </span>
-          <span className="text-xs text-muted-foreground">
-            {KIND[item.kind]}
           </span>
         </>
       )}
@@ -559,7 +438,6 @@ function Row({
   now: number
   onOpen: () => void
 }) {
-  const [broken, setBroken] = useState(false)
   return (
     <Button
       variant="file"
@@ -568,20 +446,7 @@ function Row({
       onClick={onOpen}
     >
       <span className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted text-muted-foreground [&_svg]:size-5">
-        {item.kind === "image" && !broken ? (
-          <img
-            src={fileUrl(item)}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            onError={() => setBroken(true)}
-            className="size-full object-cover"
-          />
-        ) : item.kind === "image" ? (
-          <ImageOffIcon aria-hidden />
-        ) : (
-          <FileTextIcon aria-hidden />
-        )}
+        <FileTextIcon aria-hidden />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         <AttachmentName name={item.name} />
