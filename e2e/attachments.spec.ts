@@ -421,6 +421,25 @@ test("the PDF reader loads only once a PDF is picked", async ({ page }) => {
   ).toBeGreaterThan(0)
 })
 
+test("Back closes a sent photo's viewer and stays in the chat", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await pick(page, [SMALL])
+  await page.getByRole("button", { name: "Send" }).click()
+  await expect(page).toHaveURL(/\/c\/[0-9a-f-]{36}$/)
+  const chat = page.url()
+  await page
+    .getByRole("button", { name: /^View / })
+    .first()
+    .click()
+  const viewer = page.getByRole("dialog", { name: "small.jpg" })
+  await expect(viewer).toBeVisible()
+  await page.goBack()
+  await expect(viewer).toHaveCount(0)
+  expect(page.url()).toBe(chat)
+})
+
 // A sent photo's viewer is a sheet on a phone: it once collapsed to a 16px strip at the bottom, because the question's `self-end` also applied to the sheet's fixed host and shrank it to nothing (seen in the iOS Simulator).
 test.describe("on a touch phone", () => {
   test.use({

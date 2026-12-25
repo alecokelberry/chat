@@ -311,6 +311,19 @@ test("Files with no files is one sentence", async ({ page }) => {
   ).toHaveCount(0)
 })
 
+// A phone turned sideways has a centered dialog only 390pt tall: Search fills most of it, so the list has room (seen in Safari: about 120pt).
+test.describe("a phone turned sideways", () => {
+  test("Files has room for its list", async ({ page }) => {
+    await signInAsDev(page)
+    await sendFiles(page, unique("l").slice(2))
+    await page.setViewportSize({ width: 844, height: 390 })
+    const dialog = await openLibrary(page)
+    await expect(files(page).first()).toBeVisible()
+    const list = await dialog.getByRole("tabpanel").boundingBox()
+    expect(list?.height).toBeGreaterThan(220)
+  })
+})
+
 // In the installed iPhone app Download opens the share sheet, and its ⋯ menu closes with the tap.
 test("a file's ⋯ menu closes after Download in the installed app", async ({
   page,
