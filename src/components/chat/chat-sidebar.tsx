@@ -176,7 +176,7 @@ export function ChatSidebar({
           <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
             <SidebarDrawerTrigger
               id={TRIGGER_ID}
-              data-early-tap=""
+              data-early-tap="sidebar"
               className="pointer-events-auto"
             />
           </header>

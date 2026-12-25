@@ -12,18 +12,19 @@ const RETRY_MS = 50
 export const EARLY_TAPS_SCRIPT = `(() => {
   const taps = []
   const record = (event) => {
-    const el = event.isTrusted && event.target instanceof Element ? event.target.closest(${JSON.stringify(CONTROL)}) : null
+    const el = event.target.closest?.(${JSON.stringify(CONTROL)})
     // A node React already owns gets this click from its own handler: replaying it too would fire twice.
     const owned = el && Object.keys(el).some((key) => key.startsWith("__reactFiber$"))
-    if (el && !owned && !taps.some((tap) => tap.el === el)) taps.push({ el, at: Date.now() })
+    const key = el?.getAttribute("data-early-tap")
+    if (key && !owned && !taps.some((tap) => tap.el === key)) taps.push({ el: key, at: Date.now() })
   }
-  addEventListener("click", record, true)
-  window.__earlyTaps = { taps, stop: () => removeEventListener("click", record, true) }
+  document.addEventListener("click", record, true)
+  window.__earlyTaps = { taps, stop: () => document.removeEventListener("click", record, true) }
 })()`
 
 declare global {
   interface Window {
-    __earlyTaps?: { taps: { el: HTMLElement; at: number }[]; stop: () => void }
+    __earlyTaps?: { taps: { el: string; at: number }[]; stop: () => void }
   }
 }
 
@@ -38,12 +39,18 @@ export function ReplayEarlyTaps() {
     const replay = () => {
       const early = window.__earlyTaps
       if (early === undefined) return
-      const { click, keep } = settleTaps(early.taps, Date.now(), (el) => ({
-        connected: el.isConnected,
-        hydrated: hydrated(el),
-        disabled: el.matches(':disabled, [aria-disabled="true"]'),
-      }))
-      for (const el of click) el.click()
+      // Found again by its mark, not held by reference: React may have replaced the node since the tap.
+      const find = (key: string) =>
+        document.querySelector<HTMLElement>(`[data-early-tap="${key}"]`)
+      const { click, keep } = settleTaps(early.taps, Date.now(), (key) => {
+        const el = find(key)
+        return {
+          connected: el !== null,
+          hydrated: el !== null && hydrated(el),
+          disabled: el?.matches(':disabled, [aria-disabled="true"]') ?? false,
+        }
+      })
+      for (const key of click) find(key)?.click()
       early.taps = keep
       // Keep recording while a marked control is still waiting to hydrate (a lazy part can hydrate late).
       const waiting = Array.from(document.querySelectorAll(CONTROL)).some(
