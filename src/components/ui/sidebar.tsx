@@ -411,6 +411,5 @@ export {
   SidebarSearchTrigger,
   SidebarTrigger,
   NEW_CHAT_SHORTCUT,
-  TOGGLE_SHORTCUT as TOGGLE_SIDEBAR_SHORTCUT,
   useNewChatShortcut,
 }
