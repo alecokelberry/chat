@@ -2,7 +2,7 @@
 // Opening adds a history entry at the same address, marked with how many dialogs are open (a viewer over Search is 2);
 // Back lands on an entry with fewer and closes the dialog that no longer fits. Closing another way takes its entry off again,
 // unless the page already left it: a link inside a dialog should `replace`, so the entry becomes the page it goes to.
-// A dialog that opens as another closes (Search to Settings) leaves the first one's entry behind: one extra Back, never a lost page.
+// A dialog opened from another (Search's Settings action, "Open chat" from a viewer) goes through useLeaveTo: it steps back out of the first, then opens, so no entry is left behind.
 import { useEffect, useRef } from "react"
 import { useRouter } from "@tanstack/react-router"
 
@@ -48,7 +48,7 @@ export function useBackCloses(open: boolean, close: () => void) {
       cancelled = true
       stop()
       if (mine === 0) return
-      // After this commit, so a dialog that opens as this one closes (Search's Settings action) is on top by then and keeps its entry.
+      // After this commit, so a dialog that opens as this one closes is on top by then and keeps its entry.
       setTimeout(() => {
         if (left || depthOf(history.location.state) !== mine) return
         popping = new Promise<void>((resolve) => {
@@ -75,15 +75,20 @@ export function useBackCloses(open: boolean, close: () => void) {
  */
 export function useLeaveTo() {
   const router = useRouter()
-  return (go: () => void) => {
+  /** Whether it stepped back (the open dialogs then close themselves); false when none was open and `go` already ran. */
+  return (go: () => void): boolean => {
     const { history } = router
     const depth = depthOf(history.location.state)
-    if (depth === 0) return go()
+    if (depth === 0) {
+      go()
+      return false
+    }
     const stop = history.subscribe(({ action }) => {
       if (action.type === "PUSH" || action.type === "REPLACE") return
       stop()
       go()
     })
     history.go(-depth)
+    return true
   }
 }

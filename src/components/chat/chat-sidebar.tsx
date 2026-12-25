@@ -244,7 +244,7 @@ export function ChatSidebar({
       <SearchDialog
         controller={search}
         onPick={close}
-        tools={{ settings, toggleSidebar: () => toggle(false) }}
+        tools={{ settings }}
         seed={seed}
         onSeedUsed={() => setSeed(undefined)}
       />
