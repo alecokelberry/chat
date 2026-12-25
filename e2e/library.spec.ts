@@ -78,14 +78,18 @@ test("lists a question's images and documents; a document opens in the reader, â
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0)
   // ui-sdk's agent test: an agent finds Files and its rows by name.
-  // The snapshot follows the page a moment behind, so poll it.
-  await expect
-    .poll(() =>
-      page.evaluate(() => window.agent.snapshot().map((entry) => entry.label))
-    )
-    .toEqual(
-      expect.arrayContaining(["Search files", expect.stringContaining(notes)])
-    )
+  // ui-sdk's agent test: an agent finds Files and its rows by name. The
+  // snapshot lists only the first 100 components, and the sidebar's chats
+  // can fill them, so ask by text.
+  const found = await page.evaluate(
+    async ([name]) => ({
+      field: await window.agent.query({ text: "Search files" }),
+      row: await window.agent.query({ text: name }),
+    }),
+    [notes]
+  )
+  expect(JSON.stringify(found.field)).toContain("Search files")
+  expect(JSON.stringify(found.row)).toContain(notes)
 
   await row(page, notes).click()
   const reader = page.getByRole("dialog", { name: notes })
