@@ -317,6 +317,18 @@ function CommandRowAction({
   )
 }
 
+/** Shift+F10 or the context-menu key in the field: opens the highlighted row's ⋯ menu (the button itself is out of the tab order and hidden from a listbox, which holds only options). */
+function openRowActions(event: React.KeyboardEvent<HTMLInputElement>) {
+  const highlighted = event.currentTarget.getAttribute("aria-activedescendant")
+  const action = document
+    .getElementById(highlighted ?? "")
+    ?.closest("[data-slot=command-row]")
+    ?.querySelector<HTMLElement>("button")
+  if (action === null || action === undefined) return
+  event.preventDefault()
+  action.click()
+}
+
 function CommandFieldEdit({
   icon,
   className,
@@ -398,6 +410,7 @@ export {
   CommandPreview,
   CommandRow,
   CommandRowAction,
+  openRowActions,
   CommandFieldEdit,
   CommandStatus,
   CommandWindow,

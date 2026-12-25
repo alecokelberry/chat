@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test"
 import {
   expect,
   hydrated,
+  overlaysGone,
   openDrawer,
   pickModel,
   replies,
@@ -125,7 +126,8 @@ test.describe("on a computer", () => {
     await expect(html).toHaveAttribute("data-color-scheme", "dark")
     // D flips it back from the keyboard, with Settings closed.
     await page.keyboard.press("Escape")
-    await expect(settings(page)).toBeHidden()
+    // D waits for the dialog to leave the page, not just for it to be out of sight.
+    await expect(settings(page)).toHaveCount(0)
     await page.keyboard.press("d")
     await expect(html).not.toHaveAttribute("data-color-scheme", "dark")
     await openSettings(page)
@@ -286,6 +288,7 @@ test.describe("on a computer", () => {
     await instructions.fill("Answer like a pirate.")
     expect((await typed).ok()).toBe(true)
     await page.keyboard.press("Escape")
+    await overlaysGone(page)
     await page.goto("/")
     // Before hydration, Enter is only a new line.
     await hydrated(page)

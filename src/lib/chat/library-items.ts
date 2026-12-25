@@ -61,3 +61,27 @@ export async function fetchFile(item: LibraryItem) {
   if (!response.ok) throw new Error(`File request failed: ${response.status}`)
   return response.blob()
 }
+
+const before = (a: LibraryItem, b: LibraryItem) =>
+  a.at === b.at ? a.seq < b.seq : a.at < b.at
+
+/**
+ * A fresh first page laid over the pages already loaded, so a refresh keeps what was scrolled to. Loaded
+ * items the first page doesn't name stay only when they come after it (a full first page has more behind
+ * it); anything else it left out is gone from the server.
+ */
+export function mergePage(
+  first: LibraryItem[],
+  had: LibraryItem[],
+  order: LibraryOrder
+): LibraryItem[] {
+  const last = first.at(-1)
+  if (last === undefined || first.length < LIBRARY_PAGE) return first
+  const named = new Set(first.map((item) => item.seq))
+  const behind = had.filter(
+    (item) =>
+      !named.has(item.seq) &&
+      (order === "newest" ? before(item, last) : before(last, item))
+  )
+  return [...first, ...behind]
+}

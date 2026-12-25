@@ -6,6 +6,7 @@ import {
   deleteChatAt,
   expect,
   openFiles,
+  overlaysGone,
   searchDialog,
   viewerOf,
   pick,
@@ -292,8 +293,9 @@ test("Documents finds a text file by a part of its name; reopening Search starts
   await expect(files(page)).toHaveCount(1)
   await expect(row(page, list)).toContainText("Text")
 
-  // Search opens on Chats again, and Files with no name.
+  // Search opens on Chats again, and Files with no name. Back's entry for the closed dialog goes first.
   await page.keyboard.press("Escape")
+  await overlaysGone(page)
   await page.keyboard.press("ControlOrMeta+k")
   await expect(
     library(page).getByRole("radio", { name: "Chats" })
@@ -313,6 +315,7 @@ test("Search's Files action opens Files, and an old /library link opens it on it
   ).toHaveAttribute("aria-checked", "true")
   await expect(library(page).getByRole("tab", { name: "All" })).toBeVisible()
   await page.keyboard.press("Escape")
+  await overlaysGone(page)
 
   // Nothing holds this name: the empty Files state, on the tab and name the link carries.
   await page.goto("/library?tab=images&q=zzz-no-such-file")
@@ -418,4 +421,20 @@ test("the name search keeps its letters while the list loads", async ({
   await page.keyboard.type("cd", { delay: 50 })
   await expect(search).toHaveValue("abcd")
   await page.unroute("**/_serverFn/**")
+})
+
+// Back closes the viewer first, then Search (#578).
+test("Back closes an open image, then Search", async ({ page }) => {
+  await signInAsDev(page)
+  const { photo } = await sendFiles(page, unique("b").slice(2))
+  const chat = page.url()
+  await openLibrary(page)
+  await row(page, photo).click()
+  await expect(viewerOf(page)).toBeVisible()
+  await page.goBack()
+  await expect(viewerOf(page)).toHaveCount(0)
+  await expect(library(page)).toBeVisible()
+  await page.goBack()
+  await expect(library(page)).toHaveCount(0)
+  await expect(page).toHaveURL(chat)
 })

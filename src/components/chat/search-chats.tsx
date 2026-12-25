@@ -11,7 +11,6 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import type { UIMessage } from "ai"
 import { CircleXIcon, EllipsisIcon, PencilIcon } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
@@ -24,6 +23,7 @@ import {
   type ActionTools,
   type PanelTools,
 } from "@/components/chat/search-actions"
+import { SearchPreview } from "@/components/chat/search-preview"
 import {
   FilesBoundary,
   SideSwitch,
@@ -31,7 +31,6 @@ import {
 } from "@/components/chat/search-side"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList } from "@/components/chat/chat-list"
-import { ThreadPreview } from "@/components/chat/thread"
 import {
   Command,
   CommandEmpty,
@@ -44,7 +43,6 @@ import {
   CommandItemText,
   CommandList,
   CommandMatchText,
-  CommandPreview,
   CommandRow,
   CommandRowAction,
   CommandFieldEdit,
@@ -53,6 +51,7 @@ import {
   createCommandController,
   fuzzyScore,
   fuzzyThen,
+  openRowActions,
   useAsyncOptions,
   useCommandWindow,
   type CommandData,
@@ -80,6 +79,7 @@ import { chatIntent } from "@/lib/chat/messages-cache"
 import { nextSection } from "@/lib/chat/next-section"
 import { relativeTime } from "@/lib/chat/relative-time"
 import type { ChatSummary } from "@/lib/chat/store"
+import { useBackCloses } from "@/lib/back-closes"
 import { usePhone } from "@/lib/media"
 
 const toItem = (chat: ChatSummary): CommandDataItem => ({
@@ -114,15 +114,24 @@ export function SearchPanel({
   const [opens, setOpens] = useState(0)
   // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
   const phone = usePhone()
+  const picked = useRef(false)
+  const [shown, setShown] = useState(false)
+  const closeSearch = () => controller.close()
+  useBackCloses(shown, closeSearch)
+  const startedAt = useRef("")
   return (
     <Dialog
       controller={controller}
       onOpenChange={(open) => {
-        if (open) setOpens((count) => count + 1)
-        else takeTyping()
+        setShown(open)
+        if (open) {
+          picked.current = false
+          setOpens((count) => count + 1)
+        } else takeTyping()
       }}
       onOpenChangeComplete={(open) => {
         if (!open) {
+          if (picked.current) focusComposerSoon(startedAt.current)
           setSettled(false)
           onSeedUsed?.()
           return
@@ -140,7 +149,11 @@ export function SearchPanel({
         <SearchBody
           key={`${opens}:${seed === undefined}`}
           close={() => controller.close()}
-          onPick={onPick}
+          onPick={() => {
+            picked.current = true
+            startedAt.current = location.pathname
+            onPick?.()
+          }}
           tools={tools}
           seed={seed}
           settled={settled}
@@ -217,6 +230,22 @@ function SearchBody({
   )
 }
 
+/** After a pick the chat opens behind the closing dialog, and its composer should take focus (a phone's keyboard stays down), as it would after Escape. */
+const SAME_CHAT_AFTER = 20
+
+function focusComposerSoon(from: string) {
+  if (!matchMedia("(pointer: fine)").matches) return
+  let frames = 0
+  const tick = () => {
+    // The same chat picked again never moves the path: its composer takes focus once the pick has had time to move it.
+    const moved = location.pathname !== from || frames >= SAME_CHAT_AFTER
+    const field = document.querySelector<HTMLElement>("[aria-label=Message]")
+    if (moved && field !== null) return field.focus()
+    if (++frames < 60) requestAnimationFrame(tick)
+  }
+  tick()
+}
+
 function viewportSettled() {
   return new Promise<void>((resolve) => {
     const viewport = window.visualViewport
@@ -247,14 +276,18 @@ type RowState = {
   setRenaming: (id: string | null) => void
   field: RefObject<HTMLInputElement | null>
   menus: HTMLElement | null
-  preview: (id: string) => void
+  preview: (id: string | null) => void
 }
 
 const RowContext = createContext<RowState | null>(null)
 
 function Previewed({ id }: { id: string }) {
   const state = use(RowContext)
-  useEffect(() => state?.preview(id), [state, id])
+  useEffect(() => {
+    state?.preview(id)
+    // No highlighted row left (nothing matches): the preview lets go of it.
+    return () => state?.preview(null)
+  }, [state, id])
   return null
 }
 
@@ -279,66 +312,6 @@ function ChatRow({ id, children }: { id: string; children: ReactNode }) {
         />
       </DropdownMenu>
     </CommandRow>
-  )
-}
-
-const PREVIEW_AFTER = 120
-
-function SearchPreview({ id }: { id: string | null }) {
-  const { chats } = useChatList()
-  const cache = useRef(new Map<string, UIMessage[]>())
-  const [shown, setShown] = useState<{
-    id: string
-    messages: UIMessage[] | null
-  } | null>(null)
-  useEffect(() => {
-    if (id === null || actionOf(id) !== undefined) return
-    const cached = cache.current.get(id)
-    if (cached !== undefined) {
-      setShown({ id, messages: cached })
-      return
-    }
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      fetch(`/api/chats/${id}/get-messages`, { signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`${response.status}`)
-          const messages: UIMessage[] = await response.json()
-          cache.current.set(id, messages)
-          setShown({ id, messages })
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setShown({ id, messages: null })
-        })
-    }, PREVIEW_AFTER)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [id])
-  const action = id === null ? undefined : actionOf(id)
-  const title = chats.find((chat) => chat.id === shown?.id)?.title
-  return (
-    <CommandPreview aria-label="Preview">
-      {action !== undefined ? (
-        <p className="m-auto text-center text-sm text-muted-foreground">
-          {action.note}
-        </p>
-      ) : (
-        shown !== null &&
-        (shown.messages === null ? (
-          <p className="text-sm text-muted-foreground">
-            Couldn’t load this chat
-          </p>
-        ) : shown.messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {title ?? "New chat"} has no messages yet
-          </p>
-        ) : (
-          <ThreadPreview messages={shown.messages} />
-        ))
-      )}
-    </CommandPreview>
   )
 }
 
@@ -430,7 +403,9 @@ function SearchChats({
     )
   }, [reload])
   const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
-  const words = found.items.flatMap(({ id, snippet }): WordsItem[] => {
+  // A failed search leaves its last matches in `found.items`; they belong to an older query.
+  const matched = found.status === "error" ? [] : found.items
+  const words = matched.flatMap(({ id, snippet }): WordsItem[] => {
     const label = titles.get(id)
     if (label === undefined || fuzzyScore(label, query) > 0) return []
     return [{ value: WORDS + id, label, line: marksOf(snippet) }]
@@ -462,8 +437,12 @@ function SearchChats({
         }
         if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) {
           void (action?.to === undefined
-            ? navigate({ to: "/c/$id", params: { id: chatIdOf(value) } })
-            : navigate({ to: action.to }))
+            ? navigate({
+                to: "/c/$id",
+                params: { id: chatIdOf(value) },
+                replace: true,
+              })
+            : navigate({ to: action.to, replace: true }))
         }
         onPick?.()
         close()
@@ -526,6 +505,11 @@ function SearchChats({
             event.preventDefault()
             close()
           }
+          if (
+            event.key === "ContextMenu" ||
+            (event.key === "F10" && event.shiftKey)
+          )
+            openRowActions(event)
           if (event.key === "Tab" && !event.altKey && !event.metaKey) {
             event.preventDefault()
             toSection(event.shiftKey ? -1 : 1)
@@ -535,7 +519,7 @@ function SearchChats({
       <RowContext value={rows}>
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 w-full flex-col md:w-dialog-list md:shrink-0">
-            <CommandEmpty>
+            <CommandEmpty className="min-w-0 break-all">
               {(state) =>
                 state.empty && !state.loading
                   ? `No chats match “${state.query.trim()}”`
@@ -668,7 +652,9 @@ function ActionResult({
       value={item.value}
       label={item.label}
       index={index}
-      render={action.to === undefined ? undefined : <Link to={action.to} />}
+      render={
+        action.to === undefined ? undefined : <Link to={action.to} replace />
+      }
       data-agent-confirm={action.confirm}
     >
       {(row) => (
@@ -707,7 +693,12 @@ function Result({
         label={item.label}
         index={index}
         render={
-          <Link to="/c/$id" params={{ id: item.value }} preload={false} />
+          <Link
+            to="/c/$id"
+            params={{ id: item.value }}
+            preload={false}
+            replace
+          />
         }
         {...chatIntent(item.value)}
       >
@@ -748,7 +739,7 @@ function WordsResult({
         value={item.value}
         label={item.label}
         index={index}
-        render={<Link to="/c/$id" params={{ id }} preload={false} />}
+        render={<Link to="/c/$id" params={{ id }} preload={false} replace />}
         {...chatIntent(id)}
       >
         {(state) => (

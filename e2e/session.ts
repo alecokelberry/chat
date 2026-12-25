@@ -505,3 +505,10 @@ export async function openFiles(page: Page) {
 /** The full-screen dialog (image viewer or reader) opened over Search. */
 export const viewerOf = (page: Page) =>
   page.getByRole("dialog").and(page.locator("[data-nested]"))
+
+/** Waits for a closed dialog's history entry to go (Back after Escape would otherwise race a navigation). */
+export async function overlaysGone(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => history.state?.overlays ?? 0))
+    .toBe(0)
+}

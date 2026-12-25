@@ -6,6 +6,7 @@ import {
   closeDeleteToast,
   closeKeyboard,
   expect,
+  hydrated,
   expectFillsScreen,
   fakeKeyboard,
   findWords,
@@ -124,6 +125,40 @@ test("actions come first, Tab moves between sections, and New Chat runs", async 
   await expect(dialog(page)).toHaveCount(0)
 })
 
+test("Enter on a result leaves focus in the chat's composer (#613)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keep ${word} in mind`)
+  await page.goto("/")
+  await hydrated(page)
+  await findWords(page, word)
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/c\//)
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
+  await page.keyboard.type("hello")
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue(
+    "hello"
+  )
+})
+
+test("picking the chat you're in leaves focus in its composer too (#613)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keep ${word} in mind`)
+  const here = page.url()
+  await findWords(page, word)
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(dialog(page)).toHaveCount(0)
+  expect(page.url()).toBe(here)
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
+})
+
 test("⌘K again or Escape closes it, even with text typed", async ({ page }) => {
   await signInAsDev(page)
   await page.keyboard.press("ControlOrMeta+k")
@@ -196,6 +231,53 @@ test("no match says so", async ({ page }) => {
   await field(page).fill("zzqxv")
   await expect(dialog(page)).toContainText("No chats match “zzqxv”")
   await expect(dialog(page).getByRole("option")).toHaveCount(0)
+})
+
+test.describe("a query nothing matches", () => {
+  test.use({ viewport: { width: 1024, height: 700 } })
+
+  test("leaves the preview empty and wraps inside the list's column", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    // An action highlighted, so the preview says what it does ...
+    await field(page).fill("files")
+    const preview = dialog(page).getByRole("region", { name: "Preview" })
+    await expect(preview).toContainText("Browse files")
+    // ... until nothing is listed (#597, #615).
+    const long = "x".repeat(300)
+    await field(page).fill(long)
+    const empty = dialog(page).getByText("No chats match")
+    await expect(empty).toBeVisible()
+    await expect(preview).toHaveText("")
+    // The line wraps in its own column (#614), clear of the preview.
+    const [line, pane] = await Promise.all([
+      empty.boundingBox(),
+      preview.boundingBox(),
+    ])
+    expect((line?.x ?? 0) + (line?.width ?? 0)).toBeLessThanOrEqual(
+      pane?.x ?? 0
+    )
+  })
+})
+
+test.describe("a search that fails", () => {
+  test.use({ allowedProblems: [/status of 500/] })
+
+  test("drops the matches of the query before it (#596)", async ({ page }) => {
+    await signInAsDev(page)
+    const word = madeUpWord()
+    await chatSaying(page, `Remember ${word} please`)
+    await findWords(page, word)
+    await expect(messages(page).getByRole("option")).toHaveCount(1)
+    await page.route("**/_serverFn/**", (route) =>
+      route.fulfill({ status: 500, body: "boom" })
+    )
+    await field(page).fill(`${word}z`)
+    await expect(dialog(page)).toContainText("Couldn’t search messages")
+    await expect(messages(page).getByRole("option")).toHaveCount(0)
+  })
 })
 
 test("a word from a question or a reply finds its chat, with the line", async ({
@@ -374,6 +456,21 @@ test("a highlighted action says what it does in the same pane, and the dialog ne
   await page.keyboard.press("ArrowUp")
   await expect(preview).not.toHaveText("")
   expect(await dialog(page).boundingBox()).toEqual(before)
+})
+
+test("Shift+F10 opens the highlighted result's actions from the field (#601)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keyboard ${word} actions`)
+  await findWords(page, word)
+  await page.keyboard.press("Shift+F10")
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
 })
 
 test("a result's … renames its chat in the field's place, and deletes it", async ({

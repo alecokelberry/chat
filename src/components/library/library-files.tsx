@@ -47,6 +47,7 @@ import {
   LIBRARY_ORDERS,
   LIBRARY_PAGE,
   LIBRARY_TABS,
+  mergePage,
   oneOf,
   type LibraryItem,
   type LibraryOrder,
@@ -169,8 +170,9 @@ export default function LibraryFiles({
           <div className="pb-3">
             <div className="pb-safe">
               <Results
-                key={`${indexed}:${JSON.stringify(query)}`}
+                key={JSON.stringify(query)}
                 query={query}
+                indexed={indexed}
                 view={look.view}
                 onLeave={onLeave}
               />
@@ -185,10 +187,13 @@ export default function LibraryFiles({
 /** Loads the first page of a query; the caller remounts it for the next query. */
 function Results({
   query,
+  indexed,
   view,
   onLeave,
 }: {
   query: Query
+  /** Bumps when older chats finish indexing: the first page loads again, keeping what's scrolled to. */
+  indexed: number
   view: LibraryView
   onLeave: () => void
 }) {
@@ -205,13 +210,13 @@ function Results({
       },
       (error: unknown) => {
         console.error("Couldn't load the files", error)
-        if (!stale) setFirst("failed")
+        if (!stale) setFirst((had) => had ?? "failed")
       }
     )
     return () => {
       stale = true
     }
-  }, [tab, name, order])
+  }, [tab, name, order, indexed])
   if (first === null)
     return (
       <div className="flex justify-center pt-12">
@@ -270,6 +275,9 @@ function NameSearch({
         type="search"
         ref={field}
         aria-label="Search files"
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
         placeholder="Search…"
         maxLength={NAME_MAX}
         value={typed}
@@ -388,13 +396,22 @@ function Files({
   const { chats } = useChatList()
   const [loadedItems, setItems] = useState(first)
   const [done, setDone] = useState(!more || first.length < LIBRARY_PAGE)
+  // A refreshed first page lands over what's loaded, so scrolling doesn't snap back to 60.
+  const [lastFirst, setLastFirst] = useState(first)
+  if (first !== lastFirst) {
+    setLastFirst(first)
+    setItems((had) => mergePage(first, had, query.order))
+    setDone(!more || first.length < LIBRARY_PAGE)
+  }
+  // One failed page stops the list from asking again until Try again.
+  const [failed, setFailed] = useState(false)
   const [viewing, setViewing] = useState<number | null>(null)
   const [reading, setReading] = useState<LibraryItem | null>(null)
   const end = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const sentinel = end.current
     const last = loadedItems.at(-1)
-    if (done || sentinel === null || last === undefined) return
+    if (done || failed || sentinel === null || last === undefined) return
     let loading = false
     let stale = false
     const observer = new IntersectionObserver(([entry]) => {
@@ -410,7 +427,7 @@ function Files({
         },
         (error: unknown) => {
           console.error("Couldn't load more of the Library", error)
-          loading = false
+          if (!stale) setFailed(true)
         }
       )
     })
@@ -419,7 +436,7 @@ function Files({
       stale = true
       observer.disconnect()
     }
-  }, [loadedItems, done, query])
+  }, [loadedItems, done, failed, query])
   const listed = new Set(chats.map((chat) => chat.id))
   const items = loadedItems.filter((item) => listed.has(item.chatId))
   if (items.length === 0 && done) return <Nothing query={query} />
@@ -469,6 +486,14 @@ function Files({
           )}
         </section>
       ))}
+      {failed && (
+        <div className="flex items-center justify-center gap-3 px-3 py-4 text-sm text-muted-foreground">
+          Couldn’t load more files
+          <Button variant="outline" onClick={() => setFailed(false)}>
+            Try again
+          </Button>
+        </div>
+      )}
       {!done && <div ref={end} className="h-px" />}
       <LibraryViewer
         images={images}
