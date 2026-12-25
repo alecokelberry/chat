@@ -1,6 +1,5 @@
 // The signed-in shell: sidebar column on a computer (rail via toggle or ⌘B), drawer on a phone.
 // The chat list renders only in the browser (it needs the time zone).
-// ScriptOnce notes a phone-header tap before hydration and the button replays it.
 import {
   useDeferredValue,
   useEffect,
@@ -8,12 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import {
-  Link,
-  ScriptOnce,
-  useNavigate,
-  useSearch,
-} from "@tanstack/react-router"
+import { Link, useNavigate, useSearch } from "@tanstack/react-router"
 import { EllipsisIcon } from "lucide-react"
 
 import type { FilesSeed } from "@/lib/chat/library-items"
@@ -80,25 +74,6 @@ const NO_CHATS: ChatSummary[] = []
 
 const TRIGGER_ID = "sidebar-trigger"
 
-/** Runs from the server's HTML, before React: notes an early press on the sidebar button. */
-const EARLY_TAP = `(() => {
-  const note = (event) => {
-    if (event.target.closest?.('#${TRIGGER_ID}')) early.tapped = true
-  }
-  const early = { tapped: false, stop: () => document.removeEventListener("click", note, true) }
-  window.sidebarEarlyTap = early
-  document.addEventListener("click", note, true)
-})()`
-
-function takeEarlyTap(): boolean {
-  if (!("sidebarEarlyTap" in window)) return false
-  const early = window.sidebarEarlyTap
-  delete window.sidebarEarlyTap
-  if (typeof early !== "object" || early === null) return false
-  if ("stop" in early && typeof early.stop === "function") early.stop()
-  return "tapped" in early && early.tapped === true
-}
-
 let movedRow: { id: string; until: number } | null = null
 
 const ROW_ACTION_INSET = -6
@@ -144,10 +119,6 @@ export function ChatSidebar({
     })
   }, [find, tab, q, search, navigate])
   const [settings] = useState(createSettingsController)
-  const trigger = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (takeEarlyTap()) trigger.current?.click()
-  }, [])
   const [collapsed, setCollapsed] = useState(startCollapsed)
   const [instant, setInstant] = useState(false)
   function toggle(fromKeyboard: boolean) {
@@ -203,10 +174,8 @@ export function ChatSidebar({
       >
         <SidebarDrawerOutlet className="relative flex min-w-0 flex-1 flex-col">
           <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
-            <ScriptOnce>{EARLY_TAP}</ScriptOnce>
             <SidebarDrawerTrigger
               id={TRIGGER_ID}
-              ref={trigger}
               className="pointer-events-auto"
             />
           </header>

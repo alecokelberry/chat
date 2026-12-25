@@ -12,6 +12,7 @@ import {
   createRootRoute,
 } from "@tanstack/react-router"
 
+import { EARLY_TAPS_SCRIPT, ReplayEarlyTaps } from "@/components/ui/early-taps"
 import { FocusModality } from "@/components/ui/focus-modality"
 import { AppPreferences, THEME_COLOR_SCRIPT } from "@/components/ui/preferences"
 import { PressFeedback } from "@/components/ui/press-feedback"
@@ -64,9 +65,11 @@ function RootDocument({ children }: { children: ReactNode }) {
         />
         <ScriptOnce>{THEME_COLOR_SCRIPT}</ScriptOnce>
         <ScriptOnce>{ACCENT_SCRIPT}</ScriptOnce>
+        <ScriptOnce>{EARLY_TAPS_SCRIPT}</ScriptOnce>
       </head>
       <body>
         <AppPreferences>{children}</AppPreferences>
+        <ReplayEarlyTaps />
         <FocusModality />
         <PressFeedback />
         <Viewport />
