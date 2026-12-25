@@ -138,15 +138,11 @@ for (const { colorScheme, name, viewport } of pairs) {
       await drawer.getByRole("button", { name: "Dev", exact: true }).click()
       const settings = page.getByRole("dialog", { name: "Settings" })
       await expect(settings).toBeVisible()
-      for (const tab of ["Account", "Appearance", "Customize", "Usage"]) {
+      for (const tab of ["Appearance", "Chats", "Usage"]) {
         const region = settings.getByRole("region", { name: tab })
         await region.locator("h2").scrollIntoViewIfNeeded()
         await expect(region).toBeVisible()
-        await expectAgentReady(
-          page,
-          `settings ${tab}`,
-          tab === "Account" ? ["Sign out"] : []
-        )
+        await expectAgentReady(page, `settings ${tab}`)
         const entries = await onPage(page)
         expect(
           entries.some(

@@ -62,6 +62,7 @@ Motion is quick and functional.
 
 WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the rest by hand.
 
+- **Settings:** one page with no search: a profile header, then small muted group headings (Appearance, Chats, Usage) over Cards of rows, and Sign out once as a full-width button at the bottom. A choice between two words is a Segmented Control (Theme, Sort by), never a lone icon. A row has one description, and none that repeats its name.
 - **Audits:** `e2e/a11y.spec.ts` scans sign-in, a new chat, a markdown reply and Settings with axe, at 390 in light and 1440 in dark (contrast follows the scheme, structure the width), and fails on serious or critical WCAG 2.2 AA problems. A new screen adds itself to it when it lands.
 
 - **Focus:** a solid 2px `ring` (3.5:1 light, 3.7:1 dark) on keyboard focus only, and the same 2px for an invalid field. Never a soft glow under 3:1. `outline-hidden` keeps an outline in forced colors.

@@ -28,7 +28,7 @@ export function AccountRow({
           <SidebarMenuButton
             variant="account"
             aria-label={tooltip ? account.name : undefined}
-            onClick={() => void settings.open({ payload: "account" })}
+            onClick={() => void settings.open()}
           />
         }
       >

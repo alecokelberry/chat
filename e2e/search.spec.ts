@@ -16,7 +16,6 @@ import {
   questions,
   replies,
   send,
-  sidebar,
   settled,
   signInAsDev,
   tapInSheet,

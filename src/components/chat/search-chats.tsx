@@ -341,7 +341,7 @@ function SearchChats({
       case "action:theme":
         return toggleTheme()
       case "action:settings":
-        return void tools.settings.open({ payload: "account" })
+        return void tools.settings.open()
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
