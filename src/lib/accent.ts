@@ -65,6 +65,8 @@ function readable(color: string, scheme: Scheme): string {
   return at(far)
 }
 
+// The page's CSP forbids eval, and zod's probe for it logs a violation on every load: tell it not to look.
+z.config({ jitless: true })
 const hex = z.string().check(z.regex(/^#[0-9a-f]{6}$/))
 const Saved = z.object({ pick: hex, light: hex, dark: hex })
 
