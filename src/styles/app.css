@@ -169,9 +169,23 @@
   --container-dialog: 640px;
   --container-dialog-wide: 960px;
   --spacing-dialog-list: 360px;
+  --spacing-image-viewer: 60dvh;
+}
+
+/* Not inline, so the short-screen rule below can change them. */
+@theme {
   --spacing-dialog-top: 12dvh;
   --spacing-dialog-height: 76dvh;
-  --spacing-image-viewer: 60dvh;
+}
+
+/* A phone turned sideways has a centered dialog only 390pt tall: fill most of it, so Search's list has room. */
+@media (max-height: 520px) {
+  :root {
+    --spacing-dialog-top: max(env(safe-area-inset-top), 0.5rem);
+    --spacing-dialog-height: calc(
+      100dvh - max(env(safe-area-inset-top), 0.5rem) - 0.5rem
+    );
+  }
 }
 
 :root {

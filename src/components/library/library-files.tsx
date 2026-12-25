@@ -36,6 +36,9 @@ import { cn } from "@/lib/utils"
 
 type Query = Omit<LibraryQuery, "cursor">
 
+/** Whether older chats are still being indexed for Files. */
+type Catching = "busy" | "done" | "failed"
+
 const TABS: Record<LibraryTab, { label: string; empty: string }> = {
   all: { label: "All", empty: "Files you attach in a chat show up here." },
   images: {
@@ -67,17 +70,20 @@ export default function LibraryFiles({
   onLeave: () => void
 }) {
   // With no file at all the tools have nothing to work on, so only the sentence shows.
-  const [bare, setBare] = useState(false)
-  // Chats from before the index existed show up after it catches up.
+  const [empty, setEmpty] = useState(false)
+  // Chats from before the index existed show up after it catches up; until then (or if it can't) an empty list proves nothing.
   const [indexed, setIndexed] = useState(0)
+  const [catching, setCatching] = useState<Catching>("busy")
   useEffect(() => {
     void indexOlderChats().then(
       (count) => {
         if (count > 0) setIndexed((had) => had + 1)
+        setCatching("done")
       },
-      () => undefined
+      () => setCatching("failed")
     )
   }, [])
+  const bare = empty && catching === "done"
   const query: Query = { tab, name }
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -112,7 +118,8 @@ export default function LibraryFiles({
                 key={JSON.stringify(query)}
                 query={query}
                 indexed={indexed}
-                onBare={setBare}
+                catching={catching}
+                onBare={setEmpty}
                 onLeave={onLeave}
               />
             </div>
@@ -127,12 +134,14 @@ export default function LibraryFiles({
 function Results({
   query,
   indexed,
+  catching,
   onBare,
   onLeave,
 }: {
   query: Query
   /** Bumps when older chats finish indexing: the first page loads again, keeping what's scrolled to. */
   indexed: number
+  catching: Catching
   /** Tells Files whether there is no file at all (the All tab, no name typed, an empty first page). */
   onBare: (bare: boolean) => void
   onLeave: () => void
@@ -160,14 +169,17 @@ function Results({
       stale = true
     }
   }, [tab, name, indexed, onBare, data])
-  if (first === null)
+  if (first === null || (first.length === 0 && catching === "busy"))
     return (
       <div className="flex justify-center pt-12">
         <Spinner />
         <span className="sr-only">Loading files</span>
       </div>
     )
-  if (first === "failed")
+  if (
+    first === "failed" ||
+    (first.length === 0 && name === "" && catching === "failed")
+  )
     return (
       <NothingHere>
         Couldn’t load your files. Check your connection and try again.
