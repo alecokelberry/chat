@@ -4,7 +4,10 @@ import type { Page } from "@playwright/test"
 
 import {
   closeDeleteToast,
+  closeKeyboard,
   expect,
+  expectFillsScreen,
+  fakeKeyboard,
   findWords,
   madeUpWord,
   openDrawer,
@@ -461,6 +464,26 @@ test.describe("on a touch phone", () => {
         '[data-slot="dialog-content"] { --available-height: 600px !important }',
     })
     await expect.poll(async () => (await box()).height).toBeCloseTo(600, 0)
+  })
+
+  // #545: after turning the phone, iOS reported a visual viewport 474px too short with no keyboard up, and Search shrank to 240px.
+  test("Search keeps the screen when iOS reports a visual viewport no keyboard could make", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
+    const sheet = page.locator('[data-slot="dialog-content"]')
+    await tapInSheet(sheet, field(page))
+    await expectFillsScreen(sheet)
+    const height = () =>
+      sheet.evaluate((el) => el.getBoundingClientRect().height)
+    await fakeKeyboard(page, 500)
+    await expect.poll(height).toBeLessThan(550)
+    await fakeKeyboard(page, 240)
+    await expectFillsScreen(sheet)
+    await closeKeyboard(page)
+    await expectFillsScreen(sheet)
   })
 
   test("a clear button shows only with text, empties the field and keeps focus", async ({

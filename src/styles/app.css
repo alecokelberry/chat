@@ -145,10 +145,11 @@
   --duration-toast: 500ms;
 
   --spacing-icon: 20px;
-  --spacing-sidebar: 254px;
+  /* The sidebar grows by the left safe area, so a turned phone's island sits in its padding, not on its icons (#564). */
+  --spacing-sidebar: calc(254px + env(safe-area-inset-left));
   --spacing-drawer: min(83vw, 22rem);
-  --spacing-sidebar-rail: 56px;
-  --spacing-sidebar-row: calc(var(--spacing-sidebar) - 21px);
+  --spacing-sidebar-rail: calc(56px + env(safe-area-inset-left));
+  --spacing-sidebar-row: calc(254px - 21px);
   --spacing-sidebar-header: 56px;
   --spacing-list-overlap: 20px;
   --spacing-header: var(--header-height);
@@ -408,6 +409,11 @@
   --keyboard-inset: 0px !important;
 }
 
+/* A dialog (Search) sizes to the room a keyboard could take (components/ui/viewport.tsx), not ui-sdk's raw inset: after the phone turns, iOS reports a short visual viewport with no keyboard up (#545). The 120px is ui-sdk's toolbar bleed. */
+[data-slot="dialog-viewport"] {
+  inset: 0 0 calc(var(--keyboard-room, 0px) - 120px) 0 !important;
+}
+
 /* ui-sdk keeps a closing sheet's viewport and backdrop taking pointer events, which swallowed the next tap. */
 :is([data-slot="menu-viewport"], [data-slot="select-viewport"]):has(
   [data-ending-style]
@@ -518,6 +524,9 @@
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
 }
 @utility px-safe {
   padding-left: env(safe-area-inset-left);
