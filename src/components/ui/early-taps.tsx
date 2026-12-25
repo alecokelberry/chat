@@ -1,10 +1,10 @@
 // Replays a tap that landed before React hydrated. The server-rendered page shows first, and a button has no
 // handler until hydration, so that tap was dropped. EARLY_TAPS_SCRIPT (inline in the head) records the
-// controls tapped meanwhile; ReplayEarlyTaps, mounted once hydrated, clicks each one when React owns it.
+// tapped controls marked data-early-tap; ReplayEarlyTaps, mounted once hydrated, clicks each one once React
+// owns it. Only controls that open or toggle something carry the mark: never Delete, Send or anything hard to undo.
 import { useEffect } from "react"
 
-const CONTROL =
-  'button:not([type="submit"]), [role="button"], [role="menuitem"], [role="tab"]'
+const CONTROL = "[data-early-tap]"
 const MAX_AGE_MS = 10_000
 const RETRY_MS = 50
 
@@ -12,7 +12,9 @@ export const EARLY_TAPS_SCRIPT = `(() => {
   const taps = []
   const record = (event) => {
     const el = event.isTrusted && event.target instanceof Element ? event.target.closest(${JSON.stringify(CONTROL)}) : null
-    if (el && !taps.some((tap) => tap.el === el)) taps.push({ el, at: Date.now() })
+    // A node React already owns gets this click from its own handler: replaying it too would fire twice.
+    const owned = el && Object.keys(el).some((key) => key.startsWith("__reactFiber$"))
+    if (el && !owned && !taps.some((tap) => tap.el === el)) taps.push({ el, at: Date.now() })
   }
   addEventListener("click", record, true)
   window.__earlyTaps = { taps, stop: () => removeEventListener("click", record, true) }
