@@ -115,6 +115,28 @@ test("a reply renders markdown, code and math, without raw syntax while it strea
   await expect(reply).toContainText("a coffee costs $5.")
 })
 
+// Highlighting runs in a Web Worker (src/lib/chat/code-worker.ts), so a grammar's first compile never freezes the page; if the
+// worker can't load, the page highlights the block itself.
+test("code is highlighted in a worker, or on the page when the worker can't load", async ({
+  page,
+}) => {
+  const workers: string[] = []
+  page.on("worker", (worker) => workers.push(worker.url()))
+  await signInAsDev(page)
+  await send(page, "Show me some markdown")
+  const reply = page.getByRole("article", { name: "Reply" })
+  await expect(reply).toContainText("Done.", { timeout: 15_000 })
+  await highlighted(reply)
+  expect(workers).toHaveLength(1)
+  expect(workers[0]).toContain("code-worker")
+
+  await page.route(/code-worker.*\.js/, (route) => route.abort())
+  await page.reload()
+  const again = page.getByRole("article", { name: "Reply" })
+  await expect(again).toContainText("Done.", { timeout: 15_000 })
+  await highlighted(again)
+})
+
 test("a long code line scrolls inside its block on a phone", async ({
   page,
 }) => {
