@@ -78,11 +78,14 @@ test("lists a question's images and documents; a document opens in the reader, â
     .poll(() => image.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0)
   // ui-sdk's agent test: an agent finds Files and its rows by name.
-  const labels = await page.evaluate(() =>
-    window.agent.snapshot().map((entry) => entry.label)
-  )
-  expect(labels).toContain("Search files")
-  expect(labels.some((label) => label?.includes(notes) === true)).toBe(true)
+  // The snapshot follows the page a moment behind, so poll it.
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.agent.snapshot().map((entry) => entry.label))
+    )
+    .toEqual(
+      expect.arrayContaining(["Search files", expect.stringContaining(notes)])
+    )
 
   await row(page, notes).click()
   const reader = page.getByRole("dialog", { name: notes })

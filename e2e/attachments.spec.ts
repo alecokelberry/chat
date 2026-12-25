@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test"
 import {
   expect,
   expectFillsScreen,
+  overlaysGone,
   pick,
   pickModel,
   questions,
@@ -76,6 +77,7 @@ test("picked images reach the model, shrunk, and stay with the question", async 
   await expect(viewer.getByRole("img", { name: "wide.png" })).toBeVisible()
   await page.keyboard.press("Escape")
   await expect(viewer).toHaveCount(0)
+  await overlaysGone(page)
 
   await page.reload()
   await expect(page.getByRole("button", { name: /^View / })).toHaveCount(2)
