@@ -10,6 +10,8 @@ import { defaultClientConditions, defineConfig } from "vite"
 // The Worker is minified (Vite doesn't by default) but keeps names: the agents package routes sub-agents and workflows by `constructor.name`.
 export default defineConfig(({ mode }) => ({
   resolve: { tsconfigPaths: true },
+  // The highlighter's worker splits each grammar into its own chunk, which needs ES modules (the default, iife, can't).
+  worker: { format: "es" },
   environments: {
     ssr: {
       build: {
