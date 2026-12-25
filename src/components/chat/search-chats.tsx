@@ -383,7 +383,7 @@ function SearchChats({
       case "action:theme":
         return toggleTheme()
       case "action:settings":
-        return void tools.settings.open({ payload: "account" })
+        return void tools.settings.open()
       case "action:usage":
         return void tools.settings.open({ payload: "usage" })
       case "action:sidebar":

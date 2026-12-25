@@ -1,12 +1,8 @@
-// Settings' look (the window is src/components/settings/settings-window.tsx): one page, a title and search that stay put above a scrolling list of headed groups of Cards of Items.
+// Settings' look (the window is src/components/settings/settings-window.tsx): one page, a title that stays put above a scrolling list of headed groups of Cards of Items.
 import * as React from "react"
-import { SearchIcon, XIcon } from "lucide-react"
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field"
-import { InputClear, InputGroup } from "@ui-sdk/react/input"
 
 import { Card } from "@/components/ui/card"
-import { searchFill } from "@/components/ui/field-box"
-import { Input } from "@/components/ui/input"
 import {
   Item,
   ItemActions,
@@ -41,31 +37,6 @@ function SettingsHeader({
   )
 }
 
-function SettingsSearch(props: React.ComponentProps<typeof Input>) {
-  return (
-    <InputGroup
-      data-slot="settings-search"
-      className={cn(searchFill, "shrink-0 cursor-text ps-3 pe-1.5")}
-    >
-      <SearchIcon aria-hidden />
-      <Input
-        type="search"
-        autoComplete="off"
-        autoCapitalize="off"
-        autoCorrect="off"
-        className="[&::-webkit-search-cancel-button]:hidden"
-        {...props}
-      />
-      <InputClear
-        aria-label="Clear search"
-        className="relative flex size-6 shrink-0 items-center justify-center rounded-full outline-hidden not-data-filled:hidden after:absolute after:-inset-1 hover:bg-secondary-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:after:-inset-2 [&>svg]:size-3.5"
-      >
-        <XIcon aria-hidden />
-      </InputClear>
-    </InputGroup>
-  )
-}
-
 function SettingsScroll({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -73,15 +44,6 @@ function SettingsScroll({ className, ...props }: React.ComponentProps<"div">) {
         "flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto px-4 pt-2 pb-8 md:px-6",
         className
       )}
-      {...props}
-    />
-  )
-}
-
-function SettingsEmpty({ className, ...props }: React.ComponentProps<"p">) {
-  return (
-    <p
-      className={cn("px-3 py-2.5 text-sm text-muted-foreground", className)}
       {...props}
     />
   )
@@ -100,13 +62,13 @@ function SettingsGroup({
     <section
       id={id}
       aria-labelledby={heading}
-      className={cn("flex scroll-mt-2 flex-col gap-4", className)}
+      className={cn("flex scroll-mt-2 flex-col gap-2", className)}
       {...props}
     >
-      <h2 id={heading} className="px-1 text-2xl">
+      <h2 id={heading} className="px-1 text-sm text-muted-foreground">
         {title}
       </h2>
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="flex flex-col gap-4">{children}</div>
     </section>
   )
 }
@@ -124,7 +86,7 @@ function SettingsCard({
       {...props}
     >
       {label !== undefined && (
-        <h3 className="px-3 text-sm text-muted-foreground">{label}</h3>
+        <h3 className="px-1 text-sm text-muted-foreground">{label}</h3>
       )}
       <Card>{children}</Card>
     </section>
@@ -209,12 +171,10 @@ function SettingsField({
 
 export {
   SettingsCard,
-  SettingsEmpty,
   SettingsField,
   SettingsGroup,
   SettingsHeader,
   SettingsLayout,
   SettingsRow,
   SettingsScroll,
-  SettingsSearch,
 }

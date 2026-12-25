@@ -41,7 +41,7 @@ export function SettingsDialog({
           >
             <Settings
               pages={{ account, customize }}
-              first={isSectionId(state.payload) ? state.payload : "account"}
+              first={isSectionId(state.payload) ? state.payload : undefined}
             />
           </Suspense>
         )}
