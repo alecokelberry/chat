@@ -1,4 +1,4 @@
-// Tabs: shadcn's ui-sdk tabs, a list of triggers and the panel they show. Library uses the router's link as a trigger (`render`) so the address holds the choice; Settings runs them vertically as its nav.
+// Tabs: shadcn's ui-sdk tabs, a list of triggers and the panel they show. Files (inside Search) uses them for All, Images and Documents; Settings runs them vertically as its nav.
 import type * as React from "react"
 import * as TabsPrimitive from "@ui-sdk/react/tabs"
 
