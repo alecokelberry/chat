@@ -356,11 +356,15 @@ function SearchChats({
     ...(actionItems.length === 0
       ? []
       : [{ type: "group" as const, label: "Actions", items: actionItems }]),
-    {
-      type: "group",
-      label: "Chats",
-      items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
-    },
+    ...(chats.length === 0
+      ? []
+      : [
+          {
+            type: "group" as const,
+            label: "Chats",
+            items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
+          },
+        ]),
   ]
   const [query, setQuery] = useState("")
   const typed = query.trim() !== ""
@@ -450,7 +454,7 @@ function SearchChats({
         ref={field}
         caretHidden={!settled}
         hidden={renamed !== undefined}
-        aria-label="Search chats and actions"
+        aria-label="Search chats"
         onFocus={() => {
           const early = takeTyping()
           if (early !== "") command.setQuery(early)
@@ -505,7 +509,9 @@ function SearchChats({
             <CommandEmpty className="min-w-0 break-all">
               {(state) =>
                 state.empty && !state.loading
-                  ? `No chats match “${state.query.trim()}”`
+                  ? state.query.trim() === ""
+                    ? "Chats you start show up here."
+                    : `No chats match “${state.query.trim()}”`
                   : null
               }
             </CommandEmpty>

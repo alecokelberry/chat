@@ -232,6 +232,22 @@ test("no match says so", async ({ page }) => {
   await expect(dialog(page).getByRole("option")).toHaveCount(0)
 })
 
+// ?data=empty is the dev preview of an account with nothing: one plain sentence, no empty "Chats" heading.
+test("with no chats at all Search says so in one sentence", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInAsDev(page)
+  await page.goto("/?data=empty")
+  await hydrated(page)
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(dialog(page)).toContainText("Chats you start show up here.")
+  await expect(dialog(page)).not.toContainText("No chats match")
+  await expect(dialog(page).getByRole("group", { name: "Chats" })).toHaveCount(
+    0
+  )
+})
+
 test.describe("a query nothing matches", () => {
   test.use({ viewport: { width: 1024, height: 700 } })
 
@@ -678,8 +694,8 @@ test("an agent can search and open a chat", async ({ page }) => {
     await refOf("Search")
   )
   // The list's code loads as Search opens.
-  await expect.poll(() => refOf("Search chats and actions")).not.toBe("")
-  const search = await refOf("Search chats and actions")
+  await expect.poll(() => refOf("Search chats")).not.toBe("")
+  const search = await refOf("Search chats")
   const searched = await page.evaluate(
     (ref) =>
       window.agent.act({
