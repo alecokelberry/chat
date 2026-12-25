@@ -76,7 +76,7 @@ import { chatIntent } from "@/lib/chat/messages-cache"
 import { nextSection } from "@/lib/chat/next-section"
 import { relativeTime } from "@/lib/chat/relative-time"
 import type { ChatSummary } from "@/lib/chat/store"
-import { useBackCloses } from "@/lib/back-closes"
+import { useBackCloses, useLeaveTo } from "@/lib/back-closes"
 import { usePhone } from "@/lib/media"
 
 const toItem = (chat: ChatSummary): CommandDataItem => ({
@@ -333,6 +333,7 @@ function SearchChats({
   const renamed = chats.find((chat) => chat.id === renaming)
   const phone = usePhone()
   const toggleTheme = useToggleTheme()
+  const leaveTo = useLeaveTo()
   // Search only searches on a phone; a computer keeps its three shortcuts.
   const actionItems: CommandDataItem[] =
     phone === true ? [] : ACTIONS.map(({ value, label }) => ({ value, label }))
@@ -340,8 +341,6 @@ function SearchChats({
     switch (value) {
       case "action:theme":
         return toggleTheme()
-      case "action:settings":
-        return void tools.settings.open()
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
@@ -416,6 +415,11 @@ function SearchChats({
       onAction={(value, { event }) => {
         const action = actionOf(value)
         if (action !== undefined && action.to === undefined) {
+          // Settings opens from the page under Search, so Back from it leaves no Search entry behind; Search closes with that step back.
+          if (value === "action:settings") {
+            if (!leaveTo(() => void tools.settings.open())) close()
+            return
+          }
           runAction(value)
           close()
           return
