@@ -24,7 +24,6 @@ for (const path of ["/sign-in", "/api/auth/ok"]) {
   })
 }
 
-// A library that probes for eval (zod does, unless told not to) gets its throw swallowed but still reports a violation.
 test("a page load reports no Content Security Policy violation", async ({
   page,
 }) => {
