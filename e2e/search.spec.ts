@@ -16,7 +16,6 @@ import {
   questions,
   replies,
   send,
-  sidebar,
   settled,
   signInAsDev,
   tapInSheet,
@@ -56,9 +55,9 @@ test("⌘K opens Search, typing narrows by title, and Enter opens the chat", asy
   await page.keyboard.press("ControlOrMeta+k")
   await expect(field(page)).toBeFocused()
   await expect(field(page)).toHaveValue("")
-  // Nothing typed: the actions, New Chat highlighted, then the chats.
+  // Nothing typed: the actions, New chat highlighted, then the chats.
   await expect(
-    dialog(page).getByRole("option", { name: "New Chat", exact: true })
+    dialog(page).getByRole("option", { name: "New chat", exact: true })
   ).toHaveAttribute("aria-selected", "true")
   await expect(
     dialog(page).getByRole("group", { name: "Chats" })
@@ -79,7 +78,7 @@ test("⌘K opens Search, typing narrows by title, and Enter opens the chat", asy
 // Grok's palette: actions first, with their keys, then chats with how
 // long ago; Tab jumps to the next section, Shift+Tab back; typing ranks a
 // matching action first, and Enter runs it.
-test("actions come first, Tab moves between sections, and New Chat runs", async ({
+test("actions come first, Tab moves between sections, and New chat runs", async ({
   page,
 }) => {
   await signInAsDev(page)
@@ -90,7 +89,7 @@ test("actions come first, Tab moves between sections, and New Chat runs", async 
   await expect(page).toHaveURL(/\/c\//)
   await page.keyboard.press("ControlOrMeta+k")
   const newChat = dialog(page).getByRole("option", {
-    name: "New Chat",
+    name: "New chat",
     exact: true,
   })
   await expect(newChat).toHaveAttribute("aria-selected", "true")
@@ -119,7 +118,7 @@ test("actions come first, Tab moves between sections, and New Chat runs", async 
   )
 
   await field(page).fill("new ch")
-  await expect(dialog(page).getByRole("option").first()).toHaveText(/^New Chat/)
+  await expect(dialog(page).getByRole("option").first()).toHaveText(/^New chat/)
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/$/)
   await expect(dialog(page)).toHaveCount(0)
@@ -233,6 +232,22 @@ test("no match says so", async ({ page }) => {
   await expect(dialog(page).getByRole("option")).toHaveCount(0)
 })
 
+// ?data=empty is the dev preview of an account with nothing: one plain sentence, no empty "Chats" heading.
+test("with no chats at all Search says so in one sentence", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInAsDev(page)
+  await page.goto("/?data=empty")
+  await hydrated(page)
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(dialog(page)).toContainText("Chats you start show up here.")
+  await expect(dialog(page)).not.toContainText("No chats match")
+  await expect(dialog(page).getByRole("group", { name: "Chats" })).toHaveCount(
+    0
+  )
+})
+
 test.describe("a query nothing matches", () => {
   test.use({ viewport: { width: 1024, height: 700 } })
 
@@ -242,9 +257,9 @@ test.describe("a query nothing matches", () => {
     await signInAsDev(page)
     await page.keyboard.press("ControlOrMeta+k")
     // An action highlighted, so the preview says what it does ...
-    await field(page).fill("files")
+    await field(page).fill("settings")
     const preview = dialog(page).getByRole("region", { name: "Preview" })
-    await expect(preview).toContainText("Browse files")
+    await expect(preview).toContainText("Account, appearance")
     // ... until nothing is listed (#597, #615).
     const long = "x".repeat(300)
     await field(page).fill(long)
@@ -679,8 +694,8 @@ test("an agent can search and open a chat", async ({ page }) => {
     await refOf("Search")
   )
   // The list's code loads as Search opens.
-  await expect.poll(() => refOf("Search chats and actions")).not.toBe("")
-  const search = await refOf("Search chats and actions")
+  await expect.poll(() => refOf("Search chats")).not.toBe("")
+  const search = await refOf("Search chats")
   const searched = await page.evaluate(
     (ref) =>
       window.agent.act({
@@ -697,8 +712,8 @@ test("an agent can search and open a chat", async ({ page }) => {
   await expect(dialog(page)).toHaveCount(0)
 })
 
-// The palette's other actions (search-chats.tsx's ACTIONS), found by
-// typing and run with Enter, each closing Search.
+// A computer's palette keeps three actions (search-actions.tsx's ACTIONS), found by typing and run with Enter, each
+// closing Search. A phone's Search only searches.
 test.describe("actions", () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -714,57 +729,54 @@ test.describe("actions", () => {
     await expect(dialog(page)).toHaveCount(0)
   }
 
-  test("Change theme flips light and dark, and Sign out lands on /sign-in", async ({
+  test("a computer's palette lists New chat, Settings and Switch theme, and nothing else", async ({
     page,
   }) => {
     await signInAsDev(page)
-    const html = page.locator("html")
-    const before = await html.getAttribute("data-color-scheme")
-    await run(page, "theme", "Change theme")
-    await expect(html).not.toHaveAttribute("data-color-scheme", before ?? "")
-
-    // Sign out ends the session and lands on sign-in.
-    await run(page, "sign out", "Sign out")
-    await expect(page).toHaveURL(/\/sign-in$/)
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect(field(page)).toBeFocused()
+    await expect(
+      dialog(page).getByRole("group", { name: "Actions" }).getByRole("option")
+    ).toHaveText([/^New chat/, /^Settings/, /^Switch theme/])
   })
 
-  test("Open settings opens Settings", async ({ page }) => {
+  test("Switch theme flips light and dark", async ({ page }) => {
     await signInAsDev(page)
-    await run(page, "settings", "Open settings")
+    const html = page.locator("html")
+    const before = await html.getAttribute("data-color-scheme")
+    await run(page, "theme", "Switch theme")
+    await expect(html).not.toHaveAttribute("data-color-scheme", before ?? "")
+  })
+
+  test("Settings opens Settings", async ({ page }) => {
+    await signInAsDev(page)
+    await run(page, "settings", "Settings")
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
   })
 
-  test("Show usage opens Settings scrolled to Usage", async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 })
-    await signInAsDev(page)
-    await run(page, "usage", "Show usage")
-    const settings = page.getByRole("dialog", { name: "Settings" })
-    await expect(settings).toBeVisible()
-    const title = (name: string) =>
-      settings.getByRole("heading", { name, exact: true })
-    await expect(title("Usage")).toBeInViewport()
-    await expect(title("Appearance")).not.toBeInViewport()
-  })
-
-  test("Toggle sidebar collapses the rail and back", async ({ page }) => {
-    await signInAsDev(page)
-    await expect(sidebar(page)).not.toHaveAttribute("data-collapsible")
-    await run(page, "toggle", "Toggle sidebar")
-    await expect(sidebar(page)).toHaveAttribute("data-collapsible", "icon")
-    await run(page, "toggle", "Toggle sidebar")
-    await expect(sidebar(page)).not.toHaveAttribute("data-collapsible")
-  })
-
-  test("a phone's palette has no Toggle sidebar", async ({ page }) => {
+  test("a phone's Search has no actions, and opens on the recent chats", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signInAsDev(page)
     await page.keyboard.press("ControlOrMeta+k")
     await expect(
-      dialog(page).getByRole("option", { name: "Change theme" })
-    ).toBeVisible()
+      dialog(page).getByRole("group", { name: "Chats" })
+    ).toContainText("Seeded pinned")
     await expect(
-      dialog(page).getByRole("option", { name: "Toggle sidebar" })
+      dialog(page).getByRole("group", { name: "Actions" })
     ).toHaveCount(0)
+    for (const name of [
+      "New chat",
+      "Files",
+      "Switch theme",
+      "Settings",
+      "Show usage",
+      "Sign out",
+    ])
+      await expect(
+        dialog(page).getByRole("option", { name, exact: true })
+      ).toHaveCount(0)
   })
 })
 

@@ -18,6 +18,8 @@ import {
 
 const PHOTO = "e2e/fixtures/small.jpg"
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Search" })
+const field = (page: Page) =>
+  page.getByRole("combobox", { name: "Search chats" })
 
 /** Sends `text` in a new chat and waits for the reply; the chat's path. */
 async function chatSaying(page: Page, text: string) {
@@ -79,6 +81,26 @@ test.describe("Back with a dialog open", () => {
       .toBeGreaterThan(0)
     await settled(page)
     await expect(dialog(page)).toBeVisible()
+  })
+
+  test("Settings opened from Search leaves no Search entry: one Back closes it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await signInAsDev(page)
+    const path = await chatSaying(page, "Settings from search")
+    await hydrated(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    await field(page).fill("settings")
+    await page.keyboard.press("Enter")
+    const settings = page.getByRole("dialog", { name: "Settings" })
+    await expect(settings).toBeVisible()
+    await expect(dialog(page)).toHaveCount(0)
+    await page.goBack()
+    await expect(settings).toHaveCount(0)
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    expect(await page.evaluate(() => history.state?.overlays ?? 0)).toBe(0)
   })
 
   test("closes Settings", async ({ page }) => {
