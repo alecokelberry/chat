@@ -10,6 +10,7 @@ import {
   pick,
   replies,
   send,
+  settled,
   sidebar,
   signInAsDev,
   test,
@@ -63,6 +64,21 @@ test.describe("Back with a dialog open", () => {
     await expect(page).toHaveURL(new RegExp(`${path}$`))
     await page.goBack()
     await expect(page).toHaveURL(/\/$/)
+  })
+
+  test("Search reopened the moment it closes stays open", async ({ page }) => {
+    await signInAsDev(page)
+    await chatSaying(page, "Reopen fast")
+    await hydrated(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect(dialog(page)).toBeVisible()
+    await page.keyboard.press("Escape")
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect
+      .poll(() => page.evaluate(() => history.state?.overlays ?? 0))
+      .toBeGreaterThan(0)
+    await settled(page)
+    await expect(dialog(page)).toBeVisible()
   })
 
   test("closes Settings", async ({ page }) => {
