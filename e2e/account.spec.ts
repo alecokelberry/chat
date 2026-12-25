@@ -27,8 +27,12 @@ const sidebar = (page: Page) => page.getByRole("navigation", { name: "Chats" })
 const accountRow = (page: Page) =>
   sidebar(page).getByRole("button", { name: "Dev", exact: true })
 const settings = (page: Page) => page.getByRole("dialog", { name: "Settings" })
-const darkTheme = (page: Page) =>
-  settings(page).getByRole("button", { name: "Dark theme" })
+const theme = (page: Page, name: "Light" | "Dark") =>
+  settings(page)
+    .getByRole("radiogroup", { name: "Theme" })
+    .getByRole("radio", { name })
+const darkTheme = (page: Page) => theme(page, "Dark")
+const lightTheme = (page: Page) => theme(page, "Light")
 const LIGHT = "rgb(250, 248, 244)"
 const DARK = "rgb(23, 22, 20)"
 // With the drawer and a sheet open the bar is the page color under their scrims (src/lib/scrim-status-bar.ts), darker than the page's.
@@ -86,7 +90,7 @@ test.describe("on a computer", () => {
     // The scheme above is set before React runs; a click needs it hydrated.
     await hydrated(page)
     await accountRow(page).click()
-    await darkTheme(page).click()
+    await lightTheme(page).click()
     // Light is what the device shows, so the app follows it again.
     await expect(html).toHaveAttribute("data-color-scheme", "system")
   })
@@ -209,15 +213,11 @@ test.describe("on a computer", () => {
     await expect(message).toHaveValue("dd")
     await expect(html).toHaveAttribute("data-color-scheme", "system")
 
-    // Settings is a dialog: D is typed into its search, not the theme.
+    // Settings is a dialog: D does nothing under it, and its Theme control is the way.
     await message.blur()
     await accountRow(page).click()
-    const find = settings(page).getByRole("searchbox", {
-      name: "Search settings",
-    })
-    await expect(find).toBeFocused()
+    await expect(settings(page)).toBeVisible()
     await page.keyboard.press("d")
-    await expect(find).toHaveValue("d")
     await expect(html).toHaveAttribute("data-color-scheme", "system")
     await settings(page).getByRole("button", { name: "Close" }).click()
     await expect(settings(page)).toBeHidden()
@@ -437,7 +437,7 @@ test.describe("on a phone", () => {
 
     const drawer = await openDrawer(page)
     await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
-    const theme = darkTheme(page)
+    const dark = darkTheme(page)
     await expect
       .poll(() =>
         settings(page).evaluate((el) =>
@@ -445,8 +445,8 @@ test.describe("on a phone", () => {
         )
       )
       .toBe("1")
-    await theme.scrollIntoViewIfNeeded()
-    const box = await theme.boundingBox()
+    await dark.scrollIntoViewIfNeeded()
+    const box = await dark.boundingBox()
     if (box === null) throw new Error("Theme has no box")
     await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2)
     await expect(page.locator("html")).toHaveAttribute(
@@ -482,7 +482,7 @@ test.describe("on a phone", () => {
     await expect(drawer).toHaveCSS("visibility", "visible")
 
     // Back to light from the same sheet, then closing both: still no load.
-    await theme.click()
+    await lightTheme(page).click()
     await expect
       .poll(async () => red(await statusBar(page)))
       .toBeGreaterThan(DARK_RED)
