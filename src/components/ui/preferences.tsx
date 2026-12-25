@@ -160,6 +160,18 @@ function useToggleTheme() {
   }
 }
 
+/** The light or dark the page shows now, and a setter that flips only when asked for the other one. */
+function useTheme() {
+  const dark = usePreference(colorScheme).resolved === "dark"
+  const toggle = useToggleTheme()
+  return [
+    dark ? "dark" : "light",
+    (next: "light" | "dark") => {
+      if (next !== (dark ? "dark" : "light")) toggle()
+    },
+  ] as const
+}
+
 function useIsDark() {
   return usePreference(colorScheme).resolved === "dark"
 }
@@ -213,6 +225,7 @@ export {
   THEME_COLOR_SCRIPT,
   useCodeWrap,
   useIsDark,
+  useTheme,
   useThemeShortcut,
   useToggleTheme,
 }

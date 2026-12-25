@@ -743,7 +743,7 @@ test.describe("actions", () => {
     const title = (name: string) =>
       settings.getByRole("heading", { name, exact: true })
     await expect(title("Usage")).toBeInViewport()
-    await expect(title("Account")).not.toBeInViewport()
+    await expect(title("Appearance")).not.toBeInViewport()
   })
 
   test("Toggle sidebar collapses the rail and back", async ({ page }) => {
