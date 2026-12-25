@@ -4,8 +4,9 @@
 // owns it. Only controls that open or toggle something carry the mark: never Delete, Send or anything hard to undo.
 import { useEffect } from "react"
 
+import { settleTaps } from "@/lib/early-taps"
+
 const CONTROL = "[data-early-tap]"
-const MAX_AGE_MS = 10_000
 const RETRY_MS = 50
 
 export const EARLY_TAPS_SCRIPT = `(() => {
@@ -30,24 +31,30 @@ declare global {
 const hydrated = (el: Element) =>
   Object.keys(el).some((key) => key.startsWith("__reactFiber$"))
 
-// The replay runs from a timer, not the effect body: in development StrictMode mounts, unmounts and mounts
-// again, resetting state, so a click made in the first mount's effect would be undone. Cleanup cancels the timer.
+// Runs from a timer, not the effect body: StrictMode's second mount would undo a click made in the first.
 export function ReplayEarlyTaps() {
   useEffect(() => {
     let timer = 0
     const replay = () => {
       const early = window.__earlyTaps
       if (early === undefined) return
-      early.stop()
-      const now = Date.now()
-      early.taps = early.taps.filter(({ el, at }) => {
-        if (!el.isConnected || now - at >= MAX_AGE_MS) return false
-        if (!hydrated(el)) return true
-        if (!el.matches(':disabled, [aria-disabled="true"]')) el.click()
-        return false
-      })
-      if (early.taps.length > 0) timer = window.setTimeout(replay, RETRY_MS)
-      else window.__earlyTaps = undefined
+      const { click, keep } = settleTaps(early.taps, Date.now(), (el) => ({
+        connected: el.isConnected,
+        hydrated: hydrated(el),
+        disabled: el.matches(':disabled, [aria-disabled="true"]'),
+      }))
+      for (const el of click) el.click()
+      early.taps = keep
+      // Keep recording while a marked control is still waiting to hydrate (a lazy part can hydrate late).
+      const waiting = Array.from(document.querySelectorAll(CONTROL)).some(
+        (el) => !hydrated(el)
+      )
+      if (keep.length > 0 || waiting)
+        timer = window.setTimeout(replay, RETRY_MS)
+      else {
+        early.stop()
+        window.__earlyTaps = undefined
+      }
     }
     timer = window.setTimeout(replay, 0)
     return () => window.clearTimeout(timer)
