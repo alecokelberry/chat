@@ -5,21 +5,24 @@ import { Streamdown } from "streamdown"
 
 import { Code } from "@/components/chat/reply-code"
 import { Table } from "@/components/chat/table-actions"
-import { createCodePlugin } from "@/lib/chat/code-plugin"
+import { createWorkerCodePlugin } from "@/lib/chat/code-worker-client"
 import { prepareMarkdown } from "@/lib/chat/markdown"
 import { useSmoothText } from "@/lib/chat/smooth-text"
 import { whenIdle } from "@/lib/idle"
 import { cn } from "@/lib/utils"
 
-const code = createCodePlugin({
+const code = createWorkerCodePlugin({
   themes: ["github-light-high-contrast", "github-dark-default"],
+  start: () =>
+    new Worker(new URL("../../lib/chat/code-worker.ts", import.meta.url), {
+      type: "module",
+    }),
 })
 const plugins = { code }
 const components = { code: Code, table: Table }
 
-// The warm-up tokenizes a real sample: Shiki compiles each grammar rule on first use, which was most of the first block's freeze.
-// It runs as a streaming block, one more line each time, with a timer between steps (the first only loads the grammar), so a tap
-// on a phone waits for one short step, not one 1.2 s task (#636).
+// The warm-up tokenizes a real sample in the worker: Shiki compiles each grammar rule on first use, which was most of the first
+// block's freeze (and about a second of the whole page on a phone, #636).
 const WARM_UP = `// Warm-up sample
 import { useState } from "react"
 export interface User { id: number; name?: string }
@@ -30,20 +33,14 @@ export async function load<T extends User>(id: number): Promise<T | null> {
   return (await res.json()) as T
 }
 class Box { private v = 0; get value() { return this.v } }
-`.split("\n")
-function warmUp(lines = 0) {
-  if (lines > WARM_UP.length) return
-  code.highlight(
-    {
-      code: WARM_UP.slice(0, lines).join("\n"),
-      language: "typescript",
-      themes: code.getThemes(),
-      isIncomplete: true,
-    },
-    () => void setTimeout(() => warmUp(lines + 1), 0)
-  )
-}
-whenIdle(() => warmUp())
+`
+whenIdle(() =>
+  code.highlight({
+    code: WARM_UP,
+    language: "typescript",
+    themes: code.getThemes(),
+  })
+)
 const linkSafety = { enabled: false }
 // Each new word fades in once (styles/app.css has the keyframes and the Reduce Motion rule).
 const animated = {
