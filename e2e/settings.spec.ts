@@ -126,7 +126,8 @@ test.describe("on a computer", () => {
     await expect(html).toHaveAttribute("data-color-scheme", "dark")
     // D flips it back from the keyboard, with Settings closed.
     await page.keyboard.press("Escape")
-    await expect(settings(page)).toBeHidden()
+    // D waits for the dialog to leave the page, not just for it to be out of sight.
+    await expect(settings(page)).toHaveCount(0)
     await page.keyboard.press("d")
     await expect(html).not.toHaveAttribute("data-color-scheme", "dark")
     await openSettings(page)
