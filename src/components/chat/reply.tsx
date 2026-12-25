@@ -18,6 +18,8 @@ const plugins = { code }
 const components = { code: Code, table: Table }
 
 // The warm-up tokenizes a real sample: Shiki compiles each grammar rule on first use, which was most of the first block's freeze.
+// It runs as a streaming block, one more line each time, with a timer between steps (the first only loads the grammar), so a tap
+// on a phone waits for one short step, not one 1.2 s task (#636).
 const WARM_UP = `// Warm-up sample
 import { useState } from "react"
 export interface User { id: number; name?: string }
@@ -28,14 +30,20 @@ export async function load<T extends User>(id: number): Promise<T | null> {
   return (await res.json()) as T
 }
 class Box { private v = 0; get value() { return this.v } }
-`
-whenIdle(() =>
-  code.highlight({
-    code: WARM_UP,
-    language: "typescript",
-    themes: code.getThemes(),
-  })
-)
+`.split("\n")
+function warmUp(lines = 0) {
+  if (lines > WARM_UP.length) return
+  code.highlight(
+    {
+      code: WARM_UP.slice(0, lines).join("\n"),
+      language: "typescript",
+      themes: code.getThemes(),
+      isIncomplete: true,
+    },
+    () => void setTimeout(() => warmUp(lines + 1), 0)
+  )
+}
+whenIdle(() => warmUp())
 const linkSafety = { enabled: false }
 // Each new word fades in once (styles/app.css has the keyframes and the Reduce Motion rule).
 const animated = {
