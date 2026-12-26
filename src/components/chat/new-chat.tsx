@@ -47,17 +47,15 @@ export function NewChat({
     <Page className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area">
       {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
       <div className="mx-auto flex min-h-0 w-full max-w-composer flex-1 flex-col overflow-y-auto px-2 max-md:size-container sm:px-0 md:mt-auto md:flex-none md:overflow-visible md:pt-0">
-        <div className="max-md:flex max-md:min-h-0 max-md:flex-1 max-md:flex-col md:contents">
-          <div className="max-md:my-auto max-md:text-center md:contents">
-            <h1 className="mt-auto px-3 pb-2 text-3xl font-medium md:pb-4 md:text-start">
-              {isPrivate ? "Private chat" : "What can I help with?"}
-            </h1>
-            {isPrivate && (
-              <p className="px-3 pb-6 text-base text-muted-foreground">
-                Not saved, and gone when you leave.
-              </p>
-            )}
-          </div>
+        <div className="max-md:my-auto max-md:text-center md:contents">
+          <h1 className="mt-auto px-3 pb-2 text-3xl font-medium md:pb-4 md:text-start">
+            {isPrivate ? "Private chat" : "What can I help with?"}
+          </h1>
+          {isPrivate && (
+            <p className="px-3 pb-6 text-base text-muted-foreground">
+              Not saved, and gone when you leave.
+            </p>
+          )}
         </div>
         {!isPrivate && !started && (
           <ul aria-label="Starters" className="pb-3 short:hidden">
