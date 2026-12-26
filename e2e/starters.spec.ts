@@ -90,3 +90,35 @@ for (const viewport of [
     }
   })
 }
+
+// On a phone the greeting is centered in the free space between the top and the starters (the starters stay flush above the composer), also with the phone turned.
+for (const viewport of [
+  { width: 390, height: 844 },
+  { width: 844, height: 390 },
+]) {
+  test(`the greeting is centered above the starters at ${viewport.width}x${viewport.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport)
+    await signInAsDev(page)
+    const greeting = await page.getByRole("heading", { level: 1 }).boundingBox()
+    const form = await page.locator("form").boundingBox()
+    const starters = page.getByRole("list", { name: "Starters" })
+    const bar = await page
+      .getByRole("button", { name: /sidebar/i })
+      .first()
+      .boundingBox()
+    expect(greeting).not.toBeNull()
+    expect(form).not.toBeNull()
+    expect(bar).not.toBeNull()
+    if (greeting === null || form === null || bar === null) return
+    const top = bar.y + bar.height
+    const startersBox = await starters.boundingBox()
+    const bottom = startersBox?.y ?? form.y
+    const centre = greeting.y + greeting.height / 2
+    expect(Math.abs(centre - (top + bottom) / 2)).toBeLessThanOrEqual(24)
+    expect(greeting.y + greeting.height).toBeLessThanOrEqual(bottom)
+    const mid = greeting.x + greeting.width / 2
+    expect(Math.abs(mid - (form.x + form.width / 2))).toBeLessThanOrEqual(24)
+  })
+}
