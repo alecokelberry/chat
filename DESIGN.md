@@ -77,7 +77,9 @@ WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the re
 
 ## Components
 
-`src/components/ui` holds every part, in shadcn's file shapes on ui-sdk (`docs/decisions.md` says why each is as it is). Feature parts live in `components/chat`, `budget`, `library` and `settings`.
+`src/components/ui` holds every part, in shadcn's file shapes on ui-sdk (`docs/decisions.md` says why each is as it is). Feature parts live in `components/chat`, `library` (Files) and `settings`.
+
+Every control appears once: Search, New Chat, Private, Settings and Sign out each have one place on a screen (the Dec 24 design review), so a new control replaces or joins an existing one, never repeats it.
 
 - **From shadcn's registry, restyled:** Attachment, Avatar, Bubble, Card, Code Block (shell only), Dropdown Menu (names only), Empty, Input Group, Item, Message, Popover, Sidebar (names and attributes only), Tabs, Toast, Toggle, Toggle Group, Trace.
 - **Ours, same names as shadcn's:** Button, Command, Dialog, Field, Kbd, Spinner, Tooltip, and the Message Scroller. The registry's versions would drop the phone sheet, keyboard lift, windowed rows, shortcut hints or a smooth long-chat scroll.
