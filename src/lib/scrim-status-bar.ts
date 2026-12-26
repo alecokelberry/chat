@@ -87,6 +87,17 @@ const settledMotion = () =>
     () => new Promise<void>((frame) => requestAnimationFrame(() => frame()))
   )
 
+/** The bar's color now (undefined: the page's), a key that changes with it, and whether it is the drawer's fill. */
+function barNow() {
+  const alpha = Number(scrimAlpha().toFixed(3))
+  const color = alpha === 0 ? drawerFill() : dimmedBackground(alpha)
+  return {
+    color,
+    key: `${alpha}${color ?? ""}`,
+    drawer: alpha === 0 && color !== undefined,
+  }
+}
+
 /** Keeps the bar dimmed with the scrims: dimmed once they've settled open, cleared as they start to close. Returns its cleanup. */
 export function watchScrim() {
   if (!("standalone" in navigator)) return () => {}
@@ -94,15 +105,15 @@ export function watchScrim() {
   const state = { running: false, busy: () => state.running }
   let ticket = 0
   let stop = () => {}
-  const sync = async () => {
+  const sync = async (again = false) => {
     const mine = ++ticket
     if (state.running) return
     // Opening waits for the slide to settle (a nudge mid-slide would lift the popover out of it); closing clears the bar as the scrim begins to fade.
     if (!closing()) await settledMotion()
     if (mine !== ticket || state.busy()) return
-    const alpha = Number(scrimAlpha().toFixed(3))
-    const color = alpha === 0 ? drawerFill() : dimmedBackground(alpha)
-    const key = `${alpha}${color ?? ""}`
+    const { color, key, drawer } = barNow()
+    // Search's sheet can mount a frame after its popover opens, with nothing to wait for and no event after it: look again once, so a drawer fill kept just before it doesn't stay.
+    if (drawer && !again) setTimeout(() => void sync(true), 250)
     if (key === applied) return
     applied = key
     state.running = true
