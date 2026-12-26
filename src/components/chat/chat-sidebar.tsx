@@ -228,7 +228,7 @@ export function ChatSidebar({
                 onClick={close}
               />
             </div>
-            <div className="relative z-10 flex flex-col gap-1 bg-sidebar px-2.5 pb-1">
+            <div className="relative z-10 flex flex-col gap-1 bg-popover px-2.5 pb-1">
               <FilesRow
                 files={files}
                 open={filesOpen}

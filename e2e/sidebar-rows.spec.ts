@@ -30,15 +30,15 @@ test("the Files row has the drawer's own background", async ({ page }) => {
   await signInAsOwner(page)
   await page.getByRole("button", { name: "Open sidebar" }).tap()
   const drawer = page.getByRole("dialog", { name: "Chats" })
-  const fill = await drawer
+  // The row's wrapper and the column holding it, which paints the drawer.
+  const fills = await drawer
     .getByRole("button", { name: "Files" })
     .evaluate((files) => {
       const wrap = files.parentElement
-      if (wrap === null) throw new Error("The Files row has no wrapper")
-      return getComputedStyle(wrap).backgroundColor
+      const column = wrap?.parentElement
+      if (!wrap || !column) throw new Error("The Files row has no wrapper")
+      return [wrap, column].map((el) => getComputedStyle(el).backgroundColor)
     })
-  const own = await drawer.evaluate(
-    (el) => getComputedStyle(el).backgroundColor
-  )
-  expect(fill).toBe(own)
+  expect(fills[0]).not.toBe("rgba(0, 0, 0, 0)")
+  expect(fills[0]).toBe(fills[1])
 })
