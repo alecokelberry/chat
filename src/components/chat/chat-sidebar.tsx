@@ -14,16 +14,21 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router"
-import { EllipsisIcon } from "lucide-react"
+import { EllipsisIcon, FilesIcon } from "lucide-react"
 
 import type { FilesSeed } from "@/lib/chat/library-items"
 import { AccountRow, type Account } from "@/components/chat/account-row"
+import type { DialogController } from "@/components/ui/dialog"
 import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
+  createFilesController,
+  FilesDialog,
+  preloadFiles,
+} from "@/components/library/files-dialog"
+import {
   createSearchController,
-  openSearch,
   SearchButton,
   SearchDialog,
 } from "@/components/chat/search"
@@ -129,20 +134,22 @@ export function ChatSidebar({
   // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
   if (phone === false && open) setOpen(false)
   const [search] = useState(createSearchController)
-  // A /library link arrives as ?find=files&tab=&q=: open Search on Files with them, then clear the address.
+  const [files] = useState(createFilesController)
+  const [filesOpen, setFilesOpen] = useState(false)
+  // A /library link arrives as ?find=files&tab=&q=: open Files with them, then clear the address.
   const { find, tab, q } = useSearch({ from: "/_app" })
   const [seed, setSeed] = useState<FilesSeed>()
   useEffect(() => {
     if (find !== "files") return
     // oxlint-disable-next-line react/set-state-in-effect -- the link is read once, then leaves the address
     setSeed({ tab, q })
-    openSearch(search)
+    void files.open()
     void navigate({
       to: ".",
       search: (prev) => ({ data: prev.data }),
       replace: true,
     })
-  }, [find, tab, q, search, navigate])
+  }, [find, tab, q, files, navigate])
   const [settings] = useState(createSettingsController)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -177,6 +184,7 @@ export function ChatSidebar({
         </div>
         <div className="relative z-10 flex flex-col gap-1 px-2.5">
           <NewChatLink />
+          <FilesRow files={files} open={filesOpen} tooltip={collapsed} />
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
@@ -221,6 +229,14 @@ export function ChatSidebar({
                 onClick={close}
               />
             </div>
+            <div className="relative z-10 flex flex-col gap-1 px-2.5 pb-1">
+              <FilesRow
+                files={files}
+                open={filesOpen}
+                tooltip={false}
+                onClick={close}
+              />
+            </div>
             <ChatList
               chats={chats}
               limit={opened ? undefined : FIRST_SCREEN}
@@ -245,6 +261,10 @@ export function ChatSidebar({
         controller={search}
         onPick={close}
         tools={{ settings, toggleSidebar: () => toggle(false) }}
+      />
+      <FilesDialog
+        controller={files}
+        onOpenChange={setFilesOpen}
         seed={seed}
         onSeedUsed={() => setSeed(undefined)}
       />
@@ -282,6 +302,41 @@ function NewChatLink({
       <NewChatGlyph />
       <span>New Chat</span>
     </NewChatTooltip>
+  )
+}
+
+/** The "Files" row under New Chat: opens Files alone, and stays lit while it is open. */
+function FilesRow({
+  files,
+  open,
+  tooltip,
+  onClick,
+}: {
+  files: DialogController
+  open: boolean
+  tooltip: boolean
+  onClick?: () => void
+}) {
+  return (
+    <Tooltip disabled={!tooltip}>
+      <TooltipTrigger
+        render={
+          <SidebarMenuButton
+            variant="nav"
+            aria-current={open ? "true" : undefined}
+            onPointerEnter={preloadFiles}
+            onClick={() => {
+              onClick?.()
+              void files.open()
+            }}
+          />
+        }
+      >
+        <FilesIcon aria-hidden />
+        <span>Files</span>
+      </TooltipTrigger>
+      <TooltipContent side="right">Files</TooltipContent>
+    </Tooltip>
   )
 }
 

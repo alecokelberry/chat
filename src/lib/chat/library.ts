@@ -9,7 +9,7 @@
 // (syncChatIndex, src/lib/chat/message-index.ts), so one path keeps both
 // up to date and indexes an older chat whole. Rows belong to their chat's
 // row in the chat list, so deleting a chat (or its user) deletes them too.
-import { and, asc, desc, eq, gt, inArray, lt, or, sql } from "drizzle-orm"
+import { and, desc, eq, inArray, lt, or, sql } from "drizzle-orm"
 import { drizzle } from "drizzle-orm/d1"
 import {
   foreignKey,
@@ -150,10 +150,8 @@ const KINDS_OF: Record<LibraryTab, AttachmentKind[] | null> = {
 export async function listAttachments(
   d1: D1Database,
   userId: string,
-  { tab, name, order, cursor }: LibraryQuery
+  { tab, name, cursor }: LibraryQuery
 ): Promise<LibraryItem[]> {
-  const newest = order === "newest"
-  const before = newest ? lt : gt
   const kinds = KINDS_OF[tab]
   return drizzle(d1)
     .select({
@@ -177,18 +175,11 @@ export async function listAttachments(
         cursor === undefined
           ? undefined
           : or(
-              before(attachment.at, cursor.at),
-              and(
-                eq(attachment.at, cursor.at),
-                before(attachment.seq, cursor.seq)
-              )
+              lt(attachment.at, cursor.at),
+              and(eq(attachment.at, cursor.at), lt(attachment.seq, cursor.seq))
             )
       )
     )
-    .orderBy(
-      ...(newest
-        ? [desc(attachment.at), desc(attachment.seq)]
-        : [asc(attachment.at), asc(attachment.seq)])
-    )
+    .orderBy(desc(attachment.at), desc(attachment.seq))
     .limit(LIBRARY_PAGE)
 }
