@@ -181,7 +181,7 @@ export function ChatSidebar({
         <div className="mb-1 hidden ps-3 group-data-[collapsible=icon]/sidebar:flex">
           <SearchButton controller={search} tooltipSide="right" />
         </div>
-        <div className="relative z-10 flex flex-col gap-1 px-2.5">
+        <div className="relative z-10 flex flex-col gap-1 bg-sidebar px-2.5">
           <NewChatLink />
           <FilesRow files={files} open={filesOpen} tooltip={collapsed} />
         </div>
@@ -228,7 +228,7 @@ export function ChatSidebar({
                 onClick={close}
               />
             </div>
-            <div className="relative z-10 flex flex-col gap-1 px-2.5 pb-1">
+            <div className="relative z-10 flex flex-col gap-1 bg-sidebar px-2.5 pb-1">
               <FilesRow
                 files={files}
                 open={filesOpen}
