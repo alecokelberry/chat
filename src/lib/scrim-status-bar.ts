@@ -26,6 +26,25 @@ function dimmedBackground(alpha: number) {
 
 const ENDING = "data-ending-style"
 
+/** The phone drawer's fill, once it is open and not on its way out. The bar is one color across the whole width, so under an open drawer it takes the drawer's fill (the drawer is most of the width), not the page's, or a strip of page color shows above the drawer. A full-screen sheet over the drawer hides it, and the bar keeps the page color. */
+function drawerFill() {
+  const screen = document.querySelector(
+    '[data-presentation="sheet"][data-screen]'
+  )
+  if (screen !== null && !screen.hasAttribute(ENDING)) return undefined
+  const open = [
+    ...document.querySelectorAll<HTMLElement>(":popover-open"),
+  ].some(
+    (el) =>
+      !leaving(el) &&
+      (el.dataset.slot === "drawer-viewport" ||
+        el.querySelector('[data-slot="drawer-content"]') !== null)
+  )
+  if (!open) return undefined
+  const { r, g, b } = resolved("--popover")
+  return `rgb(${r} ${g} ${b})`
+}
+
 /** Whether a popover (or a part of it) is on its way out: ui-sdk sets data-ending-style as the scrim starts to fade. */
 const leaving = (el: HTMLElement) =>
   el.hasAttribute(ENDING) || el.querySelector(`[${ENDING}]`) !== null
@@ -71,7 +90,7 @@ const settledMotion = () =>
 /** Keeps the bar dimmed with the scrims: dimmed once they've settled open, cleared as they start to close. Returns its cleanup. */
 export function watchScrim() {
   if (!("standalone" in navigator)) return () => {}
-  let applied = 0
+  let applied = "0"
   const state = { running: false, busy: () => state.running }
   let ticket = 0
   let stop = () => {}
@@ -82,21 +101,20 @@ export function watchScrim() {
     if (!closing()) await settledMotion()
     if (mine !== ticket || state.busy()) return
     const alpha = Number(scrimAlpha().toFixed(3))
-    if (alpha === applied) return
-    applied = alpha
+    const color = alpha === 0 ? drawerFill() : dimmedBackground(alpha)
+    const key = `${alpha}${color ?? ""}`
+    if (key === applied) return
+    applied = key
     state.running = true
-    stop = nudgeStatusBar(
-      alpha === 0 ? undefined : dimmedBackground(alpha),
-      () => {
-        state.running = false
-        void sync()
-      }
-    )
+    stop = nudgeStatusBar(color, () => {
+      state.running = false
+      void sync()
+    })
   }
   const onToggle = () => void sync()
   // A theme change repaints the bar in the page color (preferences.tsx); under a scrim it needs the dimmed one again.
   const recolor = new MutationObserver(() => {
-    applied = -1
+    applied = ""
     onToggle()
   })
   recolor.observe(document.documentElement, {

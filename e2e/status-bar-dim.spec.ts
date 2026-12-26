@@ -4,12 +4,14 @@ import { expect, openDrawer, send, signInAsDev, test } from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 
 const LIGHT = "rgb(249, 248, 247)"
+// The open drawer's fill (--popover): the bar is one color across the width, so it takes the drawer's, not a strip of the page's above it.
+const DRAWER = "rgb(254, 254, 252)"
 
 const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-test("the drawer pushes the page aside with no dim, so the status bar keeps the page color, with and without Search over it", async ({
+test("the drawer pushes the page aside with no dim, so the status bar takes the drawer's fill, and the page color under Search over it", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -20,14 +22,14 @@ test("the drawer pushes the page aside with no dim, so the status bar keeps the 
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
   const drawer = await openDrawer(page)
-  await expect.poll(() => statusBar(page)).toBe(LIGHT)
+  await expect.poll(() => statusBar(page)).toBe(DRAWER)
 
   await page.getByRole("button", { name: "Search" }).last().tap()
   await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
   await page.keyboard.press("Escape")
-  await expect.poll(() => statusBar(page)).toBe(LIGHT)
+  await expect.poll(() => statusBar(page)).toBe(DRAWER)
   await page.keyboard.press("Escape")
   await expect(drawer).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
