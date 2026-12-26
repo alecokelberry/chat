@@ -1,4 +1,4 @@
-// What the Library's page and its server share: item shape, tabs, orders, page size and file URLs.
+// What the Library's page and its server share: item shape, tabs, page size and file URLs.
 // Apart from library.ts so a page that only names a tab never loads Drizzle.
 
 export const ATTACHMENT_KINDS = ["image", "pdf", "text"] as const
@@ -20,13 +20,9 @@ type LibraryCursor = { at: number; seq: number }
 export const LIBRARY_TABS = ["all", "images", "files"] as const
 export type LibraryTab = (typeof LIBRARY_TABS)[number]
 
-export const LIBRARY_ORDERS = ["newest", "oldest"] as const
-export type LibraryOrder = (typeof LIBRARY_ORDERS)[number]
-
 export type LibraryQuery = {
   tab: LibraryTab
   name: string
-  order: LibraryOrder
   cursor?: LibraryCursor
 }
 
@@ -72,16 +68,13 @@ const before = (a: LibraryItem, b: LibraryItem) =>
  */
 export function mergePage(
   first: LibraryItem[],
-  had: LibraryItem[],
-  order: LibraryOrder
+  had: LibraryItem[]
 ): LibraryItem[] {
   const last = first.at(-1)
   if (last === undefined || first.length < LIBRARY_PAGE) return first
   const named = new Set(first.map((item) => item.seq))
   const behind = had.filter(
-    (item) =>
-      !named.has(item.seq) &&
-      (order === "newest" ? before(item, last) : before(last, item))
+    (item) => !named.has(item.seq) && before(item, last)
   )
   return [...first, ...behind]
 }

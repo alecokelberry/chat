@@ -5,6 +5,7 @@ import {
   expect,
   findWords,
   hydrated,
+  openFiles,
   madeUpWord,
   overlaysGone,
   pick,
@@ -18,6 +19,8 @@ import {
 
 const PHOTO = "e2e/fixtures/small.jpg"
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Search" })
+const field = (page: Page) =>
+  page.getByRole("combobox", { name: "Search chats" })
 
 /** Sends `text` in a new chat and waits for the reply; the chat's path. */
 async function chatSaying(page: Page, text: string) {
@@ -81,6 +84,46 @@ test.describe("Back with a dialog open", () => {
     await expect(dialog(page)).toBeVisible()
   })
 
+  test("Settings opened from Search leaves no Search entry: one Back closes it", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await signInAsDev(page)
+    const path = await chatSaying(page, "Settings from search")
+    await hydrated(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    await field(page).fill("settings")
+    await page.keyboard.press("Enter")
+    const settings = page.getByRole("dialog", { name: "Settings" })
+    await expect(settings).toBeVisible()
+    await expect(dialog(page)).toHaveCount(0)
+    await page.goBack()
+    await expect(settings).toHaveCount(0)
+    await expect(dialog(page)).toHaveCount(0)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    expect(await page.evaluate(() => history.state?.overlays ?? 0)).toBe(0)
+  })
+
+  test("Files opened from its row closes on one Back, and from the phone drawer too", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const path = await chatSaying(page, "Files then back")
+    await hydrated(page)
+    const files = await openFiles(page)
+    await page.goBack()
+    await expect(files).toHaveCount(0)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    expect(await page.evaluate(() => history.state?.overlays ?? 0)).toBe(0)
+
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openFiles(page)
+    await page.goBack()
+    await expect(files).toHaveCount(0)
+    await expect(page).toHaveURL(new RegExp(`${path}$`))
+    expect(await page.evaluate(() => history.state?.overlays ?? 0)).toBe(0)
+  })
+
   test("closes Settings", async ({ page }) => {
     await signInAsDev(page)
     await hydrated(page)
@@ -109,10 +152,8 @@ test("Open chat from a file's viewer leaves one entry, not two (#578)", async ({
     .click()
   await expect(page).not.toHaveURL(new RegExp(`${photoChat}$`))
   const here = page.url()
-  await hydrated(page)
-  await page.keyboard.press("ControlOrMeta+k")
-  await dialog(page).getByRole("radio", { name: "Files" }).click()
-  await dialog(page)
+  const files = await openFiles(page)
+  await files
     .getByRole("button", { name: /small\.jpg/ })
     .first()
     .click()
@@ -122,7 +163,7 @@ test("Open chat from a file's viewer leaves one entry, not two (#578)", async ({
     .getByRole("link", { name: "Open chat" })
     .click()
   await expect(page).toHaveURL(new RegExp(`${photoChat}$`))
-  await expect(dialog(page)).toHaveCount(0)
+  await expect(files).toHaveCount(0)
   // One Back returns to the chat Files was opened from, with no dialog's entry left over.
   await page.goBack()
   await expect(page).toHaveURL(here)

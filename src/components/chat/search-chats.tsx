@@ -2,8 +2,6 @@
 // Typing adds message matches from the server; from md a preview of the highlighted chat (or a line about the highlighted action) sits beside the list.
 import {
   createContext,
-  lazy,
-  Suspense,
   use,
   useEffect,
   useRef,
@@ -14,21 +12,13 @@ import {
 import { CircleXIcon, EllipsisIcon, PencilIcon } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
-import type { FilesSeed, LibraryTab } from "@/lib/chat/library-items"
-
 import {
   ACTION_VALUES,
   actionOf,
   ACTIONS,
-  type ActionTools,
   type PanelTools,
 } from "@/components/chat/search-actions"
 import { SearchPreview } from "@/components/chat/search-preview"
-import {
-  FilesBoundary,
-  SideSwitch,
-  type Side,
-} from "@/components/chat/search-side"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList } from "@/components/chat/chat-list"
 import {
@@ -70,8 +60,6 @@ import { Button } from "@/components/ui/button"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
 import { DropdownMenu } from "@/components/ui/dropdown-menu"
 import { useToggleTheme } from "@/components/ui/preferences"
-import { toast } from "@/components/ui/toast"
-import { useSignOut } from "@/lib/auth/use-sign-out"
 import { findInMessages, indexOlderChats, QUERY_MAX } from "@/lib/chat/list"
 import { sortChats } from "@/lib/chat/groups"
 import { marksOf } from "@/lib/chat/match-marks"
@@ -79,7 +67,7 @@ import { chatIntent } from "@/lib/chat/messages-cache"
 import { nextSection } from "@/lib/chat/next-section"
 import { relativeTime } from "@/lib/chat/relative-time"
 import type { ChatSummary } from "@/lib/chat/store"
-import { useBackCloses } from "@/lib/back-closes"
+import { useBackCloses, useLeaveTo } from "@/lib/back-closes"
 import { usePhone } from "@/lib/media"
 
 const toItem = (chat: ChatSummary): CommandDataItem => ({
@@ -94,23 +82,18 @@ export function SearchPanel({
   content,
   onPick,
   tools,
-  seed,
-  onSeedUsed,
   takeTyping,
 }: {
   controller: DialogController
   content: RefObject<HTMLDivElement | null>
   onPick?: () => void
   tools: PanelTools
-  /** Opens on Files with this tab and name, as a /library link asks. */
-  seed?: FilesSeed
-  onSeedUsed?: () => void
   /** Letters typed before the field took focus. */
   takeTyping: () => string
 }) {
   // iOS draws the caret where the field was while the sheet slides and the keyboard rises: show it once both settle.
   const [settled, setSettled] = useState(false)
-  // Each open starts fresh, even one that catches the dialog as it closes; a link that asks for Files starts a body of its own.
+  // Each open starts fresh, even one that catches the dialog as it closes.
   const [opens, setOpens] = useState(0)
   // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
   const phone = usePhone()
@@ -133,7 +116,6 @@ export function SearchPanel({
         if (!open) {
           if (picked.current) focusComposerSoon(startedAt.current)
           setSettled(false)
-          onSeedUsed?.()
           return
         }
         void viewportSettled().then(() => setSettled(controller.isOpen()))
@@ -146,8 +128,8 @@ export function SearchPanel({
         finalFocus={phone === true ? "#sidebar-trigger" : undefined}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <SearchBody
-          key={`${opens}:${seed === undefined}`}
+        <SearchChats
+          key={opens}
           close={() => controller.close()}
           onPick={() => {
             picked.current = true
@@ -155,78 +137,11 @@ export function SearchPanel({
             onPick?.()
           }}
           tools={tools}
-          seed={seed}
           settled={settled}
           takeTyping={takeTyping}
         />
       </DialogContent>
     </Dialog>
-  )
-}
-
-const LibraryFiles = lazy(() => import("@/components/library/library-files"))
-
-/** Chats or Files under one switch; Files (the old Library) loads when it first opens. The tab and name live here, so a trip to Chats and back keeps them. */
-function SearchBody({
-  close,
-  onPick,
-  tools,
-  seed,
-  settled,
-  takeTyping,
-}: {
-  close: () => void
-  onPick?: () => void
-  tools: PanelTools
-  seed?: FilesSeed
-  settled: boolean
-  takeTyping: () => string
-}) {
-  const [side, setSide] = useState<Side>(seed === undefined ? "chats" : "files")
-  const [tab, setTab] = useState<LibraryTab>(seed?.tab ?? "all")
-  const [name, setName] = useState(seed?.q ?? "")
-  // Files opened by Enter on the Files action: the field it came from is gone, so Files' takes focus.
-  const [fromKeys, setFromKeys] = useState(false)
-  useEffect(() => {
-    // Only Chats' field takes the letters typed while Search opened.
-    if (side === "files") takeTyping()
-  }, [side, takeTyping])
-  return (
-    <>
-      {side === "files" ? (
-        <FilesBoundary>
-          <Suspense fallback={null}>
-            <LibraryFiles
-              tab={tab}
-              name={name}
-              onTab={setTab}
-              onName={setName}
-              focusField={fromKeys}
-              onLeave={() => {
-                onPick?.()
-                close()
-              }}
-            />
-          </Suspense>
-        </FilesBoundary>
-      ) : (
-        <SearchChats
-          close={close}
-          onPick={onPick}
-          tools={{
-            ...tools,
-            showFiles: (byKeys) => {
-              setFromKeys(byKeys)
-              setSide("files")
-            },
-          }}
-          settled={settled}
-          takeTyping={takeTyping}
-        />
-      )}
-      {/* Last in the page, so a field is what Search's first focus lands on, and shown first; one instance, so a switch keeps focus. */}
-      <SideSwitch side={side} onSide={setSide} className="order-first" />
-    </>
   )
 }
 
@@ -326,7 +241,7 @@ function SearchChats({
 }: {
   close: () => void
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
   settled: boolean
   takeTyping: () => string
 }) {
@@ -345,24 +260,16 @@ function SearchChats({
   const renamed = chats.find((chat) => chat.id === renaming)
   const phone = usePhone()
   const toggleTheme = useToggleTheme()
-  const signOut = useSignOut()
-  const actionItems: CommandDataItem[] = ACTIONS.filter(
-    (action) => !(action.computerOnly && phone === true)
-  ).map(({ value, label }) => ({ value, label }))
-  function runAction(value: string, event?: Event) {
+  const leaveTo = useLeaveTo()
+  // Search only searches on a phone; a computer keeps four shortcuts.
+  const actionItems: CommandDataItem[] =
+    phone === true ? [] : ACTIONS.map(({ value, label }) => ({ value, label }))
+  function runAction(value: string) {
     switch (value) {
-      case "action:files":
-        return tools.showFiles(event instanceof KeyboardEvent)
       case "action:theme":
         return toggleTheme()
-      case "action:settings":
-        return void tools.settings.open()
-      case "action:usage":
-        return void tools.settings.open({ payload: "usage" })
       case "action:sidebar":
         return tools.toggleSidebar()
-      case "action:sign-out":
-        return void signOut().catch(() => toast.error("Couldn't sign out"))
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
@@ -374,12 +281,18 @@ function SearchChats({
     preview: setHighlighted,
   }
   const groups: CommandData = [
-    { type: "group", label: "Actions", items: actionItems },
-    {
-      type: "group",
-      label: "Chats",
-      items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
-    },
+    ...(actionItems.length === 0
+      ? []
+      : [{ type: "group" as const, label: "Actions", items: actionItems }]),
+    ...(chats.length === 0
+      ? []
+      : [
+          {
+            type: "group" as const,
+            label: "Chats",
+            items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
+          },
+        ]),
   ]
   const [query, setQuery] = useState("")
   const typed = query.trim() !== ""
@@ -427,12 +340,17 @@ function SearchChats({
       status={found.status}
       controller={command}
       autoHighlight
-      defaultValue="action:new-chat"
+      defaultValue={phone === true ? undefined : "action:new-chat"}
       onAction={(value, { event }) => {
         const action = actionOf(value)
         if (action !== undefined && action.to === undefined) {
-          runAction(value, event)
-          if (action.stays !== true) close()
+          // Settings opens from the page under Search, so Back from it leaves no Search entry behind; Search closes with that step back.
+          if (value === "action:settings") {
+            if (!leaveTo(() => void tools.settings.open())) close()
+            return
+          }
+          runAction(value)
+          close()
           return
         }
         if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) {
@@ -469,7 +387,7 @@ function SearchChats({
         ref={field}
         caretHidden={!settled}
         hidden={renamed !== undefined}
-        aria-label="Search chats and actions"
+        aria-label="Search chats"
         onFocus={() => {
           const early = takeTyping()
           if (early !== "") command.setQuery(early)
@@ -494,7 +412,9 @@ function SearchChats({
             </Button>
           )
         }
-        placeholder="Search or type an action…"
+        placeholder={
+          phone === true ? "Search chats…" : "Search or type an action…"
+        }
         hint={
           <>
             Next section <Kbd>Tab</Kbd>
@@ -522,7 +442,9 @@ function SearchChats({
             <CommandEmpty className="min-w-0 break-all">
               {(state) =>
                 state.empty && !state.loading
-                  ? `No chats match “${state.query.trim()}”`
+                  ? state.query.trim() === ""
+                    ? "Chats you start show up here."
+                    : `No chats match “${state.query.trim()}”`
                   : null
               }
             </CommandEmpty>
@@ -655,7 +577,6 @@ function ActionResult({
       render={
         action.to === undefined ? undefined : <Link to={action.to} replace />
       }
-      data-agent-confirm={action.confirm}
     >
       {(row) => (
         <>
