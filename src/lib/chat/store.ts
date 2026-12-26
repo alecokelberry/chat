@@ -44,8 +44,6 @@ export type ChatSummary = {
   pinned: boolean
   updatedAt: number
   createdAt: number
-  /** The start of the latest message as plain text; null until the chat is indexed. */
-  preview: string | null
 }
 
 export type ChatOwner = { userId: string; id: string }
@@ -168,7 +166,7 @@ export async function unindexedChats(
 export async function listChats(
   d1: D1Database,
   userId: string
-): Promise<Omit<ChatSummary, "preview">[]> {
+): Promise<ChatSummary[]> {
   return db(d1)
     .select({
       id: chat.id,

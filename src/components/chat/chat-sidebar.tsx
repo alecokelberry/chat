@@ -79,7 +79,6 @@ import type { Customize } from "@/lib/ai/style"
 import { usePhone } from "@/lib/media"
 import { saveSidebarCollapsed } from "@/lib/sidebar"
 import type { ChatSummary } from "@/lib/chat/store"
-import { cn } from "@/lib/utils"
 
 const NO_CHATS: ChatSummary[] = []
 
@@ -182,7 +181,7 @@ export function ChatSidebar({
         <div className="mb-1 hidden ps-3 group-data-[collapsible=icon]/sidebar:flex">
           <SearchButton controller={search} tooltipSide="right" />
         </div>
-        <div className="relative z-10 flex flex-col gap-1 px-2.5">
+        <div className="relative z-10 flex flex-col gap-1 bg-sidebar px-2.5">
           <NewChatLink />
           <FilesRow files={files} open={filesOpen} tooltip={collapsed} />
         </div>
@@ -229,7 +228,7 @@ export function ChatSidebar({
                 onClick={close}
               />
             </div>
-            <div className="relative z-10 flex flex-col gap-1 px-2.5 pb-1">
+            <div className="relative z-10 flex flex-col gap-1 bg-popover px-2.5 pb-1">
               <FilesRow
                 files={files}
                 open={filesOpen}
@@ -409,7 +408,6 @@ function ChatList({
         id={chat.id}
         title={chat.title}
         pinned={chat.pinned}
-        preview={chat.preview}
         renaming={chat.id === renaming}
         onRename={setRenaming}
         onRenamed={stopRenaming}
@@ -510,13 +508,11 @@ function ChatRow({
   id,
   title,
   pinned,
-  preview,
   renaming,
   onRename,
   onRenamed,
   onPick,
 }: ChatRef & {
-  preview: string | null
   renaming: boolean
   onRename: (id: string) => void
   onRenamed: () => void
@@ -567,28 +563,10 @@ function ChatRow({
             onClick={onPick}
             ref={link}
             onClickCapture={hold.onClickCapture}
-            className={cn(
-              "no-touch-callout",
-              preview !== null && "h-auto min-h-10"
-            )}
+            className="no-touch-callout"
             {...chatIntent(id)}
           >
-            {preview === null ? (
-              <span dir="auto">{name}</span>
-            ) : (
-              // One span, so the row's fade-out edge covers the title and the preview together; dir=auto gives it the title's direction, as in a plain row, which the fade follows.
-              <span dir="auto" className="flex flex-col">
-                <span dir="auto" className="overflow-hidden">
-                  {name}
-                </span>
-                <span
-                  dir="auto"
-                  className="line-clamp-2 text-xs whitespace-normal text-muted-foreground"
-                >
-                  {preview}
-                </span>
-              </span>
-            )}
+            <span dir="auto">{name}</span>
           </SidebarMenuButton>
           <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
             <EllipsisIcon aria-hidden />

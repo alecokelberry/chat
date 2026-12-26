@@ -36,7 +36,6 @@ const chatList = fc
           pinned: fc.boolean(),
           updatedAt: time,
           createdAt: fc.constant(0),
-          preview: fc.constant(null),
         })
       )
     )
@@ -53,7 +52,6 @@ const startList = fc
         pinned: fc.boolean(),
         updatedAt: time,
         createdAt: fc.constant(0),
-        preview: fc.constant(null),
       })
     )
   )
