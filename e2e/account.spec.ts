@@ -33,10 +33,10 @@ const theme = (page: Page, name: "Light" | "Dark") =>
     .getByRole("radio", { name })
 const darkTheme = (page: Page) => theme(page, "Dark")
 const lightTheme = (page: Page) => theme(page, "Light")
-const LIGHT = "rgb(250, 248, 244)"
-const DARK = "rgb(23, 22, 20)"
+const LIGHT = "rgb(249, 248, 247)"
+const DARK = "rgb(30, 29, 29)"
 // With the drawer and a sheet open the bar is the page color under their scrims (src/lib/scrim-status-bar.ts), darker than the page's.
-const DARK_RED = 23
+const DARK_RED = 30
 const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
 test.describe("on a computer", () => {
@@ -63,8 +63,8 @@ test.describe("on a computer", () => {
     await expect(html).toHaveAttribute("data-color-scheme", "dark")
     // Both status bar colors point at the dark background.
     const statusBar = page.locator('meta[name="theme-color"]')
-    await expect(statusBar.first()).toHaveAttribute("content", "#171614")
-    await expect(statusBar.last()).toHaveAttribute("content", "#171614")
+    await expect(statusBar.first()).toHaveAttribute("content", "#1e1d1d")
+    await expect(statusBar.last()).toHaveAttribute("content", "#1e1d1d")
     expect(await firstTag.evaluate((tag) => tag.isConnected)).toBe(false)
 
     // A reload paints dark from the start: the page's background is dark
@@ -85,7 +85,7 @@ test.describe("on a computer", () => {
     const background = await page.evaluate(
       () => getComputedStyle(document.body).backgroundColor
     )
-    expect(background).toBe("rgb(23, 22, 20)")
+    expect(background).toBe("rgb(30, 29, 29)")
 
     // The scheme above is set before React runs; a click needs it hydrated.
     await hydrated(page)
@@ -139,8 +139,8 @@ test.describe("on a computer", () => {
     await page.reload()
     const statusBar = page.locator('meta[name="theme-color"]')
     await expect(statusBar).toHaveCount(2)
-    await expect(statusBar.first()).toHaveAttribute("content", "#171614")
-    await expect(statusBar.last()).toHaveAttribute("content", "#171614")
+    await expect(statusBar.first()).toHaveAttribute("content", "#1e1d1d")
+    await expect(statusBar.last()).toHaveAttribute("content", "#1e1d1d")
   })
 
   test("the server writes the saved theme's status bar color, with no scripts", async ({
@@ -157,15 +157,15 @@ test.describe("on a computer", () => {
     const page = await context.newPage()
     await page.goto("/sign-in")
     const statusBar = page.locator('meta[name="theme-color"]')
-    await expect(statusBar.first()).toHaveAttribute("content", "#faf8f4")
-    await expect(statusBar.last()).toHaveAttribute("content", "#171614")
+    await expect(statusBar.first()).toHaveAttribute("content", "#f9f8f7")
+    await expect(statusBar.last()).toHaveAttribute("content", "#1e1d1d")
     await context.addCookies([
       { name: "theme", value: "dark", url: page.url() },
     ])
     await page.reload()
     await expect(statusBar).toHaveCount(2)
-    await expect(statusBar.first()).toHaveAttribute("content", "#171614")
-    await expect(statusBar.last()).toHaveAttribute("content", "#171614")
+    await expect(statusBar.first()).toHaveAttribute("content", "#1e1d1d")
+    await expect(statusBar.last()).toHaveAttribute("content", "#1e1d1d")
     await context.close()
   })
 
@@ -458,7 +458,7 @@ test.describe("on a phone", () => {
       .toBeLessThan(DARK_RED)
     // The next launch starts dark too: theme-color is what it reads first.
     const statusBarTag = page.locator('meta[name="theme-color"]')
-    await expect(statusBarTag.first()).toHaveAttribute("content", "#171614")
+    await expect(statusBarTag.first()).toHaveAttribute("content", "#1e1d1d")
     // The drawer and Settings were out of the top layer but still shown for
     // the one frame the strip showed, then back, focus where the tap left
     // it.

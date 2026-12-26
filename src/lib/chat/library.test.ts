@@ -239,7 +239,6 @@ const list = (query: Partial<LibraryQuery> = {}) =>
   listAttachments(d1, "u", {
     tab: "all",
     name: "",
-    order: "newest",
     ...query,
   })
 
@@ -276,7 +275,6 @@ test("the Library lists newest first, by tab, by part of a name in any case", as
     "Photo1.jpg",
   ])
   expect(await list({ name: "%" })).toEqual([])
-  expect((await list({ order: "oldest" })).at(0)?.name).toBe("Photo0.jpg")
 })
 
 test("Files holds PDFs and text files; a name folds A to Z as SQLite does", async () => {
@@ -299,22 +297,21 @@ test("Files holds PDFs and text files; a name folds A to Z as SQLite does", asyn
   ])
 })
 
-test("pages follow on from the last item, in either order, with none twice", async () => {
+test("pages follow on from the last item, newest first, with none twice", async () => {
   await fill(LIBRARY_PAGE)
-  for (const order of ["newest", "oldest"] as const) {
-    const seen: number[] = []
-    let page = await list({ order })
-    while (page.length > 0) {
-      seen.push(...page.map((item) => item.seq))
-      const last = page.at(-1)
-      page =
-        last === undefined
-          ? []
-          : await list({ order, cursor: { at: last.at, seq: last.seq } })
-    }
-    expect(seen).toHaveLength(LIBRARY_PAGE * 2)
-    expect(new Set(seen).size).toBe(seen.length)
+  const seen: number[] = []
+  let page = await list()
+  while (page.length > 0) {
+    seen.push(...page.map((item) => item.seq))
+    const last = page.at(-1)
+    page =
+      last === undefined
+        ? []
+        : await list({ cursor: { at: last.at, seq: last.seq } })
   }
+  expect(seen).toHaveLength(LIBRARY_PAGE * 2)
+  expect(new Set(seen).size).toBe(seen.length)
+  expect(seen).toEqual(seen.toSorted((a, b) => b - a))
 })
 
 test("a PDF saves as the text the chat kept", async () => {

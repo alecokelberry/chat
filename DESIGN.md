@@ -1,6 +1,6 @@
 # DESIGN.md
 
-Quiet and warm. The sidebar, the chat and its menus are near-monochrome, and the reply is what you look at. Light and dark, one responsive layout from 390px up.
+Quiet and neutral. The sidebar, the chat and its menus are near-monochrome, and the reply is what you look at. Light and dark, one responsive layout from 390px up.
 
 Values live in `src/styles/app.css`, and how each component works lives in a comment at the top of its file. This file holds the rules and the taste, and lint enforces what it can.
 
@@ -21,7 +21,7 @@ Every value is a named token in `src/styles/app.css` (`:root`, its `dark` varian
 
 ## Colors
 
-Semantic tokens only; no `dark:` color overrides. The palette is warm paper: `#faf8f4` with ink `#1f1d1a` in light, and its twin `#171614` with `#ece9e3` in dark, the raised `popover` a step lighter than the page in dark. Everything is near-monochrome except:
+Semantic tokens only; no `dark:` color overrides. The palette is neutral grays: `#f9f8f7` with ink `#2c2c2b` in light, and `#1e1d1d` with `#e6e5e3` in dark, the `popover` a step darker than the page in dark so menus and the phone drawer read as their own layer. Everything is near-monochrome except:
 
 - **Accent** (`send`, pink unless Settings › Appearance picks another): the send button, New Chat's plus (Grok's is blue), the sign-in pill's go circle and selection, and a streaming reply's caret, nothing else. Each choice is a light and a dark color that keep 3:1 against the send button's ink (`src/lib/accent.ts`). Focus is the stock gray `ring`, for keyboard focus only.
 - **Status** (`destructive`): the shell's own feedback, never data. A success or warning color comes back with the first feature that needs one.
@@ -72,7 +72,7 @@ WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the re
 - **Wrapping:** headings balance and paragraphs wrap pretty (`text-wrap`, set once in app.css).
 - **Transparency:** under `prefers-reduced-transparency` nothing blurs. Panels are opaque, so menus never use `backdrop-blur`. The two things that float over scrolling content are the exception, and both go opaque under it (the `reduced-transparency:` variant): glass buttons and the header's blur edge. iOS Safari doesn't support `prefers-reduced-transparency`, so on an iPhone they always blur; there is no setting for it.
 - **Glass:** what floats over content (the header's buttons, Jump to latest, a viewer's arrows) is a round Button `variant="glass"` (`size="glass"` is 40px with a 48px touch area): `popover` at 60% under a 16px blur, the `tooltip` hairline shadow and a `border-strong` ring, which keeps it visible in dark. Header buttons: the sidebar on a phone (Search is only in the drawer), Chat actions, Private. Under the header, the thread fades under a blur edge (`MessageScroller`) that is there only while something is scrolled under it, and a forced-colors screen draws a rule instead. Jump to latest sits at the end of the composer's column, 12px above the composer; on a phone it overlaps the right of the last lines, which the blur keeps readable.
-- **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it. The exception is a dialog's inside, Search's Files tab and name: a dialog is not an address, so they live in Search and start fresh each time it opens (an old `/library?tab=&q=` link still opens it on them).
+- **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it. The exception is a dialog's inside, Files' tab and name: a dialog is not an address, so they live in Files and start fresh each time it opens (an old `/library?tab=&q=` link still opens it on them).
 - **Copy:** loading states and placeholders end in "…" (`Loading…`, `Ask anything…`).
 
 ## Components
@@ -100,12 +100,12 @@ Every control is a ui-sdk part, so keyboards, screen readers and agents all see 
 
 ## Screens
 
-| Screen   | Answers                                      |
-| -------- | -------------------------------------------- |
-| New chat | What can I ask?                              |
-| Chat     | The reply, and what the model did to get it  |
-| Files    | Where's that file I sent? (a side of Search) |
-| Sign-in  | One tap: your passkey                        |
+| Screen   | Answers                                                |
+| -------- | ------------------------------------------------------ |
+| New chat | What can I ask?                                        |
+| Chat     | The reply, and what the model did to get it            |
+| Files    | Where's that file I sent? (its own row under New Chat) |
+| Sign-in  | One tap: your passkey                                  |
 
 ## Taste
 
@@ -114,7 +114,7 @@ What Alec picked and why. New work starts here.
 - Likes: simple and beautiful over informative-looking. Room around things. Color wherever it means something.
 - Dislikes: the generic dashboard look; alerts and verdicts of any kind; glow, gradient fills, pulsing dots and other AI slop.
 - One look across the app: options differ in form, never in type, color and feel. The look can change as a whole when he agrees.
-- The look (Nov 20): Grok's. Warm ink (`#1f1d1a` on `#faf8f4`, `#ece9e3` on `#171614`) and warm alpha tints; the sidebar is the same plane as the page; menus and the composer are a raised `popover`/`surface`. The archived Chat's DESIGN.md has the per-component measurements; bring each in with its component.
+- The look (Nov 20): Grok's. Neutral ink (`#2c2c2b` on `#f9f8f7`, `#e6e5e3` on `#1e1d1d`) and alpha tints; the sidebar is the same plane as the page; menus and the composer are a raised `popover`/`surface`. The archived Chat's DESIGN.md has the per-component measurements; bring each in with its component.
 - Works best: one change shown at a time, then his reaction. A direction he likes gets refined, not replaced.
 
 ## Phones
