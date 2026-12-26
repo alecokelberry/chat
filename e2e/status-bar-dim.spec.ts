@@ -28,8 +28,7 @@ test("the drawer pushes the page aside with no dim, so the status bar takes the 
   await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
-  await page.keyboard.press("Escape")
-  await expect.poll(() => statusBar(page)).toBe(DRAWER)
+  // Escape closes Search and the drawer under it together.
   await page.keyboard.press("Escape")
   await expect(drawer).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)

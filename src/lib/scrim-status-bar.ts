@@ -103,11 +103,7 @@ export function watchScrim() {
     const alpha = Number(scrimAlpha().toFixed(3))
     const color = alpha === 0 ? drawerFill() : dimmedBackground(alpha)
     const key = `${alpha}${color ?? ""}`
-    if (key === applied) {
-      // The drawer's fill is only taken once nothing is on its way out (Search closing over it), and no event follows the end of that exit: look again after it.
-      if (closing()) setTimeout(() => mine === ticket && void sync(), 120)
-      return
-    }
+    if (key === applied) return
     applied = key
     state.running = true
     stop = nudgeStatusBar(color, () => {
