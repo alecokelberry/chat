@@ -3,7 +3,7 @@
 import { expect, openDrawer, send, signInAsDev, test } from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 
-const LIGHT = "rgb(250, 248, 244)"
+const LIGHT = "rgb(249, 248, 247)"
 
 const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 

@@ -1,6 +1,6 @@
 # DESIGN.md
 
-Quiet and warm. The sidebar, the chat and its menus are near-monochrome, and the reply is what you look at. Light and dark, one responsive layout from 390px up.
+Quiet and neutral. The sidebar, the chat and its menus are near-monochrome, and the reply is what you look at. Light and dark, one responsive layout from 390px up.
 
 Values live in `src/styles/app.css`, and how each component works lives in a comment at the top of its file. This file holds the rules and the taste, and lint enforces what it can.
 
@@ -21,7 +21,7 @@ Every value is a named token in `src/styles/app.css` (`:root`, its `dark` varian
 
 ## Colors
 
-Semantic tokens only; no `dark:` color overrides. The palette is warm paper: `#faf8f4` with ink `#1f1d1a` in light, and its twin `#171614` with `#ece9e3` in dark, the raised `popover` a step lighter than the page in dark. Everything is near-monochrome except:
+Semantic tokens only; no `dark:` color overrides. The palette is neutral grays: `#f9f8f7` with ink `#2c2c2b` in light, and `#1e1d1d` with `#e6e5e3` in dark, the `popover` a step darker than the page in dark so menus and the phone drawer read as their own layer. Everything is near-monochrome except:
 
 - **Accent** (`send`, pink unless Settings › Appearance picks another): the send button, New Chat's plus (Grok's is blue), the sign-in pill's go circle and selection, and a streaming reply's caret, nothing else. Each choice is a light and a dark color that keep 3:1 against the send button's ink (`src/lib/accent.ts`). Focus is the stock gray `ring`, for keyboard focus only.
 - **Status** (`destructive`): the shell's own feedback, never data. A success or warning color comes back with the first feature that needs one.
@@ -114,7 +114,7 @@ What Alec picked and why. New work starts here.
 - Likes: simple and beautiful over informative-looking. Room around things. Color wherever it means something.
 - Dislikes: the generic dashboard look; alerts and verdicts of any kind; glow, gradient fills, pulsing dots and other AI slop.
 - One look across the app: options differ in form, never in type, color and feel. The look can change as a whole when he agrees.
-- The look (Nov 20): Grok's. Warm ink (`#1f1d1a` on `#faf8f4`, `#ece9e3` on `#171614`) and warm alpha tints; the sidebar is the same plane as the page; menus and the composer are a raised `popover`/`surface`. The archived Chat's DESIGN.md has the per-component measurements; bring each in with its component.
+- The look (Nov 20): Grok's. Neutral ink (`#2c2c2b` on `#f9f8f7`, `#e6e5e3` on `#1e1d1d`) and alpha tints; the sidebar is the same plane as the page; menus and the composer are a raised `popover`/`surface`. The archived Chat's DESIGN.md has the per-component measurements; bring each in with its component.
 - Works best: one change shown at a time, then his reaction. A direction he likes gets refined, not replaced.
 
 ## Phones
