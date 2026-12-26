@@ -29,7 +29,7 @@ import { whenIdle } from "@/lib/idle"
 import { isSidebarCollapsed } from "@/lib/sidebar"
 
 export const Route = createFileRoute("/_app")({
-  // find, tab and q carry an old /library link to Search's Files side (see /library).
+  // find, tab and q carry an old /library link to Files (see /library).
   validateSearch: (
     search: Record<string, unknown>
   ): FilesSeed & { data?: DataState; find?: "files" } => ({

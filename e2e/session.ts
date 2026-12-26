@@ -489,17 +489,20 @@ export async function deleteChatAt(page: Page, path: string) {
 }
 
 /** Search's dialog. */
-export const searchDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Search" })
+export const filesDialog = (page: Page) =>
+  page.getByRole("dialog", { name: "Files" })
 
-/** Opens Search on its Files side (⌘K, then the switch) and returns the dialog. */
+/** Opens Files from the sidebar's "Files" row (a phone opens the drawer first) and returns the dialog. */
 export async function openFiles(page: Page) {
   await hydrated(page)
-  await page.keyboard.press("ControlOrMeta+k")
-  const dialog = searchDialog(page)
-  const files = dialog.getByRole("radio", { name: "Files" })
-  await files.click()
-  await expect(files).toBeChecked()
+  const trigger = page.locator("#sidebar-trigger")
+  if (await trigger.isVisible()) await trigger.click()
+  await page
+    .getByRole("button", { name: "Files", exact: true })
+    .and(page.locator(":visible"))
+    .click()
+  const dialog = filesDialog(page)
+  await expect(dialog).toBeVisible()
   return dialog
 }
 

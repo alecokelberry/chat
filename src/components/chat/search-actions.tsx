@@ -1,10 +1,13 @@
-// Search's actions on a computer (New chat, Settings, Switch theme): each a row of the Chats side's list with a note for the preview. A phone's Search has none.
+// Search's actions on a computer (New chat, Settings, Switch theme, Toggle sidebar): each a row of the Chats side's list with a note for the preview. A phone's Search has none.
 import type { ComponentType } from "react"
-import { SettingsIcon } from "lucide-react"
+import { PanelLeftIcon, SettingsIcon } from "lucide-react"
 
 import type { SettingsController } from "@/components/settings/settings-dialog"
 import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
-import { NEW_CHAT_SHORTCUT } from "@/components/ui/sidebar"
+import {
+  NEW_CHAT_SHORTCUT,
+  TOGGLE_SIDEBAR_SHORTCUT,
+} from "@/components/ui/sidebar"
 import { ThemeIcon } from "@/components/ui/theme-icon"
 
 const ThemeActionIcon = () => (
@@ -40,6 +43,13 @@ export const ACTIONS: readonly {
     shortcut: "d",
     icon: ThemeActionIcon,
   },
+  {
+    value: "action:sidebar",
+    note: "Show or hide the chat list",
+    label: "Toggle sidebar",
+    shortcut: TOGGLE_SIDEBAR_SHORTCUT,
+    icon: PanelLeftIcon,
+  },
 ]
 
 export type Action = (typeof ACTIONS)[number]
@@ -54,4 +64,5 @@ export const ACTION_VALUES: ReadonlySet<string> = new Set(
 /** What the host gives Search. */
 export type PanelTools = {
   settings: SettingsController
+  toggleSidebar: () => void
 }

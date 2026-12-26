@@ -729,7 +729,7 @@ test.describe("actions", () => {
     await expect(dialog(page)).toHaveCount(0)
   }
 
-  test("a computer's palette lists New chat, Settings and Switch theme, and nothing else", async ({
+  test("a computer's palette lists New chat, Settings, Switch theme and Toggle sidebar, and nothing else", async ({
     page,
   }) => {
     await signInAsDev(page)
@@ -737,7 +737,7 @@ test.describe("actions", () => {
     await expect(field(page)).toBeFocused()
     await expect(
       dialog(page).getByRole("group", { name: "Actions" }).getByRole("option")
-    ).toHaveText([/^New chat/, /^Settings/, /^Switch theme/])
+    ).toHaveText([/^New chat/, /^Settings/, /^Switch theme/, /^Toggle sidebar/])
   })
 
   test("Switch theme flips light and dark", async ({ page }) => {
@@ -770,6 +770,7 @@ test.describe("actions", () => {
       "New chat",
       "Files",
       "Switch theme",
+      "Toggle sidebar",
       "Settings",
       "Show usage",
       "Sign out",

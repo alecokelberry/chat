@@ -2,8 +2,6 @@
 // Typing adds message matches from the server; from md a preview of the highlighted chat (or a line about the highlighted action) sits beside the list.
 import {
   createContext,
-  lazy,
-  Suspense,
   use,
   useEffect,
   useRef,
@@ -14,8 +12,6 @@ import {
 import { CircleXIcon, EllipsisIcon, PencilIcon } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
-import type { FilesSeed, LibraryTab } from "@/lib/chat/library-items"
-
 import {
   ACTION_VALUES,
   actionOf,
@@ -23,11 +19,6 @@ import {
   type PanelTools,
 } from "@/components/chat/search-actions"
 import { SearchPreview } from "@/components/chat/search-preview"
-import {
-  FilesBoundary,
-  SideSwitch,
-  type Side,
-} from "@/components/chat/search-side"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList } from "@/components/chat/chat-list"
 import {
@@ -91,23 +82,18 @@ export function SearchPanel({
   content,
   onPick,
   tools,
-  seed,
-  onSeedUsed,
   takeTyping,
 }: {
   controller: DialogController
   content: RefObject<HTMLDivElement | null>
   onPick?: () => void
   tools: PanelTools
-  /** Opens on Files with this tab and name, as a /library link asks. */
-  seed?: FilesSeed
-  onSeedUsed?: () => void
   /** Letters typed before the field took focus. */
   takeTyping: () => string
 }) {
   // iOS draws the caret where the field was while the sheet slides and the keyboard rises: show it once both settle.
   const [settled, setSettled] = useState(false)
-  // Each open starts fresh, even one that catches the dialog as it closes; a link that asks for Files starts a body of its own.
+  // Each open starts fresh, even one that catches the dialog as it closes.
   const [opens, setOpens] = useState(0)
   // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
   const phone = usePhone()
@@ -130,7 +116,6 @@ export function SearchPanel({
         if (!open) {
           if (picked.current) focusComposerSoon(startedAt.current)
           setSettled(false)
-          onSeedUsed?.()
           return
         }
         void viewportSettled().then(() => setSettled(controller.isOpen()))
@@ -143,8 +128,8 @@ export function SearchPanel({
         finalFocus={phone === true ? "#sidebar-trigger" : undefined}
       >
         <DialogTitle className="sr-only">Search</DialogTitle>
-        <SearchBody
-          key={`${opens}:${seed === undefined}`}
+        <SearchChats
+          key={opens}
           close={() => controller.close()}
           onPick={() => {
             picked.current = true
@@ -152,69 +137,11 @@ export function SearchPanel({
             onPick?.()
           }}
           tools={tools}
-          seed={seed}
           settled={settled}
           takeTyping={takeTyping}
         />
       </DialogContent>
     </Dialog>
-  )
-}
-
-const LibraryFiles = lazy(() => import("@/components/library/library-files"))
-
-/** Chats or Files under one switch; Files (the old Library) loads when it first opens. The tab and name live here, so a trip to Chats and back keeps them. */
-function SearchBody({
-  close,
-  onPick,
-  tools,
-  seed,
-  settled,
-  takeTyping,
-}: {
-  close: () => void
-  onPick?: () => void
-  tools: PanelTools
-  seed?: FilesSeed
-  settled: boolean
-  takeTyping: () => string
-}) {
-  const [side, setSide] = useState<Side>(seed === undefined ? "chats" : "files")
-  const [tab, setTab] = useState<LibraryTab>(seed?.tab ?? "all")
-  const [name, setName] = useState(seed?.q ?? "")
-  useEffect(() => {
-    // Only Chats' field takes the letters typed while Search opened.
-    if (side === "files") takeTyping()
-  }, [side, takeTyping])
-  return (
-    <>
-      {side === "files" ? (
-        <FilesBoundary>
-          <Suspense fallback={null}>
-            <LibraryFiles
-              tab={tab}
-              name={name}
-              onTab={setTab}
-              onName={setName}
-              onLeave={() => {
-                onPick?.()
-                close()
-              }}
-            />
-          </Suspense>
-        </FilesBoundary>
-      ) : (
-        <SearchChats
-          close={close}
-          onPick={onPick}
-          tools={tools}
-          settled={settled}
-          takeTyping={takeTyping}
-        />
-      )}
-      {/* Last in the page, so a field is what Search's first focus lands on, and shown first; one instance, so a switch keeps focus. */}
-      <SideSwitch side={side} onSide={setSide} className="order-first" />
-    </>
   )
 }
 
@@ -334,13 +261,15 @@ function SearchChats({
   const phone = usePhone()
   const toggleTheme = useToggleTheme()
   const leaveTo = useLeaveTo()
-  // Search only searches on a phone; a computer keeps its three shortcuts.
+  // Search only searches on a phone; a computer keeps four shortcuts.
   const actionItems: CommandDataItem[] =
     phone === true ? [] : ACTIONS.map(({ value, label }) => ({ value, label }))
   function runAction(value: string) {
     switch (value) {
       case "action:theme":
         return toggleTheme()
+      case "action:sidebar":
+        return tools.toggleSidebar()
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)

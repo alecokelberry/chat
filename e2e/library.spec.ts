@@ -7,7 +7,7 @@ import {
   expect,
   openFiles,
   overlaysGone,
-  searchDialog,
+  filesDialog,
   viewerOf,
   pick,
   questions,
@@ -17,19 +17,18 @@ import {
   unique,
 } from "./session"
 
-// Files, the Library's old page now the second side of Search
-// (src/components/library/library-files.tsx): Search's Chats | Files switch lists every file attached in
-// any chat, newest first: images as a grid under "Images", documents as a list under "Documents". An image opens full screen, paging through the rest; a
+// Files (src/components/library/library-files.tsx), opened alone from the sidebar's "Files" row in the dialog shell
+// Search uses: lists every file attached in any chat, newest first: images as a grid under "Images", documents as a list under "Documents". An image opens full screen, paging through the rest; a
 // document opens in a reader; either, and each file's ⋯, downloads it or
 // opens the chat it came from. A deleted chat's files leave at once, and
 // Undo brings them back; an edit that takes a file out takes it out of the Library.
 // Tabs and a name search narrow it; there is no view or order to pick. An old /library?tab=&q= link opens
-// Search on Files with them.
+// Files with them.
 
 const SMALL = "e2e/fixtures/small.jpg" // 400 × 300
 const NOTES = "e2e/fixtures/notes.pdf"
 
-const library = searchDialog
+const library = filesDialog
 /** The Library's files, each a list item: the file, then its ⋯. */
 const files = (page: Page) => library(page).getByRole("listitem")
 const row = (page: Page, name: string) =>
@@ -270,29 +269,27 @@ test("Documents finds a text file by a part of its name; reopening Search starts
   await expect(files(page)).toHaveCount(1)
   await expect(row(page, list)).toContainText("Text")
 
-  // Search opens on Chats again, and Files with no name. Back's entry for the closed dialog goes first.
+  // Files opens with no name again. Back's entry for the closed dialog goes first.
   await page.keyboard.press("Escape")
   await overlaysGone(page)
-  await page.keyboard.press("ControlOrMeta+k")
-  await expect(
-    library(page).getByRole("radio", { name: "Chats" })
-  ).toHaveAttribute("aria-checked", "true")
-  await library(page).getByRole("radio", { name: "Files" }).click()
+  await openFiles(page)
   await expect(search).toHaveValue("")
 })
 
-test("the Files switch opens Files, and an old /library link opens it on its tab and name", async ({
+test("the Files row opens Files and lights while it is open, and an old /library link opens it on its tab and name", async ({
   page,
 }) => {
   await signInAsDev(page)
-  await page.keyboard.press("ControlOrMeta+k")
-  await library(page).getByRole("radio", { name: "Files" }).click()
-  await expect(
-    library(page).getByRole("radio", { name: "Files" })
-  ).toHaveAttribute("aria-checked", "true")
+  const row = page
+    .getByRole("button", { name: "Files", exact: true })
+    .and(page.locator(":visible"))
+  await expect(row).not.toHaveAttribute("aria-current", "true")
+  await openFiles(page)
+  await expect(row).toHaveAttribute("aria-current", "true")
   await expect(library(page).getByRole("tab", { name: "All" })).toBeVisible()
   await page.keyboard.press("Escape")
   await overlaysGone(page)
+  await expect(row).not.toHaveAttribute("aria-current", "true")
 
   // Nothing holds this name: the empty Files state, on the tab and name the link carries.
   await page.goto("/library?tab=images&q=zzz-no-such-file")

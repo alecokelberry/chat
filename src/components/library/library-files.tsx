@@ -1,7 +1,6 @@
-// The Files side of Search: every image and document attached to a question, newest first, images as a grid
-// under "Images" and documents as a list under "Documents". Search holds the tab and name (so a switch to
-// Chats and back keeps them). Pages load as the list's end scrolls into view. Search loads this apart, when
-// Files opens.
+// Files, opened alone from the sidebar's Files row: every image and document attached to a question, newest first, images as a grid
+// under "Images" and documents as a list under "Documents". The Files dialog (files-dialog.tsx) holds the tab and name.
+// Pages load as the list's end scrolls into view. The dialog loads this apart, when Files opens.
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearch } from "@tanstack/react-router"
 import { FileTextIcon, ImageOffIcon, SearchIcon } from "lucide-react"
