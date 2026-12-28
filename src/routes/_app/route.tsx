@@ -29,11 +29,15 @@ import { whenIdle } from "@/lib/idle"
 import { isSidebarCollapsed } from "@/lib/sidebar"
 
 export const Route = createFileRoute("/_app")({
-  // find, tab and q carry an old /library link to Files (see /library).
+  // find, tab and q carry an old /library link to Files (see /library). m is a message a chat opens at (Files' Open chat).
   validateSearch: (
     search: Record<string, unknown>
-  ): FilesSeed & { data?: DataState; find?: "files" } => ({
+  ): FilesSeed & { data?: DataState; find?: "files"; m?: string } => ({
     data: parseDataState(search.data),
+    m:
+      typeof search.m === "string" && search.m !== ""
+        ? search.m.slice(0, 64)
+        : undefined,
     find: search.find === "files" ? "files" : undefined,
     ...parseFilesSeed(search, NAME_MAX),
   }),
