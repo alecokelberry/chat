@@ -9,6 +9,14 @@ import { keyboardFit, keyboardRoom } from "@/lib/keyboard-fit"
 const inShell = (element: Element | null) =>
   (element?.closest(".keyboard-fit") ?? null) !== null
 
+const isTextField = (element: Element | null) =>
+  element instanceof HTMLTextAreaElement ||
+  (element instanceof HTMLInputElement &&
+    !["button", "checkbox", "radio", "file", "submit", "reset"].includes(
+      element.type
+    )) ||
+  (element instanceof HTMLElement && element.isContentEditable)
+
 /** iOS measures a field as it takes focus, and pans the page (header, Search and all) if the keyboard would cover it.
  *  For that one frame a field in the shell sits above the screen, where nothing covers it; the shell then shrinks to the room left. */
 function keepPageStill(event: FocusEvent) {
@@ -56,6 +64,7 @@ export function Viewport() {
         innerHeight: window.innerHeight,
         offsetTop: visual?.offsetTop ?? 0,
         height: visual?.height ?? window.innerHeight,
+        typing: isTextField(document.activeElement),
       })
       root.style.setProperty("--keyboard-room", `${covered}px`)
       // A measure we threw away (not just no keyboard): the page may be left panned by it.
@@ -106,6 +115,10 @@ export function Viewport() {
         sized.observe(event.target)
     }
     document.addEventListener("focusin", watch)
+    // Focus moving in or out changes whether a keyboard can be up at all.
+    const refit = () => requestAnimationFrame(fit)
+    document.addEventListener("focusin", refit)
+    document.addEventListener("focusout", refit)
     document.addEventListener("input", typed)
     document.addEventListener("scrollend", undoPan)
     room()
@@ -117,6 +130,8 @@ export function Viewport() {
       document.removeEventListener("focusin", keepPageStill)
       sized.disconnect()
       document.removeEventListener("focusin", watch)
+      document.removeEventListener("focusin", refit)
+      document.removeEventListener("focusout", refit)
       document.removeEventListener("input", typed)
       document.removeEventListener("scrollend", undoPan)
       visual?.removeEventListener("resize", fit)

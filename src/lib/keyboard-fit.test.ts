@@ -76,22 +76,37 @@ describe("keyboardRoom", () => {
   const portrait = { innerWidth: 390, innerHeight: 714, offsetTop: 0 }
 
   test("is what the keyboard covers", () => {
-    expect(keyboardRoom({ ...portrait, height: 384 })).toBe(330)
+    expect(keyboardRoom({ ...portrait, height: 384, typing: true })).toBe(330)
   })
 
   test("is nothing with no keyboard", () => {
-    expect(keyboardRoom({ ...portrait, height: 714 })).toBe(0)
+    expect(keyboardRoom({ ...portrait, height: 714, typing: true })).toBe(0)
+  })
+
+  // #647: turning back to portrait left a visual viewport 340 tall with the keyboard down (no field focused), and Files drew in the top half.
+  test("is nothing when no field has focus", () => {
+    expect(keyboardRoom({ ...portrait, height: 384, typing: false })).toBe(0)
+    expect(
+      keyboardRoom({
+        innerWidth: 402,
+        innerHeight: 812,
+        offsetTop: 0,
+        height: 340,
+        typing: false,
+      })
+    ).toBe(0)
   })
 
   // #545: back in portrait with no keyboard up, iOS reported 240 (Safari) and 92 (the app, panned 62).
   test("ignores a visual viewport too short for any keyboard", () => {
-    expect(keyboardRoom({ ...portrait, height: 240 })).toBe(0)
+    expect(keyboardRoom({ ...portrait, height: 240, typing: true })).toBe(0)
     expect(
       keyboardRoom({
         innerWidth: 375,
         innerHeight: 548,
         offsetTop: 0,
         height: 243,
+        typing: true,
       })
     ).toBe(305)
     expect(
@@ -100,6 +115,7 @@ describe("keyboardRoom", () => {
         innerHeight: 812,
         offsetTop: 62,
         height: 92,
+        typing: true,
       })
     ).toBe(0)
   })
@@ -112,6 +128,7 @@ describe("keyboardRoom", () => {
         innerHeight: 292,
         offsetTop: 0,
         height: -32,
+        typing: true,
       })
     ).toBe(0)
   })
@@ -124,7 +141,13 @@ describe("keyboardRoom", () => {
   ])(
     "stays within the window",
     (innerWidth, innerHeight, offsetTop, height) => {
-      const room = keyboardRoom({ innerWidth, innerHeight, offsetTop, height })
+      const room = keyboardRoom({
+        innerWidth,
+        innerHeight,
+        offsetTop,
+        height,
+        typing: true,
+      })
       expect(room).toBeGreaterThanOrEqual(0)
       expect(room).toBeLessThanOrEqual(innerHeight)
     }
