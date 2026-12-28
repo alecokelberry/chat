@@ -125,7 +125,9 @@ for (const [look, { name, viewport, colorScheme }] of looks.entries()) {
       await settled(page)
       await expect(page).toHaveScreenshot(`settings-${name}.png`, {
         mask: [
-          page.getByText(/dev\+\d+@chat\.test/),
+          // The whole profile row: the email's own box is as wide as its
+          // digits, which differ between accounts.
+          page.getByText(/dev\+\d+@chat\.test/).locator("xpath=../.."),
           page.getByText(/^(Good (morning|afternoon|evening)|Hi)\b/),
         ],
       })
