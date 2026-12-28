@@ -31,15 +31,15 @@ function useGreeting() {
   const { user } = app.useLoaderData()
   const { data } = app.useSearch()
   const { timeZone } = app.useRouteContext()
-  const [zone, setZone] = useState(timeZone)
+  const [hour, setHour] = useState(() => hourIn(timeZone))
   useEffect(() => {
+    // The browser's own zone and clock, known only here: this also settles an hour that turned between the server's render and now.
     const own = browserTimeZone()
-    if (own === zone) return
-    saveTimeZone(own)
+    if (own !== timeZone) saveTimeZone(own)
     // oxlint-disable-next-line react/set-state-in-effect -- the browser's zone is known only here, and the heading corrects once
-    setZone(own)
-  }, [zone])
-  return greeting(hourIn(zone), previewAccount(user, data).name)
+    setHour(hourIn(own))
+  }, [timeZone])
+  return greeting(hour, previewAccount(user, data).name)
 }
 
 export function NewChat({
@@ -69,10 +69,7 @@ export function NewChat({
       {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard, also a turned phone, where the shell is only the strip above it): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
       <div className="mx-auto flex min-h-0 w-full max-w-composer flex-1 flex-col overflow-y-auto px-2 max-md:size-container sm:px-0 md:mt-auto md:flex-none md:overflow-visible md:pt-0 fitted:size-container fitted:mt-0 fitted:flex-1 fitted:overflow-y-auto">
         <div className="max-md:my-auto max-md:text-center md:contents">
-          <h1
-            suppressHydrationWarning
-            className="mt-auto px-3 pb-2 text-3xl font-medium wrap-anywhere md:pb-4 md:text-start"
-          >
+          <h1 className="mt-auto px-3 pb-2 text-3xl font-medium wrap-anywhere md:pb-4 md:text-start">
             {isPrivate ? "Private chat" : hello}
           </h1>
           {isPrivate && (
