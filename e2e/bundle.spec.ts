@@ -39,10 +39,11 @@ const KB = 1024
 // Server functions with middleware (the signed-in guard, #503) add 1.2 KB to sign-in (measured 276.7): 278, and a new chat 404 to 406 (measured 404.1).
 // Trace for a reply's steps (#441): a saved chat 696 to 697 (measured 696.01, 8 bytes over; the step moved from one file to Trace, Collapsible and step).
 // The Budget page's removal (Dec 23) brought them down: sign-in 277, a new chat 401, a saved chat 693 (measured 274.5, 397.4 and 689.0).
+// Dec 26, tightened after the code highlighter moved to a Worker and the redesign was undone: sign-in 274, a new chat 399, a saved chat 665 (measured 269.7, 394.8 and 660.0).
 const budgets = {
-  "sign-in": 277,
-  "a new chat": 401,
-  "a saved chat": 693,
+  "sign-in": 274,
+  "a new chat": 399,
+  "a saved chat": 665,
 }
 
 /** Strings only the sign-in code's scripts hold, one per package the client

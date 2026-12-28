@@ -137,6 +137,7 @@ export function useAttachments(
     hasImages: files.some(isImageFile),
     partFor: (file: File) => ready.get(file),
     hasNoText: (file: File) => empty.has(file),
+    noTextFile: files.find((file) => empty.has(file)),
   }
 }
 

@@ -44,7 +44,10 @@ export function useSmoothText(
 
   useEffect(() => {
     if (stopped || positionRef.current >= text.length) {
+      // The state moves too: a stopped reply's `stopped` turns false once a
+      // newer message exists, and it must keep showing all of its text.
       positionRef.current = text.length
+      setPosition(text.length)
       return
     }
     let frame = 0

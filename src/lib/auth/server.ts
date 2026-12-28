@@ -14,6 +14,7 @@ import { passkey } from "@better-auth/passkey"
 import { z } from "zod"
 
 import { ownerAccount } from "@/lib/auth/owner"
+import { SETUP_COOKIE } from "@/lib/auth/setup-code"
 import {
   customWordsSchema,
   responseStyleSchema,
@@ -119,8 +120,24 @@ function createAuth() {
       return url?.hostname.endsWith(PREVIEW_SUFFIX) === true ? [url.origin] : []
     },
     telemetry: { enabled: false },
-    // Skip Better Auth's per-isolate schema read from D1: it costs CPU, and `pnpm run deploy` migrates first.
-    advanced: { database: { validateSchema: false } },
+    // validateSchema is off: Better Auth's per-isolate schema read from D1 costs CPU, and `pnpm run deploy` migrates first.
+    // Cloudflare sets this header itself, so a caller can't choose the address a limit counts against.
+    advanced: {
+      database: { validateSchema: false },
+      ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] },
+    },
+    // Limits are kept in D1 (the rateLimit table): an isolate's memory is not shared, so a count there is
+    // close to no limit. The setup code and the passkey ceremonies get tighter ones.
+    rateLimit: {
+      enabled: true,
+      storage: "database",
+      customRules: {
+        "/passkey/generate-register-options": { window: 60, max: 5 },
+        "/passkey/verify-registration": { window: 60, max: 10 },
+        "/passkey/generate-authenticate-options": { window: 60, max: 10 },
+        "/passkey/verify-authentication": { window: 60, max: 10 },
+      },
+    },
     // A signed 5-minute session cookie spares a D1 read per request.
     session: { cookieCache: { enabled: true, maxAge: 5 * 60 } },
     user: {
@@ -144,14 +161,15 @@ function createAuth() {
         rpID: env.PASSKEY_RP_ID,
         registration: {
           requireSession: false,
-          resolveUser: async ({ ctx, context }) => {
+          resolveUser: async ({ ctx }) => {
             // Live, /setup is turned off by replacing the code with a random one (README.md).
             const code: unknown = env.SETUP_CODE
+            const given = ctx.getCookie(SETUP_COOKIE)
             if (
               typeof code !== "string" ||
               code === "" ||
-              typeof context !== "string" ||
-              !(await sameCode(context, code))
+              given === null ||
+              !(await sameCode(given, code))
             ) {
               throw APIError.fromStatus("UNAUTHORIZED", {
                 message: "That setup code isn't right.",

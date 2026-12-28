@@ -23,9 +23,16 @@ export function nudgeStatusBar(color = "var(--background)", done = () => {}) {
         : []
     for (const strip of strips) document.body.appendChild(strip)
     undo = () => {
-      for (const strip of strips) strip.remove()
-      for (const back of putBack) back()
       undo = () => {}
+      for (const strip of strips) strip.remove()
+      // One put-back that throws (a popover ui-sdk changed meanwhile) must not stop the rest.
+      for (const back of putBack) {
+        try {
+          back()
+        } catch {
+          continue
+        }
+      }
       done()
     }
     second = requestAnimationFrame(() => undo())
@@ -60,6 +67,7 @@ function liftOut(el: HTMLElement, index: number) {
   if (moved.x !== box.x || moved.y !== box.y)
     el.style.setProperty("translate", shift)
   return () => {
+    if (!el.isConnected) return
     el.showPopover()
     for (const [name, value] of before) el.style.setProperty(name, value)
     el.style.setProperty("translate", translate)

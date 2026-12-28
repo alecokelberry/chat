@@ -20,6 +20,7 @@ export function contentSecurityPolicy(nonce: string) {
     "connect-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",
+    "worker-src 'self'",
     "base-uri 'none'",
     "form-action 'self'",
     "frame-ancestors 'none'",

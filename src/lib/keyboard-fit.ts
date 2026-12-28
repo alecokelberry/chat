@@ -15,3 +15,22 @@ export function keyboardFit(wasOn: boolean, input: FitInput) {
   const on = input.keyboard > 0 || (wasOn && panned)
   return { on, top, height: input.height }
 }
+
+/** How much of the window a real keyboard can cover: a portrait one tops out near 47% (an iPhone SE's, with its suggestion bar, near 56%), so 62% leaves room both ways of the 66% iOS wrongly reported; a turned phone's can take nearly all of a short window, so only one taller than the window is wrong. */
+const tallestKeyboard = { portrait: 0.62, landscape: 1 }
+
+/** The room a keyboard takes from the page. iOS can report a far shorter visual viewport after the phone turns, with no keyboard up (#545), so a measure no keyboard could make counts as none. */
+export function keyboardRoom(input: {
+  innerWidth: number
+  innerHeight: number
+  offsetTop: number
+  height: number
+}) {
+  const covered = Math.max(
+    0,
+    Math.round(input.innerHeight - input.offsetTop - input.height)
+  )
+  const portrait = input.innerHeight >= input.innerWidth
+  const most = portrait ? tallestKeyboard.portrait : tallestKeyboard.landscape
+  return covered <= input.innerHeight * most ? covered : 0
+}

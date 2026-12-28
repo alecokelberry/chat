@@ -451,6 +451,131 @@ test("Stop shows what arrived at once, not paced", async ({ page }) => {
   expect(await caretOf(reply)).toBeNull()
 })
 
+test("a stopped reply stays as it was, with no caret, after the next message", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Tell me (paced) slowly")
+  const replies = page.getByRole("article", { name: "Reply" })
+  await expect(replies.first()).toContainText("talking")
+  await page.getByRole("button", { name: "Stop" }).click()
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  await send(page, "ok")
+  await expect(replies).toHaveCount(2)
+  await expect(page.getByRole("button", { name: "Stop" })).toBeHidden()
+  await expect(replies.last()).toContainText("Done.")
+  expect(await caretOf(replies.first())).toBeNull()
+  // Nothing cut off: the reply reads the same as when the chat reopens.
+  const shown = await replies.first().textContent()
+  await page.reload()
+  await expect(replies.first()).toHaveText(shown ?? "")
+})
+
+test("a reply stopped before its first word says so and offers Retry", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Answer in a burst please")
+  await page.getByRole("button", { name: "Stop" }).click()
+  const note = page.getByRole("status").filter({ hasText: "Stopped" })
+  await expect(note).toBeVisible()
+  await note.getByRole("button", { name: "Retry" }).click()
+  await expect(page.getByRole("article", { name: "Reply" })).toContainText(
+    "Done."
+  )
+  await expect(note).toBeHidden()
+})
+
+/** How many words in the reply are mid-fade (Streamdown stamps each new word with data-sd-animate), and what animation each runs. */
+const fadingWords = (reply: Locator) =>
+  reply.evaluate((article) =>
+    [...article.querySelectorAll("[data-sd-animate]")].map(
+      (word) => getComputedStyle(word).animationName
+    )
+  )
+
+for (const scheme of ["light", "dark"] as const) {
+  for (const custom of [false, true]) {
+    test(`new words fade in while a reply streams, and the caret takes the ${custom ? "custom " : ""}accent (${scheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme })
+      await signInAsDev(page)
+      if (custom)
+        await page.evaluate(() => {
+          document.documentElement.style.setProperty(
+            "--accent-light",
+            "#2f7bf5"
+          )
+          document.documentElement.style.setProperty("--accent-dark", "#6aa2ff")
+        })
+      await send(page, "Hello burst")
+      const reply = page.getByRole("article", { name: "Reply" })
+      await expect
+        .poll(async () => (await fadingWords(reply)).length)
+        .toBeGreaterThan(0)
+      expect(new Set(await fadingWords(reply))).toEqual(new Set(["word-in"]))
+      const colors = await reply.evaluate((article) => {
+        const send = getComputedStyle(article).getPropertyValue("--send").trim()
+        for (const element of article.querySelectorAll("*")) {
+          const after = getComputedStyle(element, "::after")
+          if (after.content === '""')
+            return { send, caret: after.backgroundColor }
+        }
+        return undefined
+      })
+      expect(colors).toBeDefined()
+      const probe = await page.evaluate((color) => {
+        const element = document.createElement("i")
+        element.style.color = color
+        document.body.appendChild(element)
+        const resolved = getComputedStyle(element).color
+        element.remove()
+        return resolved
+      }, colors?.send ?? "")
+      expect(colors?.caret).toBe(probe)
+    })
+  }
+}
+
+test("a finished reply, reloaded, has no fading words", async ({ page }) => {
+  await signInAsDev(page)
+  await send(page, "Hello burst")
+  const reply = page.getByRole("article", { name: "Reply" })
+  await expect(reply).toHaveText(FULL, { timeout: 10_000 })
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  await page.reload()
+  await expect(reply).toHaveText(FULL)
+  expect(await fadingWords(reply)).toEqual([])
+})
+
+test("a reply that streamed keeps plain wrapping, a reloaded one wraps prettily", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await send(page, "Hello burst")
+  const reply = page.getByRole("article", { name: "Reply" })
+  const wrapOf = () =>
+    reply.locator("p").evaluate((p) => getComputedStyle(p).textWrap)
+  await expect(reply).toHaveText(FULL, { timeout: 10_000 })
+  await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  expect(await wrapOf()).toBe("wrap")
+  await page.reload()
+  await expect(reply).toHaveText(FULL)
+  expect(await wrapOf()).toBe("pretty")
+})
+
+test("under reduced motion no word fades", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await signInAsDev(page)
+  await send(page, "Hello burst")
+  const reply = page.getByRole("article", { name: "Reply" })
+  await expect
+    .poll(async () => (await fadingWords(reply)).length)
+    .toBeGreaterThan(0)
+  expect(new Set(await fadingWords(reply))).toEqual(new Set(["none"]))
+})
+
 test("under reduced motion the caret holds still", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" })
   await signInAsDev(page)

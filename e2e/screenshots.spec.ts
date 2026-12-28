@@ -117,7 +117,6 @@ for (const [look, { name, viewport, colorScheme }] of looks.entries()) {
       await signInAsDev(page, freshAccount(look, 5))
       const list = await chatList(page, viewport.width < 600)
       await list.getByRole("button", { name: "Dev", exact: true }).click()
-      await page.getByRole("menuitem", { name: "Settings" }).click()
       await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
       await settled(page)
       await expect(page).toHaveScreenshot(`settings-${name}.png`, {

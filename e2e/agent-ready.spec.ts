@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test"
 import {
   closeDeleteToast,
   expect,
+  openFiles,
   pick,
   replies,
   send,
@@ -12,6 +13,7 @@ import {
   signInAsDev,
   test,
   unique,
+  viewerOf,
 } from "./session"
 
 // The agent-ready gate (ui-sdk skill, references/agent-ready.md): on each key screen and state, every control the bridge lists
@@ -94,11 +96,18 @@ for (const { colorScheme, name, viewport } of pairs) {
     test("a new chat, a saved chat and its menu", async ({ page }) => {
       await signInAsDev(page)
       await expectAgentReady(page, "new chat", ["Send"])
+      await expect(
+        page.getByRole("button", { name: "Private chat" })
+      ).toBeVisible()
 
       await send(page, unique("Agent ready"))
       await expect(replies(page)).toHaveText([/Done\.$/])
       const path = new URL(page.url()).pathname
       await expectAgentReady(page, "saved chat", ["Send", "Retry"])
+      await page.getByRole("button", { name: "Chat actions" }).click()
+      await expect(page.getByRole("menu")).toBeVisible()
+      await expectAgentReady(page, "title menu", ["Delete"])
+      await page.keyboard.press("Escape")
 
       const drawer = await list(page)
       await expectAgentReady(page, "chat list")
@@ -112,14 +121,6 @@ for (const { colorScheme, name, viewport } of pairs) {
       await deleteForGood(page, path)
     })
 
-    test("the account menu", async ({ page }) => {
-      await signInAsDev(page)
-      const drawer = await list(page)
-      await drawer.getByRole("button", { name: "Dev", exact: true }).click()
-      await expect(page.getByRole("menu")).toBeVisible()
-      await expectAgentReady(page, "account menu", ["Sign out"])
-    })
-
     test("Search", async ({ page }) => {
       await signInAsDev(page)
       await page.keyboard.press("ControlOrMeta+k")
@@ -131,33 +132,29 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expectAgentReady(page, "search results")
     })
 
-    test("each Settings tab", async ({ page }) => {
+    test("each Settings group", async ({ page }) => {
       await signInAsDev(page)
       const drawer = await list(page)
       await drawer.getByRole("button", { name: "Dev", exact: true }).click()
-      await page.getByRole("menuitem", { name: "Settings" }).click()
       const settings = page.getByRole("dialog", { name: "Settings" })
       await expect(settings).toBeVisible()
-      for (const tab of ["Account", "Appearance", "Customize", "Usage"]) {
-        // On a phone the sections come first and a tap slides to one.
-        const back = settings.getByRole("button", { name: "Back to settings" })
-        if (phone && (await back.isVisible())) {
-          await back.click()
-          await expect(back).toBeHidden()
-        }
-        await settings.getByRole("tab", { name: tab }).click()
-        await expect(
-          settings.getByRole("tabpanel", { name: tab })
-        ).toBeVisible()
-        await expectAgentReady(
-          page,
-          `settings ${tab}`,
-          tab === "Account" ? ["Sign out"] : []
-        )
+      for (const tab of ["Appearance", "Chats", "Usage"]) {
+        const region = settings.getByRole("region", { name: tab })
+        await region.locator("h2").scrollIntoViewIfNeeded()
+        await expect(region).toBeVisible()
+        await expectAgentReady(page, `settings ${tab}`)
+        const entries = await onPage(page)
+        expect(
+          entries.some(
+            (entry) =>
+              entry.label === "Close" || (entry.buttons ?? []).includes("Close")
+          ),
+          `settings ${tab}: Close isn't listed`
+        ).toBe(true)
       }
     })
 
-    test("the Library and its viewer", async ({ page }) => {
+    test("Files and the image viewer", async ({ page }) => {
       await signInAsDev(page)
       await pick(page, [
         {
@@ -173,23 +170,21 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expect(replies(page)).toHaveText([/Done\.$/])
       const path = new URL(page.url()).pathname
 
-      const drawer = await list(page)
-      await drawer.getByRole("link", { name: "Library" }).click()
-      await expect(page).toHaveURL(/\/library$/)
-      await expect(
-        page.getByRole("main").getByRole("listitem").first()
-      ).toBeVisible()
-      await expectAgentReady(page, "library")
+      const search = await openFiles(page)
+      await expect(search.getByRole("listitem").first()).toBeVisible()
+      await expectAgentReady(page, "files")
 
-      await page
-        .getByRole("main")
+      await search
         .getByRole("listitem")
         .filter({ hasText: "agent.jpg" })
         .getByRole("button")
         .first()
         .click()
-      await expect(page.getByRole("dialog")).toBeVisible()
-      await expectAgentReady(page, "library viewer")
+      await expect(viewerOf(page)).toBeVisible()
+      await expectAgentReady(page, "files viewer")
+      await page.keyboard.press("Escape")
+      await page.keyboard.press("Escape")
+      await expect(search).toBeHidden()
       await deleteForGood(page, path)
     })
 

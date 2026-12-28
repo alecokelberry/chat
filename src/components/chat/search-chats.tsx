@@ -2,7 +2,6 @@
 // Typing adds message matches from the server; from md a preview of the highlighted chat (or a line about the highlighted action) sits beside the list.
 import {
   createContext,
-  type ComponentType,
   use,
   useEffect,
   useRef,
@@ -10,22 +9,18 @@ import {
   type ReactNode,
   type RefObject,
 } from "react"
-import type { UIMessage } from "ai"
-import {
-  CircleXIcon,
-  EllipsisIcon,
-  LibraryIcon,
-  LogOutIcon,
-  PanelLeftIcon,
-  PencilIcon,
-  SettingsIcon,
-} from "lucide-react"
+import { CircleXIcon, EllipsisIcon, PencilIcon } from "lucide-react"
 import { Link, useNavigate } from "@tanstack/react-router"
 
+import {
+  ACTION_VALUES,
+  actionOf,
+  ACTIONS,
+  type PanelTools,
+} from "@/components/chat/search-actions"
+import { SearchPreview } from "@/components/chat/search-preview"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
-import type { SettingsController } from "@/components/settings/settings-dialog"
 import { useChatList } from "@/components/chat/chat-list"
-import { ThreadPreview } from "@/components/chat/thread"
 import {
   Command,
   CommandEmpty,
@@ -38,7 +33,6 @@ import {
   CommandItemText,
   CommandList,
   CommandMatchText,
-  CommandPreview,
   CommandRow,
   CommandRowAction,
   CommandFieldEdit,
@@ -47,6 +41,7 @@ import {
   createCommandController,
   fuzzyScore,
   fuzzyThen,
+  openRowActions,
   useAsyncOptions,
   useCommandWindow,
   type CommandData,
@@ -61,18 +56,10 @@ import {
   type DialogController,
 } from "@/components/ui/dialog"
 import { ChatIcon } from "@/components/ui/chat-icons"
-import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { Button } from "@/components/ui/button"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
 import { DropdownMenu } from "@/components/ui/dropdown-menu"
 import { useToggleTheme } from "@/components/ui/preferences"
-import {
-  NEW_CHAT_SHORTCUT,
-  TOGGLE_SIDEBAR_SHORTCUT,
-} from "@/components/ui/sidebar"
-import { ThemeIcon } from "@/components/ui/theme-icon"
-import { toast } from "@/components/ui/toast"
-import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
 import { findInMessages, indexOlderChats, QUERY_MAX } from "@/lib/chat/list"
 import { sortChats } from "@/lib/chat/groups"
 import { marksOf } from "@/lib/chat/match-marks"
@@ -80,6 +67,7 @@ import { chatIntent } from "@/lib/chat/messages-cache"
 import { nextSection } from "@/lib/chat/next-section"
 import { relativeTime } from "@/lib/chat/relative-time"
 import type { ChatSummary } from "@/lib/chat/store"
+import { useBackCloses, useLeaveTo } from "@/lib/back-closes"
 import { usePhone } from "@/lib/media"
 
 const toItem = (chat: ChatSummary): CommandDataItem => ({
@@ -89,117 +77,88 @@ const toItem = (chat: ChatSummary): CommandDataItem => ({
 
 const RECENT = 50
 
-const ThemeActionIcon = () => (
-  <ThemeIcon className="flex-none! [&_svg]:size-4.5" />
-)
-
-const ACTIONS: readonly {
-  value: string
-  label: string
-  to?: "/" | "/library"
-  shortcut?: string
-  icon: ComponentType<{ "aria-hidden"?: boolean }>
-  computerOnly?: true
-  confirm?: string
-  note: string
-}[] = [
-  {
-    value: "action:new-chat",
-    note: "Start a blank chat",
-    label: "New Chat",
-    to: "/",
-    shortcut: NEW_CHAT_SHORTCUT,
-    icon: NewChatGlyph,
-  },
-  {
-    value: "action:library",
-    note: "Browse files and images from every chat",
-    label: "Library",
-    to: "/library",
-    icon: LibraryIcon,
-  },
-  {
-    value: "action:theme",
-    note: "Switch between light and dark",
-    label: "Change theme",
-    shortcut: "d",
-    icon: ThemeActionIcon,
-  },
-  {
-    value: "action:settings",
-    note: "Account, appearance and usage",
-    label: "Open settings",
-    icon: SettingsIcon,
-  },
-  {
-    value: "action:sidebar",
-    note: "Show or hide the chat list",
-    label: "Toggle sidebar",
-    shortcut: TOGGLE_SIDEBAR_SHORTCUT,
-    icon: PanelLeftIcon,
-    computerOnly: true,
-  },
-  {
-    value: "action:sign-out",
-    note: "End this session on this device",
-    label: "Sign out",
-    icon: LogOutIcon,
-    confirm: SIGN_OUT_CONFIRM,
-  },
-]
-
-type Action = (typeof ACTIONS)[number]
-
-const actionOf = (value: string): Action | undefined =>
-  ACTIONS.find((action) => action.value === value)
-
-const ACTION_VALUES: ReadonlySet<string> = new Set(
-  ACTIONS.map((action) => action.value)
-)
-
-export type ActionTools = {
-  settings: SettingsController
-  toggleSidebar: () => void
-}
-
 export function SearchPanel({
   controller,
   content,
   onPick,
   tools,
+  takeTyping,
 }: {
   controller: DialogController
   content: RefObject<HTMLDivElement | null>
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
+  /** Letters typed before the field took focus. */
+  takeTyping: () => string
 }) {
   // iOS draws the caret where the field was while the sheet slides and the keyboard rises: show it once both settle.
   const [settled, setSettled] = useState(false)
   // Each open starts fresh, even one that catches the dialog as it closes.
   const [opens, setOpens] = useState(0)
+  // On a phone Search opens from the drawer, which closes as it opens: focus goes to the header's sidebar button, not to the removed Search button.
+  const phone = usePhone()
+  const picked = useRef(false)
+  const [shown, setShown] = useState(false)
+  const closeSearch = () => controller.close()
+  useBackCloses(shown, closeSearch)
+  const startedAt = useRef("")
   return (
     <Dialog
       controller={controller}
       onOpenChange={(open) => {
-        if (open) setOpens((count) => count + 1)
+        setShown(open)
+        if (open) {
+          picked.current = false
+          setOpens((count) => count + 1)
+        } else takeTyping()
       }}
       onOpenChangeComplete={(open) => {
-        if (!open) return setSettled(false)
+        if (!open) {
+          if (picked.current) focusComposerSoon(startedAt.current)
+          setSettled(false)
+          return
+        }
         void viewportSettled().then(() => setSettled(controller.isOpen()))
       }}
     >
-      <DialogContent ref={content} wide screen>
+      <DialogContent
+        ref={content}
+        wide
+        screen
+        finalFocus={phone === true ? "#sidebar-trigger" : undefined}
+      >
         <DialogTitle className="sr-only">Search</DialogTitle>
         <SearchChats
           key={opens}
           close={() => controller.close()}
-          onPick={onPick}
+          onPick={() => {
+            picked.current = true
+            startedAt.current = location.pathname
+            onPick?.()
+          }}
           tools={tools}
           settled={settled}
+          takeTyping={takeTyping}
         />
       </DialogContent>
     </Dialog>
   )
+}
+
+/** After a pick the chat opens behind the closing dialog, and its composer should take focus (a phone's keyboard stays down), as it would after Escape. */
+const SAME_CHAT_AFTER = 20
+
+function focusComposerSoon(from: string) {
+  if (!matchMedia("(pointer: fine)").matches) return
+  let frames = 0
+  const tick = () => {
+    // The same chat picked again never moves the path: its composer takes focus once the pick has had time to move it.
+    const moved = location.pathname !== from || frames >= SAME_CHAT_AFTER
+    const field = document.querySelector<HTMLElement>("[aria-label=Message]")
+    if (moved && field !== null) return field.focus()
+    if (++frames < 60) requestAnimationFrame(tick)
+  }
+  tick()
 }
 
 function viewportSettled() {
@@ -232,14 +191,18 @@ type RowState = {
   setRenaming: (id: string | null) => void
   field: RefObject<HTMLInputElement | null>
   menus: HTMLElement | null
-  preview: (id: string) => void
+  preview: (id: string | null) => void
 }
 
 const RowContext = createContext<RowState | null>(null)
 
 function Previewed({ id }: { id: string }) {
   const state = use(RowContext)
-  useEffect(() => state?.preview(id), [state, id])
+  useEffect(() => {
+    state?.preview(id)
+    // No highlighted row left (nothing matches): the preview lets go of it.
+    return () => state?.preview(null)
+  }, [state, id])
   return null
 }
 
@@ -267,66 +230,6 @@ function ChatRow({ id, children }: { id: string; children: ReactNode }) {
   )
 }
 
-const PREVIEW_AFTER = 120
-
-function SearchPreview({ id }: { id: string | null }) {
-  const { chats } = useChatList()
-  const cache = useRef(new Map<string, UIMessage[]>())
-  const [shown, setShown] = useState<{
-    id: string
-    messages: UIMessage[] | null
-  } | null>(null)
-  useEffect(() => {
-    if (id === null || actionOf(id) !== undefined) return
-    const cached = cache.current.get(id)
-    if (cached !== undefined) {
-      setShown({ id, messages: cached })
-      return
-    }
-    const controller = new AbortController()
-    const timer = setTimeout(() => {
-      fetch(`/api/chats/${id}/get-messages`, { signal: controller.signal })
-        .then(async (response) => {
-          if (!response.ok) throw new Error(`${response.status}`)
-          const messages: UIMessage[] = await response.json()
-          cache.current.set(id, messages)
-          setShown({ id, messages })
-        })
-        .catch(() => {
-          if (!controller.signal.aborted) setShown({ id, messages: null })
-        })
-    }, PREVIEW_AFTER)
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [id])
-  const action = id === null ? undefined : actionOf(id)
-  const title = chats.find((chat) => chat.id === shown?.id)?.title
-  return (
-    <CommandPreview aria-label="Preview">
-      {action !== undefined ? (
-        <p className="m-auto text-center text-sm text-muted-foreground">
-          {action.note}
-        </p>
-      ) : (
-        shown !== null &&
-        (shown.messages === null ? (
-          <p className="text-sm text-muted-foreground">
-            Couldn’t load this chat
-          </p>
-        ) : shown.messages.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {title ?? "New chat"} has no messages yet
-          </p>
-        ) : (
-          <ThreadPreview messages={shown.messages} />
-        ))
-      )}
-    </CommandPreview>
-  )
-}
-
 type WordsItem = CommandDataItem & { line: MatchSegment[] }
 
 function SearchChats({
@@ -334,11 +237,13 @@ function SearchChats({
   onPick,
   tools,
   settled,
+  takeTyping,
 }: {
   close: () => void
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
   settled: boolean
+  takeTyping: () => string
 }) {
   const { chats } = useChatList()
   const navigate = useNavigate()
@@ -355,20 +260,16 @@ function SearchChats({
   const renamed = chats.find((chat) => chat.id === renaming)
   const phone = usePhone()
   const toggleTheme = useToggleTheme()
-  const signOut = useSignOut()
-  const actionItems: CommandDataItem[] = ACTIONS.filter(
-    (action) => !(action.computerOnly && phone === true)
-  ).map(({ value, label }) => ({ value, label }))
+  const leaveTo = useLeaveTo()
+  // Search only searches on a phone; a computer keeps four shortcuts.
+  const actionItems: CommandDataItem[] =
+    phone === true ? [] : ACTIONS.map(({ value, label }) => ({ value, label }))
   function runAction(value: string) {
     switch (value) {
       case "action:theme":
         return toggleTheme()
-      case "action:settings":
-        return void tools.settings.open({ payload: "account" })
       case "action:sidebar":
         return tools.toggleSidebar()
-      case "action:sign-out":
-        return void signOut().catch(() => toast.error("Couldn't sign out"))
     }
   }
   const [menus, setMenus] = useState<HTMLDivElement | null>(null)
@@ -380,12 +281,18 @@ function SearchChats({
     preview: setHighlighted,
   }
   const groups: CommandData = [
-    { type: "group", label: "Actions", items: actionItems },
-    {
-      type: "group",
-      label: "Chats",
-      items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
-    },
+    ...(actionItems.length === 0
+      ? []
+      : [{ type: "group" as const, label: "Actions", items: actionItems }]),
+    ...(chats.length === 0
+      ? []
+      : [
+          {
+            type: "group" as const,
+            label: "Chats",
+            items: sortChats(chats, "updatedAt").slice(0, RECENT).map(toItem),
+          },
+        ]),
   ]
   const [query, setQuery] = useState("")
   const typed = query.trim() !== ""
@@ -409,7 +316,9 @@ function SearchChats({
     )
   }, [reload])
   const titles = new Map(chats.map((chat) => [chat.id, toItem(chat).label]))
-  const words = found.items.flatMap(({ id, snippet }): WordsItem[] => {
+  // A failed search leaves its last matches in `found.items`; they belong to an older query.
+  const matched = found.status === "error" ? [] : found.items
+  const words = matched.flatMap(({ id, snippet }): WordsItem[] => {
     const label = titles.get(id)
     if (label === undefined || fuzzyScore(label, query) > 0) return []
     return [{ value: WORDS + id, label, line: marksOf(snippet) }]
@@ -431,18 +340,27 @@ function SearchChats({
       status={found.status}
       controller={command}
       autoHighlight
-      defaultValue="action:new-chat"
+      defaultValue={phone === true ? undefined : "action:new-chat"}
       onAction={(value, { event }) => {
         const action = actionOf(value)
         if (action !== undefined && action.to === undefined) {
+          // Settings opens from the page under Search, so Back from it leaves no Search entry behind; Search closes with that step back.
+          if (value === "action:settings") {
+            if (!leaveTo(() => void tools.settings.open())) close()
+            return
+          }
           runAction(value)
           close()
           return
         }
         if (!(event instanceof MouseEvent || event instanceof KeyboardEvent)) {
           void (action?.to === undefined
-            ? navigate({ to: "/c/$id", params: { id: chatIdOf(value) } })
-            : navigate({ to: action.to }))
+            ? navigate({
+                to: "/c/$id",
+                params: { id: chatIdOf(value) },
+                replace: true,
+              })
+            : navigate({ to: action.to, replace: true }))
         }
         onPick?.()
         close()
@@ -469,7 +387,11 @@ function SearchChats({
         ref={field}
         caretHidden={!settled}
         hidden={renamed !== undefined}
-        aria-label="Search chats and actions"
+        aria-label="Search chats"
+        onFocus={() => {
+          const early = takeTyping()
+          if (early !== "") command.setQuery(early)
+        }}
         // A computer has Escape.
         action={<DialogClose glass className="pointer-fine:hidden" />}
         clear={
@@ -490,7 +412,9 @@ function SearchChats({
             </Button>
           )
         }
-        placeholder="Search or type an action…"
+        placeholder={
+          phone === true ? "Search chats…" : "Search or type an action…"
+        }
         hint={
           <>
             Next section <Kbd>Tab</Kbd>
@@ -501,6 +425,11 @@ function SearchChats({
             event.preventDefault()
             close()
           }
+          if (
+            event.key === "ContextMenu" ||
+            (event.key === "F10" && event.shiftKey)
+          )
+            openRowActions(event)
           if (event.key === "Tab" && !event.altKey && !event.metaKey) {
             event.preventDefault()
             toSection(event.shiftKey ? -1 : 1)
@@ -510,10 +439,12 @@ function SearchChats({
       <RowContext value={rows}>
         <div className="flex min-h-0 flex-1">
           <div className="flex min-h-0 w-full flex-col md:w-dialog-list md:shrink-0">
-            <CommandEmpty>
+            <CommandEmpty className="min-w-0 break-all">
               {(state) =>
                 state.empty && !state.loading
-                  ? `No chats match “${state.query.trim()}”`
+                  ? state.query.trim() === ""
+                    ? "Chats you start show up here."
+                    : `No chats match “${state.query.trim()}”`
                   : null
               }
             </CommandEmpty>
@@ -643,8 +574,9 @@ function ActionResult({
       value={item.value}
       label={item.label}
       index={index}
-      render={action.to === undefined ? undefined : <Link to={action.to} />}
-      data-agent-confirm={action.confirm}
+      render={
+        action.to === undefined ? undefined : <Link to={action.to} replace />
+      }
     >
       {(row) => (
         <>
@@ -682,7 +614,12 @@ function Result({
         label={item.label}
         index={index}
         render={
-          <Link to="/c/$id" params={{ id: item.value }} preload={false} />
+          <Link
+            to="/c/$id"
+            params={{ id: item.value }}
+            preload={false}
+            replace
+          />
         }
         {...chatIntent(item.value)}
       >
@@ -723,7 +660,7 @@ function WordsResult({
         value={item.value}
         label={item.label}
         index={index}
-        render={<Link to="/c/$id" params={{ id }} preload={false} />}
+        render={<Link to="/c/$id" params={{ id }} preload={false} replace />}
         {...chatIntent(id)}
       >
         {(state) => (

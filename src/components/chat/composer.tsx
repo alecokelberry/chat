@@ -7,6 +7,7 @@ import {
   useImperativeHandle,
   useRef,
   useState,
+  type ReactNode,
   type Ref,
 } from "react"
 import { ArrowUpIcon, CheckIcon, SquareIcon } from "lucide-react"
@@ -14,6 +15,7 @@ import { ArrowUpIcon, CheckIcon, SquareIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useCoarsePointer } from "@/components/ui/preferences"
 import { Spinner } from "@/components/ui/spinner"
+import { toast } from "@/components/ui/toast"
 import { Textarea } from "@/components/ui/textarea"
 import {
   Tooltip,
@@ -66,6 +68,7 @@ export function Composer({
   initialDraft,
   onDraft,
   isPrivate,
+  tools,
   focusOnMount = false,
   busy = false,
   connecting = false,
@@ -78,6 +81,8 @@ export function Composer({
   initialDraft?: ComposerDraft
   onDraft?: (started: boolean) => void
   isPrivate?: boolean
+  /** Extra controls in the tool row after the model (a new chat's Private toggle). */
+  tools?: ReactNode
   focusOnMount?: boolean
   busy?: boolean
   /** Its chat's socket isn't up yet: a press of Send is held (the words stay in the box) and goes the moment it is. */
@@ -125,6 +130,8 @@ export function Composer({
   const ready = !empty && !attachments.waiting && !blind
 
   const [queued, setQueued] = useState(false)
+  // The no-text file Enter has already explained, so a repeat press adds no second toast.
+  const told = useRef<File>(undefined)
   function go() {
     onSend(message, attachments.parts)
     setText("")
@@ -132,6 +139,11 @@ export function Composer({
   }
   const fire = useEffectEvent(go)
   function send() {
+    const noText = attachments.noTextFile
+    if (noText !== undefined && noText !== told.current && !busy && online) {
+      told.current = noText
+      toast.error(`${noText.name} has no text to read. Remove it to send.`)
+    }
     if (!ready || busy || !online || queued) return
     if (connecting) setQueued(true)
     else go()
@@ -164,8 +176,9 @@ export function Composer({
       >
         <form
           ref={setPill}
+          data-toast-avoid
           data-private={isPrivate}
-          className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
+          className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed data-[private=true]:border-muted-foreground keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
           onSubmit={(event) => {
             event.preventDefault()
             send()
@@ -186,6 +199,7 @@ export function Composer({
           <div className="flex items-center gap-x-1">
             <AttachButton controller={attachments.controller} />
             <ModelPicker value={model} onValueChange={onModelChange} />
+            {tools}
             <div className="ms-auto">
               <SendOrStop
                 busy={busy}
@@ -288,8 +302,9 @@ function SendOrStop({
   queued: boolean
   onStop?: () => Promise<void> | void
 }) {
+  // Keyed: one shared <button> would turn into a submit button mid-click and send what Stop just took back.
   return busy ? (
-    <Tooltip type="label">
+    <Tooltip key="stop" type="label">
       <TooltipTrigger
         render={
           <Button
@@ -305,7 +320,7 @@ function SendOrStop({
       <TooltipContent>Stop</TooltipContent>
     </Tooltip>
   ) : (
-    <Tooltip type="label">
+    <Tooltip key="send" type="label">
       <TooltipTrigger
         render={
           <Button

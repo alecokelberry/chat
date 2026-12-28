@@ -1,4 +1,4 @@
-// File input: ui-sdk's file input with the composer's look, plus a page-wide drop zone that shows an overlay only while files are dragged over the window.
+// File input: ui-sdk's file input with the composer's look, plus a page-wide drop zone that shows an overlay only while files are dragged over the window (invisible, so out of the accessibility tree, until then).
 import type * as React from "react"
 import {
   createFileInputController,
@@ -19,7 +19,7 @@ function FileInputDropOverlay({
     <FileInputDropzonePrimitive
       target="document"
       className={cn(
-        "pointer-events-none fixed inset-0 z-50 flex items-center justify-center bg-overlay text-base font-medium text-foreground opacity-0 transition-opacity duration-fast ease-standard data-dragging:pointer-events-auto data-dragging:opacity-100",
+        "pointer-events-none invisible fixed inset-0 z-50 flex items-center justify-center bg-overlay text-base font-medium text-foreground opacity-0 transition-all transition-discrete duration-fast ease-standard data-dragging:pointer-events-auto data-dragging:visible data-dragging:opacity-100",
         className
       )}
       {...props}

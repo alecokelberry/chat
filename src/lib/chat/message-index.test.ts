@@ -2,6 +2,7 @@ import { fc, it } from "@fast-check/vitest"
 import type { UIMessage } from "ai"
 import { beforeEach, expect, test } from "vitest"
 
+import { upToReply } from "@/lib/chat/after-reply"
 import { searchMessages, syncChatIndex } from "@/lib/chat/message-index"
 import { testD1 } from "@/lib/chat/test-d1"
 
@@ -297,4 +298,17 @@ test("when the index write fails, the chat reads as unindexed", async () => {
       .prepare("select indexed from chat where userId = 'u' and id = 'c'")
       .get()
   ).toEqual({ indexed: 0 })
+})
+
+test("a turn indexed from the chat as it stood at its reply keeps its words when the next question has arrived", async () => {
+  const chat = [
+    question("q1", words("first needle")),
+    reply("r1", "first answer"),
+    question("q2", words("second")),
+  ]
+  await sync(chat)
+  expect(await found("needle")).toEqual([])
+  await sync(upToReply(chat, "r1"))
+  expect(await found("needle")).toEqual(["c"])
+  expect(await found("answer")).toEqual(["c"])
 })

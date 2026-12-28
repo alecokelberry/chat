@@ -145,9 +145,11 @@
   --duration-toast: 500ms;
 
   --spacing-icon: 20px;
-  --spacing-sidebar: 254px;
-  --spacing-sidebar-rail: 56px;
-  --spacing-sidebar-row: calc(var(--spacing-sidebar) - 21px);
+  /* The sidebar grows by the left safe area, so a turned phone's island sits in its padding, not on its icons (#564). */
+  --spacing-sidebar: calc(254px + env(safe-area-inset-left));
+  --spacing-drawer: min(83vw, 22rem);
+  --spacing-sidebar-rail: calc(56px + env(safe-area-inset-left));
+  --spacing-sidebar-row: calc(254px - 21px);
   --spacing-sidebar-header: 56px;
   --spacing-list-overlap: 20px;
   --spacing-header: var(--header-height);
@@ -167,9 +169,23 @@
   --container-dialog: 640px;
   --container-dialog-wide: 960px;
   --spacing-dialog-list: 360px;
+  --spacing-image-viewer: 60dvh;
+}
+
+/* Not inline, so the short-screen rule below can change them. */
+@theme {
   --spacing-dialog-top: 12dvh;
   --spacing-dialog-height: 76dvh;
-  --spacing-image-viewer: 60dvh;
+}
+
+/* A phone turned sideways has a centered dialog only 390pt tall: fill most of it, so Search's list has room. */
+@media (max-height: 520px) {
+  :root {
+    --spacing-dialog-top: max(env(safe-area-inset-top), 0.5rem);
+    --spacing-dialog-height: calc(
+      100dvh - max(env(safe-area-inset-top), 0.5rem) - 0.5rem
+    );
+  }
 }
 
 :root {
@@ -402,6 +418,16 @@
   --keyboard-inset: 0px !important;
 }
 
+/* ui-sdk insets the phone drawer by the keyboard it measures, and iOS can leave that measure short after the keyboard closes (the drawer ended 60% of the way down). Only a field inside the drawer (a rename) needs the inset. */
+[data-slot="drawer-viewport"]:not(:has(:is(input, textarea):focus)) {
+  --keyboard-inset: 0px !important;
+}
+
+/* A dialog (Search) sizes to the room a keyboard could take (components/ui/viewport.tsx), not ui-sdk's raw inset: after the phone turns, iOS reports a short visual viewport with no keyboard up (#545). The 120px is ui-sdk's toolbar bleed. */
+[data-slot="dialog-viewport"] {
+  inset: 0 0 calc(var(--keyboard-room, 0px) - 120px) 0 !important;
+}
+
 /* ui-sdk keeps a closing sheet's viewport and backdrop taking pointer events, which swallowed the next tap. */
 :is([data-slot="menu-viewport"], [data-slot="select-viewport"]):has(
   [data-ending-style]
@@ -451,6 +477,17 @@
     0 48rem 0 var(--color-popover);
 }
 
+/* A computer dialog's sides clear the Dynamic Island when a phone is held sideways. */
+@utility dialog-inset {
+  left: max(--spacing(4), env(safe-area-inset-left));
+  right: max(--spacing(4), env(safe-area-inset-right));
+}
+
+/* A corner button that stays clear of the Dynamic Island when a phone is held sideways. */
+@utility safe-end-3 {
+  inset-inline-end: max(--spacing(3), env(safe-area-inset-right));
+}
+
 @utility sheet-handle {
   &::before {
     content: "";
@@ -467,10 +504,13 @@
   }
 }
 
+/* Nearly full height; its sides clear the Dynamic Island when a phone is held sideways. */
 @utility sheet-tall {
   height: calc(
     var(--available-height, 100dvh) - env(safe-area-inset-top) - 1rem
   );
+  padding-right: env(safe-area-inset-right);
+  padding-left: env(safe-area-inset-left);
 }
 
 /* Search's phone sheet: a whole screen, in the page's color, dimming nothing. */
@@ -481,7 +521,8 @@
   border-width: 0;
   border-radius: 0;
   background: var(--color-background);
-  padding-top: env(safe-area-inset-top);
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0
+    env(safe-area-inset-left);
 }
 
 @utility sheet-fit {
@@ -497,6 +538,13 @@
 
 @utility pt-safe {
   padding-top: env(safe-area-inset-top);
+}
+@utility pl-safe {
+  padding-left: env(safe-area-inset-left);
+}
+@utility px-safe {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 @utility pb-safe {
   padding-bottom: env(safe-area-inset-bottom);
@@ -626,6 +674,16 @@
   }
 }
 
+/* The page the phone drawer pushes aside. With Reduce Motion the drawer fades, so the page takes its place at once instead of sliding with the drawer's progress: !important is what outranks the outlet's own animation. */
+@utility drawer-pushed {
+  @media (prefers-reduced-motion: reduce) {
+    translate: none !important;
+    &[data-open] {
+      translate: var(--spacing-drawer) !important;
+    }
+  }
+}
+
 /* No iOS link preview or callout on a long press. */
 @utility no-touch-callout {
   -webkit-touch-callout: none;
@@ -660,9 +718,14 @@
 
 @utility toast-region {
   position: fixed;
-  inset: auto 1rem 1rem 1rem;
+  /* Ours replaces ui-sdk's inset, so the safe area is added here. */
+  inset: auto max(1rem, env(safe-area-inset-right))
+    max(
+      calc(env(safe-area-inset-bottom, 0px) + 1rem),
+      calc(var(--toast-lift, 0px) + 0.5rem)
+    )
+    max(1rem, env(safe-area-inset-left));
   margin: 0 auto;
-  max-width: 22.25rem;
   height: var(--toast-front-height);
   &[data-expanded] {
     height: calc(
@@ -670,15 +733,9 @@
     );
   }
   @media (width >= 48rem) {
-    inset: auto 1.5rem 1.5rem auto;
+    inset: auto 1.5rem max(1.5rem, calc(var(--toast-lift, 0px) + 0.5rem)) auto;
     width: 100%;
-  }
-  /* Ours replaces ui-sdk's inset, so the safe area is added here. */
-  &[data-side="top"] {
-    inset: calc(env(safe-area-inset-top, 0px) + 0.75rem)
-      max(1rem, env(safe-area-inset-right)) auto
-      max(1rem, env(safe-area-inset-left));
-    max-width: none;
+    max-width: 22.25rem;
   }
 }
 @utility toast-stack {
@@ -709,14 +766,6 @@
   &[data-swiping] {
     transition-duration: 0s;
   }
-  [data-side="top"] & {
-    top: 0;
-    bottom: auto;
-    --y: calc(var(--toast-index) * 0.75rem);
-    &[data-expanded] {
-      --y: calc(var(--toast-offset) + var(--toast-index) * 0.75rem);
-    }
-  }
   @media (prefers-reduced-motion: no-preference) {
     &[data-starting-style],
     &[data-ending-style]:not([data-swipe-direction]) {
@@ -730,10 +779,6 @@
     }
     &[data-ending-style][data-swipe-direction="down"] {
       translate: 0 calc(var(--toast-swipe-y, 0px) + 150%);
-    }
-    [data-side="top"] &[data-starting-style],
-    [data-side="top"] &[data-ending-style]:not([data-swipe-direction]) {
-      translate: 0 -150%;
     }
     &[data-ending-style][data-swipe-direction="up"] {
       translate: 0 calc(var(--toast-swipe-y, 0px) - 150%);
@@ -808,9 +853,41 @@
   }
 }
 
+/* A streaming reply's new words, stamped by Streamdown's animate plugin. */
+@keyframes word-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes marker-in {
+  from {
+    color: transparent;
+  }
+}
+[data-sd-animate] {
+  animation: word-in var(--sd-duration, 180ms) var(--sd-easing, ease)
+    var(--sd-delay, 0ms) both;
+}
+[data-sd-animate-marker]::marker {
+  animation: marker-in var(--sd-marker-duration, 180ms)
+    var(--sd-marker-easing, ease) var(--sd-marker-delay, 0ms) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-sd-animate],
+  [data-sd-animate-marker]::marker {
+    animation: none;
+  }
+}
+
 @keyframes caret-breathe {
   50% {
     opacity: 0.3;
+  }
+}
+/* A reply that streamed keeps plain wrapping: `pretty` would reflow the last lines at every pause, and again once it ends. */
+@utility wrap-plain {
+  & :where(p, li, blockquote) {
+    text-wrap: wrap;
   }
 }
 @utility stream-caret {
@@ -823,7 +900,7 @@
     height: 0.5em;
     margin-inline-start: 0.3em;
     @apply rounded-full;
-    background-color: var(--foreground);
+    background-color: var(--send);
     vertical-align: 0.05em;
     animation: caret-breathe 1s var(--ease-standard) infinite;
     @media (prefers-reduced-motion: reduce) {

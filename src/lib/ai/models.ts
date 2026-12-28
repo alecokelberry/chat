@@ -1,4 +1,4 @@
-// The models Chat offers (docs/nvidia.md): names, NVIDIA id, vision support and thinking switch.
+// The models Chat offers (docs/nvidia.md): names, a one-line blurb (under 40 characters, it must fit the picker) for the picker, NVIDIA id, vision support and thinking switch.
 // Shared by the server and the composer's picker, so it imports only a tiny data reader.
 
 import { field } from "@/lib/field"
@@ -6,6 +6,7 @@ import { field } from "@/lib/field"
 export const MODELS = [
   {
     key: "super",
+    blurb: "Everyday answers, reads images",
     name: "Super",
     fullName: "Nemotron 3.5 Super",
     id: "nvidia/nemotron-3.5-super-vl-120b-a12b",
@@ -14,6 +15,7 @@ export const MODELS = [
   },
   {
     key: "ultra",
+    blurb: "Thinks hard on tough questions",
     name: "Ultra",
     fullName: "Nemotron 3 Ultra",
     id: "nvidia/nemotron-3-ultra-550b-a55b",
@@ -22,6 +24,7 @@ export const MODELS = [
   },
   {
     key: "nano-omni",
+    blurb: "Small and quick, reads images",
     name: "Nano Omni",
     fullName: "Nemotron 3 Nano Omni",
     id: "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
@@ -30,6 +33,7 @@ export const MODELS = [
   },
   {
     key: "lightning",
+    blurb: "Fastest replies",
     name: "Lightning",
     fullName: "Nemotron 3.5 Lightning",
     id: "nvidia/nemotron-3.5-lightning-30b-a3b",

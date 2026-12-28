@@ -65,6 +65,8 @@ function readable(color: string, scheme: Scheme): string {
   return at(far)
 }
 
+// Skips zod's eval probe, which the page's policy reports on every load.
+z.config({ jitless: true })
 const hex = z.string().check(z.regex(/^#[0-9a-f]{6}$/))
 const Saved = z.object({ pick: hex, light: hex, dark: hex })
 

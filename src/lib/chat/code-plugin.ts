@@ -2,7 +2,6 @@
 // on precompiled grammars, so no regex is translated in the browser. One
 // highlighter loads each language on first use; a streaming block
 // re-tokenizes only its newest lines, and finished blocks are cached.
-import { bundledLanguagesInfo } from "shiki"
 import {
   createHighlighterCore,
   type HighlighterCore,
@@ -10,31 +9,20 @@ import {
 } from "shiki/core"
 import { createJavaScriptRawEngine } from "shiki/engine/javascript"
 import { bundledThemes } from "shiki/themes"
-import type { BundledTheme } from "shiki"
 import type { CodeHighlighterPlugin } from "streamdown"
 
+import {
+  cached,
+  grammarFile,
+  grammars,
+  remember,
+  resolve,
+  supported,
+  supportedLanguages,
+  type Themes,
+} from "@/lib/chat/code-languages"
+
 type HighlightResult = TokensResult
-
-type Themes = [BundledTheme, BundledTheme]
-
-// Stryker disable all: Vite reads this glob as text, so a changed string fails the parse.
-const grammars = import.meta.glob<{ default: never }>(
-  "/node_modules/@shikijs/langs-precompiled/dist/*.mjs"
-)
-// Stryker restore all
-const grammarFile = (id: string) =>
-  `/node_modules/@shikijs/langs-precompiled/dist/${id}.mjs`
-
-const ALIASES: Record<string, string> = Object.fromEntries(
-  bundledLanguagesInfo.flatMap(({ id, aliases = [] }) =>
-    aliases.map((alias) => [alias, id])
-  )
-)
-const resolve = (name: string) => {
-  const key = name.trim().toLowerCase()
-  return ALIASES[key] ?? key
-}
-const supported = (id: string) => grammarFile(id) in grammars
 
 // One highlighter, built with the plugin's themes the first time it's needed.
 // A failed load (a chunk fetch on a bad connection) is forgotten, so the next
@@ -42,9 +30,18 @@ const supported = (id: string) => grammarFile(id) in grammars
 let highlighter: Promise<HighlighterCore> | undefined
 const loaded = new Map<string, Promise<void>>()
 
+// The names come in a message in the worker, so only a bundled theme's own name is called.
+function loadTheme(name: Themes[number]) {
+  const load = Object.hasOwn(bundledThemes, name)
+    ? bundledThemes[name]
+    : undefined
+  if (load === undefined) throw new Error(`Unknown theme: ${name}`)
+  return load()
+}
+
 function getHighlighter(themes: Themes) {
   highlighter ??= createHighlighterCore({
-    themes: themes.map((name) => bundledThemes[name]()),
+    themes: themes.map(loadTheme),
     langs: [],
     engine: createJavaScriptRawEngine(),
   })
@@ -64,42 +61,6 @@ async function ready(id: string, themes: Themes) {
   }
   await pending
   return shiki
-}
-
-// Finished blocks' results, least recently used out first.
-const MAX_COST = 300_000
-const MAX_ENTRIES = 5000
-const cache = new Map<string, { cost: number; result: HighlightResult }>()
-let cacheCost = 0
-
-const costOf = (code: string, result: HighlightResult) =>
-  result.tokens.length +
-  Math.ceil(code.length / 64) +
-  result.tokens.reduce((sum, line) => sum + line.length, 0)
-
-function cached(key: string) {
-  const hit = cache.get(key)
-  if (hit) {
-    cache.delete(key)
-    cache.set(key, hit)
-  }
-  return hit?.result
-}
-
-function remember(key: string, code: string, result: HighlightResult) {
-  const old = cache.get(key)
-  if (old) cacheCost -= old.cost
-  cache.delete(key)
-  const cost = costOf(code, result)
-  cache.set(key, { cost, result })
-  cacheCost += cost
-  while ((cacheCost > MAX_COST || cache.size > MAX_ENTRIES) && cache.size > 1) {
-    for (const [oldest, entry] of cache) {
-      cacheCost -= entry.cost
-      cache.delete(oldest)
-      break
-    }
-  }
 }
 
 // A streaming block's complete lines, tokenized, per language: the next
@@ -163,8 +124,7 @@ export function createCodePlugin(options: {
     name: "shiki",
     type: "code-highlighter",
     supportsLanguage: (language) => supported(resolve(language)),
-    getSupportedLanguages: () =>
-      bundledLanguagesInfo.map(({ id }) => id).filter(supported),
+    getSupportedLanguages: supportedLanguages,
     getThemes: () => themes,
     highlight({ code, language, isIncomplete = false }, callback) {
       const resolved = resolve(language)

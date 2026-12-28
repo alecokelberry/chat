@@ -12,6 +12,7 @@ import {
   Drawer,
   DrawerBackdrop,
   DrawerContent,
+  DrawerOutlet,
   DrawerTitle,
   DrawerTrigger,
 } from "@ui-sdk/react/drawer"
@@ -42,7 +43,7 @@ function Sidebar({
       data-collapsible={collapsed ? "icon" : undefined}
       data-instant={instant || undefined}
       className={cn(
-        "group/sidebar hidden w-sidebar shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar text-sidebar-foreground transition-sidebar data-instant:transition-none data-[collapsible=icon]:w-sidebar-rail motion-reduce:transition-none md:flex",
+        "group/sidebar hidden w-sidebar shrink-0 flex-col overflow-hidden border-e border-sidebar-border bg-sidebar pl-safe text-sidebar-foreground transition-sidebar data-instant:transition-none data-[collapsible=icon]:w-sidebar-rail motion-reduce:transition-none md:flex",
         className
       )}
       {...props}
@@ -53,6 +54,7 @@ function Sidebar({
 const TOGGLE_SHORTCUT = "mod+b"
 
 const NEW_CHAT_SHORTCUT = "mod+j"
+const TOGGLE_SIDEBAR_SHORTCUT = TOGGLE_SHORTCUT
 
 function useNewChatShortcut(onNewChat: () => void) {
   useShortcut(NEW_CHAT_SHORTCUT, onNewChat, {
@@ -109,12 +111,10 @@ function SidebarSearchTrigger({
   shortcut,
   tooltip = true,
   tooltipSide = "bottom",
-  glass = false,
   onIntent,
   onOpen,
 }: {
   shortcut: string
-  glass?: boolean
   tooltip?: boolean
   tooltipSide?: "bottom" | "right"
   onIntent?: () => void
@@ -126,11 +126,11 @@ function SidebarSearchTrigger({
         render={
           <Button
             data-slot="sidebar-search"
-            variant={glass ? "glass" : "ghost"}
-            size={glass ? "glass" : "circle"}
+            variant="ghost"
+            size="circle"
             aria-label="Search"
             aria-haspopup="dialog"
-            className={glass ? undefined : "rounded-lg text-sidebar-icon"}
+            className="rounded-lg text-sidebar-icon"
             onPointerEnter={onIntent}
             onPointerDown={onIntent}
             onFocus={onIntent}
@@ -173,6 +173,20 @@ function SidebarDrawerTrigger({
   )
 }
 
+// The page the drawer pushes aside: it slides right by the drawer's width as the sheet opens, following the finger.
+function SidebarDrawerOutlet({
+  className,
+  ...props
+}: Omit<React.ComponentProps<typeof DrawerOutlet>, "keyframes">) {
+  return (
+    <DrawerOutlet
+      keyframes={{ translate: ["0px", "var(--spacing-drawer)"] }}
+      className={cn("drawer-pushed", className)}
+      {...props}
+    />
+  )
+}
+
 function SidebarDrawerContent({
   title,
   className,
@@ -184,10 +198,10 @@ function SidebarDrawerContent({
 }) {
   return (
     <>
-      <DrawerBackdrop className="fixed inset-0 z-40 bg-overlay" />
+      <DrawerBackdrop data-clear className="fixed inset-0 z-40" />
       <DrawerContent
         className={cn(
-          "flex h-full w-sidebar flex-col bg-sidebar pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden",
+          "flex h-full w-drawer flex-col bg-popover pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden after:absolute after:inset-y-0 after:right-full after:w-24 after:bg-popover",
           className
         )}
         {...props}
@@ -199,23 +213,11 @@ function SidebarDrawerContent({
   )
 }
 
-function SidebarHeader({ className, ...props }: React.ComponentProps<"div">) {
-  return (
-    <div
-      data-slot="sidebar-header"
-      className={cn(
-        "flex h-sidebar-header shrink-0 items-center px-2.5",
-        className
-      )}
-      {...props}
-    />
-  )
-}
-
 function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-footer"
+      data-toast-avoid
       className={cn("mt-auto shrink-0 px-2.5 pb-2", className)}
       {...props}
     />
@@ -339,7 +341,7 @@ function SidebarMenuAction({
     <DropdownMenuTrigger
       data-slot="sidebar-menu-action"
       className={cn(
-        "absolute end-1.5 top-2 flex size-6 items-center justify-center rounded-md text-sidebar-icon opacity-0 ring-sidebar-ring outline-hidden select-none no-touch-callout group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 after:absolute after:-inset-2 hover:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 data-open:bg-sidebar-accent data-open:text-sidebar-foreground data-open:opacity-100 pointer-coarse:opacity-100 pointer-fine:after:hidden pointer-fine:hover:bg-sidebar-accent [&>svg]:size-3.5 [&>svg]:shrink-0",
+        "absolute end-1.5 top-2 flex size-6 items-center justify-center rounded-md text-sidebar-icon opacity-0 ring-sidebar-ring outline-hidden select-none no-touch-callout group-focus-within/menu-item:opacity-100 group-hover/menu-item:opacity-100 after:absolute after:-inset-2 hover:text-sidebar-foreground focus-visible:opacity-100 focus-visible:ring-2 data-open:bg-sidebar-accent data-open:text-sidebar-foreground data-open:opacity-100 pointer-coarse:sr-only pointer-fine:after:hidden pointer-fine:hover:bg-sidebar-accent [&>svg]:size-3.5 [&>svg]:shrink-0",
         className
       )}
       {...props}
@@ -367,10 +369,10 @@ const sidebarMenuButtonVariants = cva(
       variant: {
         raised:
           "gap-1.5 bg-popover ps-2.25 pe-3.5 shadow-raised-row group-data-[collapsible=icon]/sidebar:h-9 group-data-[collapsible=icon]/sidebar:bg-transparent group-data-[collapsible=icon]/sidebar:ps-1.5 group-data-[collapsible=icon]/sidebar:shadow-none hover:bg-sidebar-accent active:bg-sidebar-accent [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-instant/sidebar:[&>span]:transition-none group-data-[collapsible=icon]/sidebar:[&>span]:opacity-0 motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
-        nav: "gap-1.5 ps-2.25 pe-3.5 group-data-[collapsible=icon]/sidebar:h-9 group-data-[collapsible=icon]/sidebar:ps-1.5 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-instant/sidebar:[&>span]:transition-none group-data-[collapsible=icon]/sidebar:[&>span]:opacity-0 motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
+        nav: "gap-1.5 ps-2.25 pe-3.5 group-data-[collapsible=icon]/sidebar:h-9 group-data-[collapsible=icon]/sidebar:ps-1.5 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=true]:bg-sidebar-accent aria-[current=true]:text-sidebar-accent-foreground [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-instant/sidebar:[&>span]:transition-none group-data-[collapsible=icon]/sidebar:[&>span]:opacity-0 motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
         account:
           "gap-2 rounded-item px-2 text-base font-medium text-muted-foreground group-data-[collapsible=icon]/sidebar:size-9 group-data-[collapsible=icon]/sidebar:gap-0 group-data-[collapsible=icon]/sidebar:rounded-full group-data-[collapsible=icon]/sidebar:p-1.25 hover:bg-sidebar-accent hover:text-foreground active:bg-sidebar-accent active:text-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-foreground [&>[data-slot=avatar]]:size-6.5 [&>[data-slot=avatar]]:transition-opacity [&>[data-slot=avatar]]:duration-fast [&>[data-slot=avatar]]:ease-standard hover:[&>[data-slot=avatar]]:opacity-75 [&>[data-slot=avatar]_*]:text-xs [&>span:last-child]:truncate [&>span:last-child]:text-foreground group-data-[collapsible=icon]/sidebar:[&>span:last-child]:hidden",
-        chat: "ps-3 pe-2 group-focus-within/menu-item:pe-9 group-hover/menu-item:pe-9 group-has-data-open/menu-item:pe-9 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground pointer-coarse:pe-9 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:mask-row-fade",
+        chat: "ps-3 pe-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground pointer-fine:group-focus-within/menu-item:pe-9 pointer-fine:group-hover/menu-item:pe-9 pointer-fine:group-has-data-open/menu-item:pe-9 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:mask-row-fade",
         more: "ps-3 pe-2 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent",
       },
     },
@@ -397,12 +399,12 @@ export {
   Sidebar,
   SidebarDrawer,
   SidebarDrawerContent,
+  SidebarDrawerOutlet,
   SidebarDrawerTrigger,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupAction,
   SidebarGroupCollapsible,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
@@ -411,6 +413,6 @@ export {
   SidebarSearchTrigger,
   SidebarTrigger,
   NEW_CHAT_SHORTCUT,
-  TOGGLE_SHORTCUT as TOGGLE_SIDEBAR_SHORTCUT,
+  TOGGLE_SIDEBAR_SHORTCUT,
   useNewChatShortcut,
 }

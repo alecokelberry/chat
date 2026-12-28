@@ -1,6 +1,15 @@
 import type { Locator, Page } from "@playwright/test"
 
-import { expect, send, settled, signInAsDev, test } from "./session"
+import {
+  expect,
+  fakeKeyboard,
+  longPress,
+  questions,
+  send,
+  settled,
+  signInAsDev,
+  test,
+} from "./session"
 
 // The chat screen's feel, as the archived Chat had it: where a new chat's
 // greeting sits, what a tap does to the composer on a phone, the waiting
@@ -255,7 +264,8 @@ test.describe("on a phone", () => {
     await expect(page.getByRole("article", { name: "Reply" })).toContainText(
       "Done."
     )
-    await page.getByRole("button", { name: "Edit" }).tap()
+    await longPress(page, questions(page).first())
+    await page.getByRole("menuitem", { name: "Edit" }).tap()
     const field = page.getByRole("textbox", { name: "Edit question" })
     await expect(field).toBeFocused()
     // The field is out of sight for the frame it takes focus; the keyboard opens after that.
@@ -263,18 +273,15 @@ test.describe("on a phone", () => {
     // Scrolled low on the screen, where the keyboard opens over it: Chromium has none, so this shrinks what
     // ui-sdk's bindViewport measures.
     const height = 300
-    await field.evaluate((el, height) => {
+    await field.evaluate((el) => {
       const log = el.closest("[role=log]")
       const thread = log?.firstElementChild
       if (log && thread instanceof HTMLElement) {
         thread.style.paddingTop = "420px"
         log.scrollTop = 0
       }
-      const visual = window.visualViewport
-      if (visual === null) throw new Error("No visual viewport")
-      Object.defineProperty(visual, "height", { value: height })
-      visual.dispatchEvent(new Event("resize"))
-    }, height)
+    })
+    await fakeKeyboard(page, height)
     await expect(page.locator("html")).toHaveAttribute("data-keyboard-fit")
     // Its Save shows too, clear of the composer.
     const bottomOf = (locator: Locator) =>
@@ -428,6 +435,8 @@ test("Send is named in a tooltip, even before there's anything to send", async (
   // reach its tooltip too.
   await expect(sendButton).toHaveAttribute("aria-disabled", "true")
   await page.getByRole("combobox", { name: "Model" }).focus()
+  // Private sits between the model and Send on a new chat.
+  await page.keyboard.press("Tab")
   await page.keyboard.press("Tab")
   await expect(sendButton).toBeFocused()
   await expect(page.getByRole("tooltip")).toHaveText("Send")
@@ -468,5 +477,32 @@ test.describe("on a phone, with the keyboard up", () => {
     await page.getByRole("button", { name: "Send", exact: true }).tap()
     await expect(message).toHaveValue("")
     await expect(message).toBeFocused()
+  })
+
+  // One tap on the model pill opens the picker, with the draft kept (#522).
+  // On an iPhone the press used to move focus to the pill, which dropped the
+  // keyboard and moved the pill before the tap landed, so it took two. The
+  // press no longer takes focus (`keepFocus`); the keyboard still closes once
+  // the list takes focus, on purpose. Playwright has no iOS keyboard, so this
+  // checks the press is default-prevented and that one tap opens the list.
+  test("one tap on the model pill opens the picker and keeps the draft", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const message = page.getByRole("textbox", { name: "Message" })
+    await message.tap()
+    await message.fill("A draft")
+    const pill = page.getByRole("combobox", { name: /^Model: / })
+    const proceeds = await pill.evaluate((el) =>
+      el.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, cancelable: true })
+      )
+    )
+    expect(proceeds).toBe(false)
+    await pill.tap()
+    await expect(page.locator('[data-slot="select-content"]')).toBeVisible()
+    await page.getByRole("option", { name: "Ultra" }).tap()
+    await expect(pill).toContainText("Ultra")
+    await expect(message).toHaveValue("A draft")
   })
 })

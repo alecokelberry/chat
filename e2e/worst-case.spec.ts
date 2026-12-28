@@ -97,12 +97,12 @@ test.describe("on a phone", () => {
       () => document.documentElement.scrollWidth - window.innerWidth
     )
     expect(overflow).toBeLessThanOrEqual(0)
-    // The title pill stays on one line, clear of the sidebar button and ⋯.
+    // The title pill stays on one line, clear of the sidebar button.
     const pill = await page.locator('[data-slot="header-title"]').boundingBox()
     expect(pill).not.toBeNull()
-    expect(pill?.x).toBeGreaterThanOrEqual(88 - 1)
+    expect(pill?.x).toBeGreaterThanOrEqual(64 - 1)
     expect((pill?.x ?? 0) + (pill?.width ?? 0)).toBeLessThanOrEqual(
-      390 - 88 + 1
+      390 - 16 + 1
     )
     await expect(
       page.getByRole("button", { name: "Chat actions" })

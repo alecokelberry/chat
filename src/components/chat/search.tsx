@@ -1,5 +1,6 @@
-// Search: ⌘K or a search icon opens ui-sdk's Command in a Dialog (a sheet on a phone) through one controller.
+// Search: ⌘K or a search icon opens ui-sdk's Command in a Dialog (a sheet on a phone) through one controller, over the chats.
 // The dialog and list (search-chats.tsx) load when Search is about to open.
+// Letters typed between asking for Search and its field taking focus would land on the page, so they're held for the field.
 import { useRef, useSyncExternalStore, type ComponentProps } from "react"
 
 import {
@@ -7,7 +8,7 @@ import {
   useDialogShortcut,
   type DialogController,
 } from "@/components/ui/dialog"
-import type { ActionTools } from "@/components/chat/search-chats"
+import type { PanelTools } from "@/components/chat/search-actions"
 import { SidebarSearchTrigger } from "@/components/ui/sidebar"
 
 const SEARCH_SHORTCUT = "mod+k"
@@ -35,8 +36,36 @@ const subscribe = (listener: () => void) => {
 export const createSearchController = (): DialogController =>
   createDialogController()
 
-const openSearch = (controller: DialogController) =>
-  void loadList().then(() => controller.open())
+let held: string | undefined
+
+function holdTyping(event: KeyboardEvent) {
+  if (held === undefined || event.isComposing) return
+  if (event.metaKey || event.ctrlKey || event.altKey) return
+  if (event.key.length === 1) held += event.key
+  else if (event.key === "Backspace") held = held.slice(0, -1)
+  else return
+  event.preventDefault()
+  event.stopImmediatePropagation()
+}
+
+/** Ends holding typed letters and returns them; the field calls it as it takes focus. */
+function takeTyping() {
+  window.removeEventListener("keydown", holdTyping, true)
+  const text = held ?? ""
+  held = undefined
+  return text
+}
+
+function openSearch(controller: DialogController) {
+  if (held === undefined && !controller.isOpen()) {
+    held = ""
+    window.addEventListener("keydown", holdTyping, true)
+  }
+  loadList().then(
+    () => void controller.open(),
+    () => void takeTyping()
+  )
+}
 
 export function SearchButton({
   controller,
@@ -66,7 +95,7 @@ export function SearchDialog({
 }: {
   controller: DialogController
   onPick?: () => void
-  tools: ActionTools
+  tools: PanelTools
 }) {
   const content = useRef<HTMLDivElement>(null)
   useDialogShortcut(controller, SEARCH_SHORTCUT, content, "Search", () =>
@@ -84,6 +113,7 @@ export function SearchDialog({
         content={content}
         onPick={onPick}
         tools={tools}
+        takeTyping={takeTyping}
       />
     )
   )

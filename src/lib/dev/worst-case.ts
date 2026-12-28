@@ -2,7 +2,7 @@
 // swaps the chats, account, Library files and messages where each enters the app. Compiled away in production.
 import type { UIMessage } from "ai"
 
-import type { Account } from "@/components/chat/account-menu"
+import type { Account } from "@/components/chat/account-row"
 import type { LibraryItem } from "@/lib/chat/library-items"
 import type { ChatSummary } from "@/lib/chat/store"
 import { devBuild } from "@/lib/dev/dev-build"

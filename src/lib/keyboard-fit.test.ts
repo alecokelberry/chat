@@ -1,7 +1,7 @@
 import { fc, it } from "@fast-check/vitest"
 import { describe, expect, test } from "vitest"
 
-import { keyboardFit } from "@/lib/keyboard-fit"
+import { keyboardFit, keyboardRoom } from "@/lib/keyboard-fit"
 
 const rest = { keyboard: 0, offsetTop: 0, scrollY: 0, scale: 1, height: 714 }
 
@@ -68,6 +68,65 @@ describe("keyboardFit", () => {
       })
       expect(fit.on).toBe(keyboard > 0 || (was && scale === 1 && top > 0))
       expect(fit.top).toBe(top)
+    }
+  )
+})
+
+describe("keyboardRoom", () => {
+  const portrait = { innerWidth: 390, innerHeight: 714, offsetTop: 0 }
+
+  test("is what the keyboard covers", () => {
+    expect(keyboardRoom({ ...portrait, height: 384 })).toBe(330)
+  })
+
+  test("is nothing with no keyboard", () => {
+    expect(keyboardRoom({ ...portrait, height: 714 })).toBe(0)
+  })
+
+  // #545: back in portrait with no keyboard up, iOS reported 240 (Safari) and 92 (the app, panned 62).
+  test("ignores a visual viewport too short for any keyboard", () => {
+    expect(keyboardRoom({ ...portrait, height: 240 })).toBe(0)
+    expect(
+      keyboardRoom({
+        innerWidth: 375,
+        innerHeight: 548,
+        offsetTop: 0,
+        height: 243,
+      })
+    ).toBe(305)
+    expect(
+      keyboardRoom({
+        innerWidth: 390,
+        innerHeight: 812,
+        offsetTop: 62,
+        height: 92,
+      })
+    ).toBe(0)
+  })
+
+  // #545: in landscape the inset (324) was taller than the window (292).
+  test("ignores a keyboard taller than the window", () => {
+    expect(
+      keyboardRoom({
+        innerWidth: 844,
+        innerHeight: 292,
+        offsetTop: 0,
+        height: -32,
+      })
+    ).toBe(0)
+  })
+
+  it.prop([
+    fc.integer({ min: 200, max: 2000 }),
+    fc.integer({ min: 200, max: 2000 }),
+    fc.integer({ min: 0, max: 1000 }),
+    fc.integer({ min: -500, max: 3000 }),
+  ])(
+    "stays within the window",
+    (innerWidth, innerHeight, offsetTop, height) => {
+      const room = keyboardRoom({ innerWidth, innerHeight, offsetTop, height })
+      expect(room).toBeGreaterThanOrEqual(0)
+      expect(room).toBeLessThanOrEqual(innerHeight)
     }
   )
 })

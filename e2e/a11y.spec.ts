@@ -14,10 +14,10 @@ import {
 
 // An accessibility scan (axe-core) of the main screens, at 390 in light and
 // 1440 in dark: sign-in, a new chat, a chat with a markdown reply, the
-// model picker, the chat list's drawer (at 390), a row's menu, the
-// account menu open, attachments (tiles, a question's images and the
+// model picker, the chat list's drawer (at 390), a row's menu,
+// attachments (tiles, a question's images and the
 // viewer), Search open with a query (its preview beside, at 1440) and a
-// result's menu, and Settings open at Account and Usage. It fails on serious or
+// result's menu, and Settings open at Account and scrolled to Usage. It fails on serious or
 // critical WCAG 2.2 AA problems, and says which rule and which elements.
 // Contrast depends on the scheme and structure on the width, so these two
 // pairs (the ones the screenshots use) cover both. The accepted risk: a
@@ -95,10 +95,6 @@ for (const { colorScheme, name, viewport } of pairs) {
       await scan(page)
       await page.keyboard.press("Escape")
       await expect(page.getByRole("menu")).toBeHidden()
-
-      await list.getByRole("button", { name: "Dev", exact: true }).click()
-      await expect(page.getByRole("menu")).toBeVisible()
-      await scan(page)
     })
 
     test("attachments: tiles, a question's images and the viewer", async ({
@@ -159,20 +155,18 @@ for (const { colorScheme, name, viewport } of pairs) {
       if (name === "390")
         await page.getByRole("button", { name: "Open sidebar" }).click()
       await page.getByRole("button", { name: "Dev", exact: true }).click()
-      await page.getByRole("menuitem", { name: "Settings" }).click()
       const settings = page.getByRole("dialog", { name: "Settings" })
       await expect(settings).toBeVisible()
       await scan(page)
-      if (name === "390")
-        await settings.getByRole("tab", { name: "Account" }).click()
       await expect(
         settings.getByRole("button", { name: "Sign out" })
       ).toBeVisible()
       await scan(page)
       // Usage's bar and legend, once loaded.
-      if (name === "390")
-        await settings.getByRole("button", { name: "Back to settings" }).click()
-      await settings.getByRole("tab", { name: "Usage" }).click()
+      await settings
+        .getByRole("region", { name: "Usage" })
+        .locator("h2")
+        .scrollIntoViewIfNeeded()
       await expect(
         settings.locator('[data-slot="usage-bar"]:visible')
       ).toBeVisible()

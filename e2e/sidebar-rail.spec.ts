@@ -69,8 +69,12 @@ test("⌘B or Ctrl+B toggles it at once, even while typing", async ({ page }) =>
 test("an agent can collapse the sidebar", async ({ page }) => {
   await signInAsDev(page)
   const pressed = await page.evaluate(async () => {
+    // The phone drawer's trigger is on the snapshot too (off the page here), so pick the toggle by its exact label.
+    const ref = window.agent
+      .snapshot()
+      .find((entry) => entry.label === "Sidebar" && entry.offPage !== true)?.ref
     const result = await window.agent.act({
-      steps: [{ ref: "Sidebar", action: "press", args: [] }],
+      steps: [{ ref: ref ?? "", action: "press", args: [] }],
     })
     return result.ok
   })

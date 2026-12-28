@@ -7,6 +7,7 @@ import {
   expect,
   expectSignedInAs,
   hydrated,
+  settled,
   sidebar,
   signInAsDev,
   signInAsOwner,
@@ -55,6 +56,7 @@ test("the owner adds a passkey with the setup code and signs in with it", async 
   await context.clearCookies()
   await page.goto("/")
   await expect(page).toHaveURL(/\/sign-in$/)
+  await hydrated(page)
   await page.getByRole("button", { name: "Sign in with passkey" }).click()
   await expectSignedInAs(page, "Alec Okelberry")
 })
@@ -123,19 +125,45 @@ test("a passkey this server doesn't know isn't offered", async ({
   // device uses the real one without asking which.
   await context.clearCookies()
   await page.goto("/sign-in")
+  await hydrated(page)
   await page.getByRole("button", { name: "Sign in with passkey" }).click()
   await expectSignedInAs(page, "Alec Okelberry")
 })
 
 // A session that ends while the app is open (signed out in another tab, or expired): the next page that
 // loads data goes to sign-in, not to an error screen or an empty page.
-test("Library opened after the session ended goes to sign in", async ({
+test.describe(() => {
+  // The list's failed request is logged on its way to sign-in, and the page leaves while a chat's WebSocket is open.
+  test.use({
+    allowedProblems: [
+      /Couldn't load the files|WebSocket connection to .* failed/,
+    ],
+  })
+
+  test("Files opened after the session ended goes to sign in", async ({
+    page,
+    context,
+  }) => {
+    await signInAsDev(page)
+    await hydrated(page)
+    const files = page
+      .getByRole("button", { name: "Files", exact: true })
+      .and(page.locator(":visible"))
+    await expect(files).toBeVisible()
+    await settled(page)
+    await context.clearCookies()
+    await files.click()
+    await expect(page).toHaveURL(/\/sign-in$/)
+  })
+})
+
+test("an old Library link opened after the session ended goes to sign in", async ({
   page,
   context,
 }) => {
   await signInAsDev(page)
   await context.clearCookies()
-  await sidebar(page).getByRole("link", { name: "Library" }).click()
+  await page.goto("/library")
   await expect(page).toHaveURL(/\/sign-in$/)
 })
 
@@ -162,11 +190,114 @@ test.describe(() => {
     await sidebar(page)
       .getByRole("button", { name: "Dev", exact: true })
       .click()
-    await page.getByRole("menuitem", { name: "Settings" }).click()
-    await page
-      .getByRole("dialog", { name: "Settings" })
-      .getByRole("tab", { name: "Usage" })
-      .click()
     await expect(page).toHaveURL(/\/sign-in$/)
+  })
+})
+
+// Each passkey step counts its own requests, so a mistyped key in the limits fails here.
+for (const [path, max] of [
+  ["generate-register-options", 5],
+  ["verify-registration", 10],
+  ["generate-authenticate-options", 10],
+  ["verify-authentication", 10],
+] as const) {
+  test(`${path} is limited per address`, async ({ playwright }) => {
+    // A fresh address each run, so neither the other tests' counts nor a repeated run's are touched.
+    const octet = () => Math.floor(Math.random() * 254) + 1
+    const api = await playwright.request.newContext({
+      baseURL: BASE_URL,
+      extraHTTPHeaders: { "cf-connecting-ip": `10.99.${octet()}.${octet()}` },
+    })
+    const statuses: number[] = []
+    for (let attempt = 0; attempt < max + 2; attempt++) {
+      const request = path.startsWith("generate")
+        ? api.get(`/api/auth/passkey/${path}`)
+        : api.post(`/api/auth/passkey/${path}`, {
+            data: {},
+            headers: { origin: BASE_URL },
+          })
+      statuses.push((await request).status())
+    }
+    expect(statuses.slice(0, max)).not.toContain(429)
+    expect(statuses.slice(max)).toEqual([429, 429])
+    await api.dispose()
+  })
+}
+
+// The page's own chat socket is closed too when its session ends, and its reconnects are refused, which
+// the browser logs; how many depends on timing.
+test.describe(() => {
+  test.use({ allowedProblems: [/WebSocket connection to .* failed/] })
+
+  test("a chat socket left open after sign-out is closed on its next message", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.evaluate(
+      (chat) =>
+        new Promise<void>((resolve, reject) => {
+          const socket = new WebSocket(
+            `${location.origin.replace("http", "ws")}/api/chats/${chat}`
+          )
+          Object.assign(window, { chatSocket: socket })
+          socket.onopen = () => resolve()
+          socket.onerror = () => reject(new Error("socket failed"))
+        }),
+      crypto.randomUUID()
+    )
+    const signedOut = await page.request.post("/api/auth/sign-out", {
+      data: {},
+      headers: { origin: BASE_URL },
+    })
+    expect(signedOut.ok()).toBe(true)
+    const code = page.evaluate(
+      () =>
+        new Promise<number>((resolve, reject) => {
+          const socket: unknown = Reflect.get(window, "chatSocket")
+          if (!(socket instanceof WebSocket)) {
+            reject(new Error("no socket was opened"))
+            return
+          }
+          socket.onclose = (event) => resolve(event.code)
+          socket.send("hello")
+        })
+    )
+    expect(await code).toBe(4401)
+  })
+})
+
+// The page's own chat socket is closed too, and its reconnects are refused, which the browser logs.
+test.describe(() => {
+  test.use({ allowedProblems: [/WebSocket connection to .* failed/] })
+
+  test("a silent chat socket is closed after sign-out too", async ({
+    page,
+  }) => {
+    test.setTimeout(90_000)
+    await signInAsDev(page)
+    await page.evaluate(
+      (chat) =>
+        new Promise<void>((resolve, reject) => {
+          const socket = new WebSocket(
+            `${location.origin.replace("http", "ws")}/api/chats/${chat}`
+          )
+          Object.assign(window, {
+            chatClosed: new Promise<number>((done) => {
+              socket.onclose = (event) => done(event.code)
+            }),
+          })
+          socket.onopen = () => resolve()
+          socket.onerror = () => reject(new Error("socket failed"))
+        }),
+      crypto.randomUUID()
+    )
+    const signedOut = await page.request.post("/api/auth/sign-out", {
+      data: {},
+      headers: { origin: BASE_URL },
+    })
+    expect(signedOut.ok()).toBe(true)
+    // Nothing is sent: the chat's own check, every few seconds on a local run, closes it.
+    const code = await page.evaluate(() => Reflect.get(window, "chatClosed"))
+    expect(code).toBe(4401)
   })
 })

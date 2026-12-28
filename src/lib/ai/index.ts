@@ -189,7 +189,11 @@ export async function nameChat(
       },
     })
     return cleanTitle(text)
-  } catch {
+  } catch (error) {
+    console.error(
+      "Couldn't name the chat:",
+      error instanceof Error ? error.message : String(error)
+    )
     return null
   }
 }

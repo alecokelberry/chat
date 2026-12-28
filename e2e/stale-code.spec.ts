@@ -43,7 +43,6 @@ test("a missing chunk reloads the page once, and the new build loads it", async 
     .getByRole("navigation", { name: "Chats" })
     .getByRole("button", { name: "Dev", exact: true })
     .click()
-  await page.getByRole("menuitem", { name: "Settings" }).click()
   await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
 })
 

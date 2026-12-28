@@ -1,5 +1,6 @@
 // Image viewer: one image full size in a Dialog (a sheet on a phone), opened by a question's thumbnail (chat/attachments.tsx).
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog"
+import { useBackCloses } from "@/lib/back-closes"
 
 function ImageViewer({
   image,
@@ -8,6 +9,7 @@ function ImageViewer({
   image: { url: string; name: string } | null
   onClose: () => void
 }) {
+  useBackCloses(image !== null, onClose)
   return (
     <Dialog
       open={image !== null}
@@ -15,7 +17,7 @@ function ImageViewer({
         if (!open) onClose()
       }}
     >
-      <DialogContent fit>
+      <DialogContent fit className="px-safe">
         <DialogTitle className="shrink-0 truncate px-5 pt-4 pb-3 text-base font-medium">
           {image?.name}
         </DialogTitle>

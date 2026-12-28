@@ -92,6 +92,7 @@ function StatusBarColor() {
     shown.current ??= showing
     if (resolved !== showing || shown.current === resolved) return
     shown.current = resolved
+    refreshSheetScrims()
     return nudgeStatusBar()
   }, [resolved])
   React.useEffect(() => {
@@ -108,6 +109,22 @@ function StatusBarColor() {
     }
   }, [])
   return null
+}
+
+/** ui-sdk copies a sheet's --sheet-backdrop onto its host as a plain color when it opens, so a theme switched with a sheet open would keep the old scrim strength. Each open sheet's copy is read again. */
+function refreshSheetScrims() {
+  for (const sheet of document.querySelectorAll<HTMLElement>(
+    "[data-presentation=sheet]"
+  )) {
+    const host = sheet.parentElement
+    if (host === null || host.style.getPropertyValue("--sheet-backdrop") === "")
+      continue
+    host.style.removeProperty("--sheet-backdrop")
+    host.style.setProperty(
+      "--sheet-backdrop",
+      getComputedStyle(sheet).getPropertyValue("--sheet-backdrop")
+    )
+  }
 }
 
 function pointMetasAt(value: "light" | "dark" | "system") {
@@ -143,19 +160,29 @@ function useToggleTheme() {
   }
 }
 
+/** The light or dark the page shows now, and a setter that flips only when asked for the other one. */
+function useTheme() {
+  const dark = usePreference(colorScheme).resolved === "dark"
+  const toggle = useToggleTheme()
+  return [
+    dark ? "dark" : "light",
+    (next: "light" | "dark") => {
+      if (next !== (dark ? "dark" : "light")) toggle()
+    },
+  ] as const
+}
+
 function useIsDark() {
   return usePreference(colorScheme).resolved === "dark"
 }
 
-/** D flips the theme from anywhere signed in. An open menu takes D as type-ahead, so it holds the key, except the account menu (data-theme-menu). */
+/** D flips the theme from anywhere signed in. An open menu takes D as type-ahead, so it holds the key. */
 function useThemeShortcut() {
   const toggle = useToggleTheme()
   useShortcut("d", toggle, {
     description: "Switch light and dark",
     when: () =>
-      document.querySelector(
-        '[role="dialog"], [role="menu"]:not([data-theme-menu])'
-      ) === null,
+      document.querySelector('[role="dialog"], [role="menu"]') === null,
   })
 }
 
@@ -198,6 +225,7 @@ export {
   THEME_COLOR_SCRIPT,
   useCodeWrap,
   useIsDark,
+  useTheme,
   useThemeShortcut,
   useToggleTheme,
 }

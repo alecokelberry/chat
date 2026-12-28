@@ -4,7 +4,11 @@ import type { Page } from "@playwright/test"
 
 import {
   closeDeleteToast,
+  closeKeyboard,
   expect,
+  hydrated,
+  expectFillsScreen,
+  fakeKeyboard,
   findWords,
   madeUpWord,
   openDrawer,
@@ -12,7 +16,6 @@ import {
   questions,
   replies,
   send,
-  sidebar,
   settled,
   signInAsDev,
   tapInSheet,
@@ -52,9 +55,9 @@ test("⌘K opens Search, typing narrows by title, and Enter opens the chat", asy
   await page.keyboard.press("ControlOrMeta+k")
   await expect(field(page)).toBeFocused()
   await expect(field(page)).toHaveValue("")
-  // Nothing typed: the actions, New Chat highlighted, then the chats.
+  // Nothing typed: the actions, New chat highlighted, then the chats.
   await expect(
-    dialog(page).getByRole("option", { name: "New Chat", exact: true })
+    dialog(page).getByRole("option", { name: "New chat", exact: true })
   ).toHaveAttribute("aria-selected", "true")
   await expect(
     dialog(page).getByRole("group", { name: "Chats" })
@@ -75,7 +78,7 @@ test("⌘K opens Search, typing narrows by title, and Enter opens the chat", asy
 // Grok's palette: actions first, with their keys, then chats with how
 // long ago; Tab jumps to the next section, Shift+Tab back; typing ranks a
 // matching action first, and Enter runs it.
-test("actions come first, Tab moves between sections, and New Chat runs", async ({
+test("actions come first, Tab moves between sections, and New chat runs", async ({
   page,
 }) => {
   await signInAsDev(page)
@@ -86,7 +89,7 @@ test("actions come first, Tab moves between sections, and New Chat runs", async 
   await expect(page).toHaveURL(/\/c\//)
   await page.keyboard.press("ControlOrMeta+k")
   const newChat = dialog(page).getByRole("option", {
-    name: "New Chat",
+    name: "New chat",
     exact: true,
   })
   await expect(newChat).toHaveAttribute("aria-selected", "true")
@@ -115,10 +118,44 @@ test("actions come first, Tab moves between sections, and New Chat runs", async 
   )
 
   await field(page).fill("new ch")
-  await expect(dialog(page).getByRole("option").first()).toHaveText(/^New Chat/)
+  await expect(dialog(page).getByRole("option").first()).toHaveText(/^New chat/)
   await page.keyboard.press("Enter")
   await expect(page).toHaveURL(/\/$/)
   await expect(dialog(page)).toHaveCount(0)
+})
+
+test("Enter on a result leaves focus in the chat's composer (#613)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keep ${word} in mind`)
+  await page.goto("/")
+  await hydrated(page)
+  await findWords(page, word)
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(page).toHaveURL(/\/c\//)
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
+  await page.keyboard.type("hello")
+  await expect(page.getByRole("textbox", { name: "Message" })).toHaveValue(
+    "hello"
+  )
+})
+
+test("picking the chat you're in leaves focus in its composer too (#613)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keep ${word} in mind`)
+  const here = page.url()
+  await findWords(page, word)
+  await page.keyboard.press("ArrowDown")
+  await page.keyboard.press("Enter")
+  await expect(dialog(page)).toHaveCount(0)
+  expect(page.url()).toBe(here)
+  await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
 })
 
 test("⌘K again or Escape closes it, even with text typed", async ({ page }) => {
@@ -193,6 +230,69 @@ test("no match says so", async ({ page }) => {
   await field(page).fill("zzqxv")
   await expect(dialog(page)).toContainText("No chats match “zzqxv”")
   await expect(dialog(page).getByRole("option")).toHaveCount(0)
+})
+
+// ?data=empty is the dev preview of an account with nothing: one plain sentence, no empty "Chats" heading.
+test("with no chats at all Search says so in one sentence", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInAsDev(page)
+  await page.goto("/?data=empty")
+  await hydrated(page)
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(dialog(page)).toContainText("Chats you start show up here.")
+  await expect(dialog(page)).not.toContainText("No chats match")
+  await expect(dialog(page).getByRole("group", { name: "Chats" })).toHaveCount(
+    0
+  )
+})
+
+test.describe("a query nothing matches", () => {
+  test.use({ viewport: { width: 1024, height: 700 } })
+
+  test("leaves the preview empty and wraps inside the list's column", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    // An action highlighted, so the preview says what it does ...
+    await field(page).fill("settings")
+    const preview = dialog(page).getByRole("region", { name: "Preview" })
+    await expect(preview).toContainText("Account, appearance")
+    // ... until nothing is listed (#597, #615).
+    const long = "x".repeat(300)
+    await field(page).fill(long)
+    const empty = dialog(page).getByText("No chats match")
+    await expect(empty).toBeVisible()
+    await expect(preview).toHaveText("")
+    // The line wraps in its own column (#614), clear of the preview.
+    const [line, pane] = await Promise.all([
+      empty.boundingBox(),
+      preview.boundingBox(),
+    ])
+    expect((line?.x ?? 0) + (line?.width ?? 0)).toBeLessThanOrEqual(
+      pane?.x ?? 0
+    )
+  })
+})
+
+test.describe("a search that fails", () => {
+  test.use({ allowedProblems: [/status of 500/] })
+
+  test("drops the matches of the query before it (#596)", async ({ page }) => {
+    await signInAsDev(page)
+    const word = madeUpWord()
+    await chatSaying(page, `Remember ${word} please`)
+    await findWords(page, word)
+    await expect(messages(page).getByRole("option")).toHaveCount(1)
+    await page.route("**/_serverFn/**", (route) =>
+      route.fulfill({ status: 500, body: "boom" })
+    )
+    await field(page).fill(`${word}z`)
+    await expect(dialog(page)).toContainText("Couldn’t search messages")
+    await expect(messages(page).getByRole("option")).toHaveCount(0)
+  })
 })
 
 test("a word from a question or a reply finds its chat, with the line", async ({
@@ -373,6 +473,21 @@ test("a highlighted action says what it does in the same pane, and the dialog ne
   expect(await dialog(page).boundingBox()).toEqual(before)
 })
 
+test("Shift+F10 opens the highlighted result's actions from the field (#601)", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const word = madeUpWord()
+  await chatSaying(page, `Keyboard ${word} actions`)
+  await findWords(page, word)
+  await page.keyboard.press("Shift+F10")
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toBeVisible()
+  await expect(page.getByRole("menuitem", { name: "Delete" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("menuitem", { name: "Rename" })).toHaveCount(0)
+  await expect(dialog(page)).toBeVisible()
+})
+
 test("a result's … renames its chat in the field's place, and deletes it", async ({
   page,
 }) => {
@@ -435,7 +550,8 @@ test.describe("on a touch phone", () => {
     page,
   }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Search" }).tap()
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
     const sheet = page.locator('[data-slot="dialog-content"]')
     await tapInSheet(sheet, field(page))
     const viewport = page.viewportSize()
@@ -462,11 +578,32 @@ test.describe("on a touch phone", () => {
     await expect.poll(async () => (await box()).height).toBeCloseTo(600, 0)
   })
 
+  // #545: after turning the phone, iOS reported a visual viewport 474px too short with no keyboard up, and Search shrank to 240px.
+  test("Search keeps the screen when iOS reports a visual viewport no keyboard could make", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
+    const sheet = page.locator('[data-slot="dialog-content"]')
+    await tapInSheet(sheet, field(page))
+    await expectFillsScreen(sheet)
+    const height = () =>
+      sheet.evaluate((el) => el.getBoundingClientRect().height)
+    await fakeKeyboard(page, 500)
+    await expect.poll(height).toBeLessThan(550)
+    await fakeKeyboard(page, 240)
+    await expectFillsScreen(sheet)
+    await closeKeyboard(page)
+    await expectFillsScreen(sheet)
+  })
+
   test("a clear button shows only with text, empties the field and keeps focus", async ({
     page,
   }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Search" }).tap()
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
     const sheet = page.locator('[data-slot="dialog-content"]')
     await tapInSheet(sheet, field(page))
     const clear = sheet.getByRole("button", { name: "Clear text" })
@@ -480,20 +617,26 @@ test.describe("on a touch phone", () => {
 
   test("the sheet's X closes it and hands focus back", async ({ page }) => {
     await signInAsDev(page)
-    const opener = page.getByRole("button", { name: "Search" }).first()
-    await opener.tap()
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
     const sheet = page.locator('[data-slot="dialog-content"]')
     await expect(sheet).toBeVisible()
+    // The drawer closes as Search opens, so closing Search shows the chat.
+    await expect(drawer).toHaveCount(0)
     await sheet.getByRole("button", { name: "Close" }).tap()
     await expect(sheet).toBeHidden()
-    await expect(opener).toBeFocused()
+    await expect(
+      page.getByRole("button", { name: "Open sidebar" })
+    ).toBeFocused()
   })
 
-  test("the header's icon opens a sheet, and so does the drawer's, over it", async ({
+  test("the drawer's Search opens a sheet over it, and the header has none", async ({
     page,
   }) => {
     await signInAsDev(page)
-    await page.getByRole("button", { name: "Search" }).tap()
+    await expect(page.getByRole("button", { name: "Search" })).toHaveCount(0)
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Search" }).tap()
     await expect(page.locator('[data-slot="dialog-content"]')).toHaveAttribute(
       "data-presentation",
       "sheet"
@@ -503,31 +646,27 @@ test.describe("on a touch phone", () => {
     await dialog(page).getByRole("option", { name: "Seeded kept title" }).tap()
     await expect(page).toHaveURL(/\/c\/00000000-0000-4000-8000-000000000006$/)
     // No room for a preview beside the list.
-    await page.getByRole("button", { name: "Search" }).tap()
+    await (await openDrawer(page)).getByRole("button", { name: "Search" }).tap()
     await expect(dialog(page).getByRole("option").first()).toBeVisible()
     await expect(
       dialog(page).getByRole("region", { name: "Preview" })
     ).toBeHidden()
     await page.keyboard.press("Escape")
 
-    // From the drawer, Search opens over it: closing Search goes back to
-    // the drawer, and picking a chat closes both.
-    const drawer = await openDrawer(page)
-    const drawerSearch = drawer.getByRole("button", { name: "Search" })
-    await drawerSearch.tap()
+    // Search closes the drawer as it opens: closing Search leaves the chat,
+    // and picking a chat shows it.
+    await (await openDrawer(page)).getByRole("button", { name: "Search" }).tap()
     await expect(dialog(page)).toBeVisible()
-    await expect(drawer).toBeVisible()
+    await expect(drawer).toHaveCount(0)
     await page.keyboard.press("Escape")
     await expect(dialog(page)).toHaveCount(0)
-    await expect(drawer).toBeVisible()
 
-    await drawerSearch.tap()
+    await (await openDrawer(page)).getByRole("button", { name: "Search" }).tap()
     await tapInSheet(page.locator('[data-slot="dialog-content"]'), field(page))
     await field(page).fill("seeded pinned")
     await dialog(page).getByRole("option", { name: "Seeded pinned" }).tap()
     await expect(page).toHaveURL(/\/c\/00000000-0000-4000-8000-000000000005$/)
     await expect(dialog(page)).toHaveCount(0)
-    await expect(drawer).toHaveCount(0)
   })
 })
 
@@ -555,8 +694,8 @@ test("an agent can search and open a chat", async ({ page }) => {
     await refOf("Search")
   )
   // The list's code loads as Search opens.
-  await expect.poll(() => refOf("Search chats and actions")).not.toBe("")
-  const search = await refOf("Search chats and actions")
+  await expect.poll(() => refOf("Search chats")).not.toBe("")
+  const search = await refOf("Search chats")
   const searched = await page.evaluate(
     (ref) =>
       window.agent.act({
@@ -573,8 +712,8 @@ test("an agent can search and open a chat", async ({ page }) => {
   await expect(dialog(page)).toHaveCount(0)
 })
 
-// The palette's other actions (search-chats.tsx's ACTIONS), found by
-// typing and run with Enter, each closing Search.
+// A computer's palette keeps three actions (search-actions.tsx's ACTIONS), found by typing and run with Enter, each
+// closing Search. A phone's Search only searches.
 test.describe("actions", () => {
   test.use({ viewport: { width: 1440, height: 900 } })
 
@@ -590,76 +729,122 @@ test.describe("actions", () => {
     await expect(dialog(page)).toHaveCount(0)
   }
 
-  test("Change theme flips light and dark, and Sign out lands on /sign-in", async ({
+  test("a computer's palette lists New chat, Settings, Switch theme and Toggle sidebar, and nothing else", async ({
     page,
   }) => {
     await signInAsDev(page)
-    const html = page.locator("html")
-    const before = await html.getAttribute("data-color-scheme")
-    await run(page, "theme", "Change theme")
-    await expect(html).not.toHaveAttribute("data-color-scheme", before ?? "")
-
-    // Sign out ends the session and lands on sign-in.
-    await run(page, "sign out", "Sign out")
-    await expect(page).toHaveURL(/\/sign-in$/)
+    await page.keyboard.press("ControlOrMeta+k")
+    await expect(field(page)).toBeFocused()
+    await expect(
+      dialog(page).getByRole("group", { name: "Actions" }).getByRole("option")
+    ).toHaveText([/^New chat/, /^Settings/, /^Switch theme/, /^Toggle sidebar/])
   })
 
-  test("Open settings opens Settings", async ({ page }) => {
+  test("Switch theme flips light and dark", async ({ page }) => {
     await signInAsDev(page)
-    await run(page, "settings", "Open settings")
+    const html = page.locator("html")
+    const before = await html.getAttribute("data-color-scheme")
+    await run(page, "theme", "Switch theme")
+    await expect(html).not.toHaveAttribute("data-color-scheme", before ?? "")
+  })
+
+  test("Settings opens Settings", async ({ page }) => {
+    await signInAsDev(page)
+    await run(page, "settings", "Settings")
     await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
   })
 
-  test("Toggle sidebar collapses the rail and back", async ({ page }) => {
-    await signInAsDev(page)
-    await expect(sidebar(page)).not.toHaveAttribute("data-collapsible")
-    await run(page, "toggle", "Toggle sidebar")
-    await expect(sidebar(page)).toHaveAttribute("data-collapsible", "icon")
-    await run(page, "toggle", "Toggle sidebar")
-    await expect(sidebar(page)).not.toHaveAttribute("data-collapsible")
-  })
-
-  test("a phone's palette has no Toggle sidebar", async ({ page }) => {
+  test("a phone's Search has no actions, and opens on the recent chats", async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await signInAsDev(page)
     await page.keyboard.press("ControlOrMeta+k")
     await expect(
-      dialog(page).getByRole("option", { name: "Change theme" })
-    ).toBeVisible()
+      dialog(page).getByRole("group", { name: "Chats" })
+    ).toContainText("Seeded pinned")
     await expect(
-      dialog(page).getByRole("option", { name: "Toggle sidebar" })
+      dialog(page).getByRole("group", { name: "Actions" })
     ).toHaveCount(0)
+    for (const name of [
+      "New chat",
+      "Files",
+      "Switch theme",
+      "Toggle sidebar",
+      "Settings",
+      "Show usage",
+      "Sign out",
+    ])
+      await expect(
+        dialog(page).getByRole("option", { name, exact: true })
+      ).toHaveCount(0)
   })
 })
 
+// Letters typed before the field takes focus (on a first open, while Search's code loads) belong in the field, not on the page.
 test.describe("typing at once", () => {
-  test.use({
-    viewport: { width: 390, height: 844 },
-    hasTouch: true,
-    isMobile: true,
+  /** Holds Search's lazy chunk until the returned function is called. */
+  async function holdSearchCode(page: Page) {
+    let release = () => {}
+    const released = new Promise<void>((resolve) => (release = resolve))
+    await page.route("**/assets/search-chats-*.js", async (route) => {
+      await released
+      await route.continue()
+    })
+    return release
+  }
+
+  test("⌘K keeps every letter typed while Search loads", async ({ page }) => {
+    const release = await holdSearchCode(page)
+    await signInAsDev(page)
+    await page.keyboard.press("ControlOrMeta+k")
+    await page.keyboard.type("seed")
+    await expect(field(page)).toHaveCount(0)
+    release()
+    await expect(field(page)).toBeFocused()
+    await expect(field(page)).toHaveValue("seed")
   })
 
-  for (const open of ["first", "again"]) {
-    test(`on a phone keeps every letter typed right after opening (${open} open)`, async ({
-      page,
-    }) => {
+  test.describe("on a phone", () => {
+    test.use({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      isMobile: true,
+    })
+
+    test("keeps every letter typed while Search loads", async ({ page }) => {
+      const release = await holdSearchCode(page)
       await signInAsDev(page)
-      const opener = page.getByRole("button", { name: "Search" }).first()
-      if (open === "again") {
-        await opener.tap()
-        await expect(field(page)).toBeVisible()
-        await page.keyboard.press("Escape")
-        await expect(dialog(page)).toHaveCount(0)
-      }
-      const cdp = await page.context().newCDPSession(page)
-      await cdp.send("Emulation.setCPUThrottlingRate", { rate: 25 })
-      await opener.tap()
-      await expect(field(page)).toBeFocused()
-      await page.keyboard.type("seed", { delay: 25 })
+      const drawer = await openDrawer(page)
+      await drawer.getByRole("button", { name: "Search" }).tap()
+      await page.keyboard.type("seed")
+      await expect(field(page)).toHaveCount(0)
+      release()
       await expect(field(page)).toHaveValue("seed")
       // Nor does the sheet settling afterwards empty it.
       await settled(page)
       await expect(field(page)).toHaveValue("seed")
     })
-  }
+
+    test("keeps every letter typed right after reopening", async ({ page }) => {
+      await signInAsDev(page)
+      await (
+        await openDrawer(page)
+      )
+        .getByRole("button", { name: "Search" })
+        .tap()
+      await expect(field(page)).toBeFocused()
+      await page.keyboard.press("Escape")
+      await expect(dialog(page)).toHaveCount(0)
+      await (
+        await openDrawer(page)
+      )
+        .getByRole("button", { name: "Search" })
+        .tap()
+      await page.keyboard.type("seed")
+      await expect(field(page)).toHaveValue("seed")
+      await settled(page)
+      await expect(field(page)).toHaveValue("seed")
+    })
+  })
 })

@@ -134,7 +134,7 @@ test.describe("signing out", () => {
     await sidebar(page)
       .getByRole("button", { name: "Dev", exact: true })
       .click()
-    await page.getByRole("menuitem", { name: "Sign out" }).click()
+    await page.getByRole("button", { name: "Sign out" }).click()
     await expect(page).toHaveURL(/\/sign-in$/)
     expect(sockets.length).toBeGreaterThan(0)
     await expect.poll(() => sockets.every((s) => s.closed)).toBe(true)
@@ -150,7 +150,7 @@ test("a private chat's socket closes when its page is left", async ({
   await expect(
     page.getByRole("button", { name: "Private chat" })
   ).toHaveAttribute("aria-pressed", "true")
-  await expect(page.getByText("appear in your history")).toBeVisible()
+  await expect(page.getByText("gone when you leave")).toBeVisible()
   const sockets: { closed: boolean }[] = []
   page.on("websocket", (socket) => {
     const entry = { closed: false }

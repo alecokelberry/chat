@@ -1,6 +1,6 @@
 # DESIGN.md
 
-Quiet and warm. The sidebar, the chat and its menus are near-monochrome, and the reply is what you look at. Light and dark, one responsive layout from 390px up.
+Quiet and neutral. The sidebar, the chat and its menus are near-monochrome, and the reply is what you look at. Light and dark, one responsive layout from 390px up.
 
 Values live in `src/styles/app.css`, and how each component works lives in a comment at the top of its file. This file holds the rules and the taste, and lint enforces what it can.
 
@@ -21,14 +21,14 @@ Every value is a named token in `src/styles/app.css` (`:root`, its `dark` varian
 
 ## Colors
 
-Semantic tokens only; no `dark:` color overrides. Everything is near-monochrome except:
+Semantic tokens only; no `dark:` color overrides. The palette is neutral grays: `#f9f8f7` with ink `#2c2c2b` in light, and `#1e1d1d` with `#e6e5e3` in dark, the `popover` a step darker than the page in dark so menus and the phone drawer read as their own layer. Everything is near-monochrome except:
 
-- **Accent** (`send`, pink unless Settings › Appearance picks another): the send button, New Chat's plus (Grok's is blue), the sign-in pill's go circle and selection, nothing else. Each choice is a light and a dark color that keep 3:1 against the send button's ink (`src/lib/accent.ts`). Focus is the stock gray `ring`, for keyboard focus only.
+- **Accent** (`send`, pink unless Settings › Appearance picks another): the send button, New Chat's plus (Grok's is blue), the sign-in pill's go circle and selection, and a streaming reply's caret, nothing else. Each choice is a light and a dark color that keep 3:1 against the send button's ink (`src/lib/accent.ts`). Focus is the stock gray `ring`, for keyboard focus only.
 - **Status** (`destructive`): the shell's own feedback, never data. A success or warning color comes back with the first feature that needs one.
 
 ## Type
 
-Geist and Geist Mono, both variable. Six sizes: `text-xs` 12/16, `label` 13/20 (sidebar section labels and the Chats header), `sm` 14/20 (sidebar rows, New Chat), `base` 15/24, `2xl` 20/26 and `3xl` 28/36. The sidebar's sizes are Grok's, measured on grok.com. Two weights: `font-normal` (425) and `font-medium` (525). Small sizes track slightly open (+0.01em at 12px), and display sizes sit at 0. App code never sets `leading-*` or `tracking-*`. Chat prose is `typeset typeset-docs` (`src/styles/`), the one place bold is used, at 650. Text fields on touch screens stay at 16px. Sizes are in rem, so they follow the browser's text size.
+Geist and Geist Mono, both variable; large titles (the new chat greeting, Settings' title, error headings) are Geist too, no serif. Six sizes: `text-xs` 12/16, `label` 13/20 (sidebar section labels and the Chats header), `sm` 14/20 (sidebar rows, New Chat), `base` 15/24, `2xl` 20/26 and `3xl` 28/36. The sidebar's sizes are Grok's, measured on grok.com. Two weights: `font-normal` (425) and `font-medium` (525). Small sizes track slightly open (+0.01em at 12px), and display sizes sit at 0. App code never sets `leading-*` or `tracking-*`. Chat prose is `typeset typeset-docs` (`src/styles/`), the one place bold is used, at 650. Text fields on touch screens stay at 16px. Sizes are in rem, so they follow the browser's text size.
 
 ## Motion
 
@@ -47,6 +47,7 @@ Motion is quick and functional.
 | An icon swap, like Copy turning into a check (`transition-swap`: fade and scale)                            | `duration-base` 180ms    | `ease-standard`   |
 | The theme's sun and moon trading places (`transition-spin`)                                                 | `duration-spin` 300ms    | `ease-standard`   |
 | A chevron turning as its part opens                                                                         | `duration-fast` 120ms    | `ease-standard`   |
+| A streaming reply's new words (`word-in`, a one-way entrance; Reduce Motion: none)                          | `duration-base` 180ms    | `ease-standard`   |
 | Jump to latest (fade, 95% zoom and a rise, like a menu)                                                     | `duration-menu` 120ms    | `ease-decelerate` |
 
 - Use transitions, not keyframes, so motion can be interrupted: `popup-motion` (menus, tooltips, popovers, the combobox and date picker), dialog scrims, the toast stack and sheets all stay transitions (or ui-sdk's own translate), because tw-animate-css's `animate-out` starts from the resting style, so closing a popup mid-open flashes back to full opacity (measured). `tw-animate-css` (imported in `app.css`) is for shadcn registry parts that nothing interrupts, such as an accordion or a one-way entrance; when `shadcn add` brings a popup file with `animate-in`/`animate-out`, swap them for `popup-motion`. Under reduced motion they take the `motion-safe:` prefix (`motion-safe:animate-in`), so nothing moves and the part simply appears; a lint rule on `animate-in` would also flag those allowed uses, so review checks it. The exception is a loop that shows work under way (the spinner, the "Thinking" shimmer, a streaming reply's caret breathing once a second), which nothing interrupts. Under reduced motion these loops hold still.
@@ -61,7 +62,8 @@ Motion is quick and functional.
 
 WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the rest by hand.
 
-- **Audits:** `e2e/a11y.spec.ts` scans sign-in, a new chat, a markdown reply and the account menu with axe, at 390 in light and 1440 in dark (contrast follows the scheme, structure the width), and fails on serious or critical WCAG 2.2 AA problems. A new screen adds itself to it when it lands.
+- **Settings:** one page with no search: a profile header, then small muted group headings (Appearance, Chats, Usage) over Cards of rows, and Sign out once as a full-width button at the bottom. A choice between two words is a Segmented Control (Theme, Sort by), never a lone icon. A row has one description, and none that repeats its name.
+- **Audits:** `e2e/a11y.spec.ts` scans sign-in, a new chat, a markdown reply and Settings with axe, at 390 in light and 1440 in dark (contrast follows the scheme, structure the width), and fails on serious or critical WCAG 2.2 AA problems. A new screen adds itself to it when it lands.
 
 - **Focus:** a solid 2px `ring` (3.5:1 light, 3.7:1 dark) on keyboard focus only, and the same 2px for an invalid field. Never a soft glow under 3:1. `outline-hidden` keeps an outline in forced colors.
 - **Skip to content:** the first Tab on a signed-in page shows a pill at the top left that moves focus to the page's `<main id="main">` (`ui/skip-link.tsx`). A new signed-in page's `main` takes `id="main" tabIndex={-1}`.
@@ -69,13 +71,15 @@ WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the re
 - **Text:** every word is 4.5:1, labels and placeholders included: the quietest ink is `muted-foreground` (and `sidebar-muted` for section labels), 5.0:1 light and 5.8:1 dark. Red text on a red tint is `destructive-foreground`.
 - **Wrapping:** headings balance and paragraphs wrap pretty (`text-wrap`, set once in app.css).
 - **Transparency:** under `prefers-reduced-transparency` nothing blurs. Panels are opaque, so menus never use `backdrop-blur`. The two things that float over scrolling content are the exception, and both go opaque under it (the `reduced-transparency:` variant): glass buttons and the header's blur edge. iOS Safari doesn't support `prefers-reduced-transparency`, so on an iPhone they always blur; there is no setting for it.
-- **Glass:** what floats over content (the header's buttons, Jump to latest, a viewer's arrows) is a round Button `variant="glass"` (`size="glass"` is 40px with a 48px touch area): `popover` at 60% under a 16px blur, the `tooltip` hairline shadow and a `border-strong` ring, which keeps it visible in dark. Header buttons: sidebar and search on a phone, Chat actions, Private. Under the header, the thread fades under a blur edge (`MessageScroller`) that is there only while something is scrolled under it, and a forced-colors screen draws a rule instead. Jump to latest sits at the end of the composer's column, 12px above the composer; on a phone it overlaps the right of the last lines, which the blur keeps readable.
-- **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it.
+- **Glass:** what floats over content (the header's buttons, Jump to latest, a viewer's arrows) is a round Button `variant="glass"` (`size="glass"` is 40px with a 48px touch area): `popover` at 60% under a 16px blur, the `tooltip` hairline shadow and a `border-strong` ring, which keeps it visible in dark. Header buttons: the sidebar on a phone (Search is only in the drawer), Chat actions, Private. Under the header, the thread fades under a blur edge (`MessageScroller`) that is there only while something is scrolled under it, and a forced-colors screen draws a rule instead. Jump to latest sits at the end of the composer's column, 12px above the composer; on a phone it overlaps the right of the last lines, which the blur keeps readable.
+- **State in the URL:** a view you'd want to come back to lives in the query string, so reload, Back and links keep it. The exception is a dialog's inside, Files' tab and name: a dialog is not an address, so they live in Files and start fresh each time it opens (an old `/library?tab=&q=` link still opens it on them).
 - **Copy:** loading states and placeholders end in "…" (`Loading…`, `Ask anything…`).
 
 ## Components
 
-`src/components/ui` holds every part, in shadcn's file shapes on ui-sdk (`docs/decisions.md` says why each is as it is). Feature parts live in `components/chat`, `budget`, `library` and `settings`.
+`src/components/ui` holds every part, in shadcn's file shapes on ui-sdk (`docs/decisions.md` says why each is as it is). Feature parts live in `components/chat`, `library` (Files) and `settings`.
+
+Every control appears once: Search, New Chat, Private, Settings and Sign out each have one place on a screen (the Dec 24 design review), so a new control replaces or joins an existing one, never repeats it.
 
 - **From shadcn's registry, restyled:** Attachment, Avatar, Bubble, Card, Code Block (shell only), Dropdown Menu (names only), Empty, Input Group, Item, Message, Popover, Sidebar (names and attributes only), Tabs, Toast, Toggle, Toggle Group, Trace.
 - **Ours, same names as shadcn's:** Button, Command, Dialog, Field, Kbd, Spinner, Tooltip, and the Message Scroller. The registry's versions would drop the phone sheet, keyboard lift, windowed rows, shortcut hints or a smooth long-chat scroll.
@@ -87,23 +91,23 @@ Every control is a ui-sdk part, so keyboards, screen readers and agents all see 
 
 - **Names:** every control has one, from its label part or `aria-label` on an icon-only one. Labels differ where they sit, so a row's menu is "Actions for <chat title>", not "Actions".
 - **State:** style from `data-slot` and state attributes, and animate popups with `data-starting-style` and `data-ending-style` from `--transform-origin`. An async action returns its Promise, so the part shows `data-pending` itself.
-- **Phones:** Menu, Select, Popover and Dialog take `presentation="auto"`, a sheet on a phone. A Dialog's sheet holding a text field is nearly the visible height (`sheet-tall`) and is lifted above the keyboard by ui-sdk. Search is the exception: its phone sheet is a whole screen (`screen`: the visible height, square, page-colored, no handle and no dim, since no page shows behind it), with a glass search field, a clear button inside it (only with text) and a glass X; the status bar keeps the page color under it. A sheet moves only by ui-sdk's own translate: no fade, zoom, shadow or blur of ours animates while it slides (the archived Chat's sheets felt laggy on an iPhone). Menu and Select sheets sit on the screen's bottom edge, never lifted for a keyboard (they hold no text field). The one shadow is still: `sheet-bleed` carries the sheet's fill far past its bottom edge, so iOS's bounce on a drag up shows more sheet, never the page. The phone sidebar is a Drawer from `start`.
+- **Phones:** Menu, Select, Popover and Dialog take `presentation="auto"`, a sheet on a phone. A Dialog's sheet holding a text field is nearly the visible height (`sheet-tall`) and is lifted above the keyboard by ui-sdk. Search is the exception: its phone sheet is a whole screen (`screen`: the visible height, square, page-colored, no handle and no dim, since no page shows behind it), with a glass search field, a clear button inside it (only with text) and a glass X; the status bar keeps the page color under it. A sheet moves only by ui-sdk's own translate: no fade, zoom, shadow or blur of ours animates while it slides (the archived Chat's sheets felt laggy on an iPhone). Menu and Select sheets sit on the screen's bottom edge, never lifted for a keyboard (they hold no text field). The one shadow is still: `sheet-bleed` carries the sheet's fill far past its bottom edge, so iOS's bounce on a drag up shows more sheet, never the page. The phone sidebar is a Drawer from `start`, 83% of the screen wide (at most 22rem), that pushes the chat aside by its own width (a `DrawerOutlet` around the page, following the finger) instead of dimming it: its backdrop is clear and only catches taps, so the status bar keeps the page color. New Chat sits at the drawer's bottom, right of the account button; Search stays at its top.
 - **Lists of options:** a listbox (Search's Command) holds only options. A result's … (CommandRow) is for the pointer: hidden from assistive tech and out of the tab order, since the sidebar's row and the chat's header hold the same actions; its menu renders outside the list, and a rename takes the search field's place (CommandFieldEdit).
 - **Agents:** a destructive or sending action carries `data-agent-confirm="<what it does>"`; private text carries `data-agent-hidden`. In dev, `window.agent.snapshot()` lists every control and `window.agent.act()` drives it: use it to check a screen.
 - **Icons:** all lucide, default 2px stroke, sized by where they sit (14 row actions, 16 menus, 18 palette rows, 20 nav rows and icon buttons). One icon per meaning: a chat is the round speech bubble (`ChatIcon`) and a private chat the dashed circle (`PrivateChatIcon`), both from `components/ui/chat-icons.ts`, and New Chat is the pink plus glyph (`NewChatGlyph`) wherever it is a row. Lint stops lucide's own message and dashed-circle icons elsewhere.
-- **Composer:** always two rows, empty or full: the text on top, then + and the model pill on the left and Send on the right. A new chat docks it at the bottom, as a saved chat does, with the greeting and the starters stacked above it and the Private note under it; it grows upward as text is typed. (Grok's thumb-reach layout.)
+- **Composer:** always two rows, empty or full: the text on top, then + and the model pill on the left and Send on the right. A new chat docks it at the bottom, as a saved chat does, with the starters right above it and the greeting (and the Private note under it) centered, both ways, in the space above the starters, so the top of the screen isn't blank; it grows upward as text is typed. (Grok's thumb-reach layout.)
 - **Starters:** three quiet rows above a new chat's composer, each a 20px icon then the words, left-aligned, at least 40px tall (a long one wraps) with 12px corners, not chips (a Button `starter`). A tap puts the words in the composer and focuses it, sending nothing. They go once there's a draft or a file, so the composer has the room, and return when it's cleared.
 - **Attachments:** the + at the composer's start is a plain button that opens the system picker at once (no menu, which on an iPhone would show iOS's own after it); paste and a drop anywhere on the page add files too, a dimmed overlay saying "Drop to attach" while files are dragged. Attached files are FileInput items above the text: 56px tiles with 12px corners (an image's thumbnail, a document's 176px Attachment), each with a 20px ✕ on its top corner, in a row that scrolls sideways and fades at its ends, never widening the composer. A sent question shows its images as 64px (80px on a computer) thumbnail Buttons above the bubble, each opening an ImageViewer (a Dialog sized to the image, a sheet on a phone), and its documents as Attachments. A long file name gives way in the middle, keeping its end.
-- **Global parts** arrive with their first use: `Preferences` with `createColorScheme` for the theme (replacing the fixed `data-color-scheme`), `OverlayHost` for toasts (`ui/toast.tsx`, shadcn's Toaster shape on OverlayHost: always dark, 356px at the bottom right, at the top on a phone, no close button) and later `confirm()`, `ScrollArea` under the thread's `MessageScroller` (`role="log"`), which opens at your last message rather than sticking to the end.
+- **Global parts** arrive with their first use: `Preferences` with `createColorScheme` for the theme (replacing the fixed `data-color-scheme`), `OverlayHost` for toasts (`ui/toast.tsx`, shadcn's Toaster shape on OverlayHost: always dark, 356px at the bottom right, between the gutters at the bottom on a phone (a dark toast at the top turns Safari's status bar black), no close button) and later `confirm()`, `ScrollArea` under the thread's `MessageScroller` (`role="log"`), which opens at your last message rather than sticking to the end.
 
 ## Screens
 
-| Screen   | Answers                                     |
-| -------- | ------------------------------------------- |
-| New chat | What can I ask?                             |
-| Chat     | The reply, and what the model did to get it |
-| Library  | Where's that file I sent?                   |
-| Sign-in  | One tap: your passkey                       |
+| Screen   | Answers                                                |
+| -------- | ------------------------------------------------------ |
+| New chat | What can I ask?                                        |
+| Chat     | The reply, and what the model did to get it            |
+| Files    | Where's that file I sent? (its own row under New Chat) |
+| Sign-in  | One tap: your passkey                                  |
 
 ## Taste
 
@@ -112,7 +116,7 @@ What Alec picked and why. New work starts here.
 - Likes: simple and beautiful over informative-looking. Room around things. Color wherever it means something.
 - Dislikes: the generic dashboard look; alerts and verdicts of any kind; glow, gradient fills, pulsing dots and other AI slop.
 - One look across the app: options differ in form, never in type, color and feel. The look can change as a whole when he agrees.
-- The look (Nov 20): Grok's. Warm ink (`#2c2c2b` on `#f9f8f7`, `#e6e5e3` on `#1e1d1d`) and warm alpha tints; the sidebar is the same plane as the page; menus and the composer are a raised `popover`/`surface`. The archived Chat's DESIGN.md has the per-component measurements; bring each in with its component.
+- The look (Nov 20): Grok's. Neutral ink (`#2c2c2b` on `#f9f8f7`, `#e6e5e3` on `#1e1d1d`) and alpha tints; the sidebar is the same plane as the page; menus and the composer are a raised `popover`/`surface`. The archived Chat's DESIGN.md has the per-component measurements; bring each in with its component.
 - Works best: one change shown at a time, then his reaction. A direction he likes gets refined, not replaced.
 
 ## Phones

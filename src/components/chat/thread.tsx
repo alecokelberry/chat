@@ -47,7 +47,7 @@ function loadReply() {
   return lazy(() => reply)
 }
 
-const textOf = (message: UIMessage) =>
+export const textOf = (message: UIMessage) =>
   message.parts.map((part) => (part.type === "text" ? part.text : "")).join("")
 
 const thoughtsOf = (message: UIMessage) =>
@@ -127,7 +127,14 @@ export function Thread({
           </MessageScrollerItem>
         )
       )}
-      {waiting && <PendingReply />}
+      {waiting && error === undefined && <PendingReply />}
+      {error === undefined && (
+        <Unanswered
+          last={busy ? undefined : last}
+          stopped={stopped}
+          onRetry={onRetry}
+        />
+      )}
       {error !== undefined && (
         <div
           role="alert"
@@ -147,6 +154,37 @@ export function Thread({
         </div>
       )}
     </MessageScroller>
+  )
+}
+
+// A question with no reply under it: stopped before the first word, or never answered.
+function Unanswered({
+  last,
+  stopped,
+  onRetry,
+}: {
+  last: UIMessage | undefined
+  stopped: boolean
+  onRetry: () => void
+}) {
+  if (last === undefined || (last.role !== "user" && !isBlank(last)))
+    return null
+  return (
+    <div
+      role="status"
+      className="flex min-h-8 items-center gap-2 text-muted-foreground"
+    >
+      {stopped ? "Stopped" : "No reply"}
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={onRetry}
+        data-agent-confirm="Asks the model again for this reply"
+      >
+        <RefreshCwIcon data-icon="inline-start" aria-hidden />
+        Retry
+      </Button>
+    </div>
   )
 }
 

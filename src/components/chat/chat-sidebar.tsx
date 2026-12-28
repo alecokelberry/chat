@@ -6,15 +6,27 @@ import {
   useEffect,
   useRef,
   useState,
-  type ComponentType,
   type ReactNode,
 } from "react"
-import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
-import { EllipsisIcon, LibraryIcon } from "lucide-react"
+import {
+  Link,
+  ScriptOnce,
+  useNavigate,
+  useSearch,
+} from "@tanstack/react-router"
+import { EllipsisIcon, FilesIcon } from "lucide-react"
 
-import { AccountMenu, type Account } from "@/components/chat/account-menu"
+import type { FilesSeed } from "@/lib/chat/library-items"
+import { AccountRow, type Account } from "@/components/chat/account-row"
+import type { DialogController } from "@/components/ui/dialog"
+import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
+import {
+  createFilesController,
+  FilesDialog,
+  preloadFiles,
+} from "@/components/library/files-dialog"
 import {
   createSearchController,
   SearchButton,
@@ -26,6 +38,7 @@ import {
 } from "@/components/settings/settings-dialog"
 import {
   DropdownMenu,
+  DropdownMenuContextTrigger,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -40,12 +53,12 @@ import {
   Sidebar,
   SidebarDrawer,
   SidebarDrawerContent,
+  SidebarDrawerOutlet,
   SidebarDrawerTrigger,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupAction,
   SidebarGroupCollapsible,
-  SidebarHeader,
   SidebarMenu,
   SidebarMenuAction,
   SidebarMenuButton,
@@ -117,7 +130,25 @@ export function ChatSidebar({
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
   const close = () => setOpen(false)
+  // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
+  if (phone === false && open) setOpen(false)
   const [search] = useState(createSearchController)
+  const [files] = useState(createFilesController)
+  const [filesOpen, setFilesOpen] = useState(false)
+  // A /library link arrives as ?find=files&tab=&q=: open Files with them, then clear the address.
+  const { find, tab, q } = useSearch({ from: "/_app" })
+  const [seed, setSeed] = useState<FilesSeed>()
+  useEffect(() => {
+    if (find !== "files") return
+    // oxlint-disable-next-line react/set-state-in-effect -- the link is read once, then leaves the address
+    setSeed({ tab, q })
+    void files.open()
+    void navigate({
+      to: ".",
+      search: (prev) => ({ data: prev.data }),
+      replace: true,
+    })
+  }, [find, tab, q, files, navigate])
   const [settings] = useState(createSettingsController)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -138,7 +169,7 @@ export function ChatSidebar({
     return () => cancelAnimationFrame(frame)
   }, [instant])
   return (
-    <div className="sticky top-0 flex keyboard-fit h-dvh bg-background text-foreground">
+    <div className="sticky top-0 flex keyboard-fit h-dvh overflow-x-clip bg-background text-foreground">
       <Sidebar aria-label="Chats" collapsed={collapsed} instant={instant}>
         <SidebarTrigger
           collapsed={collapsed}
@@ -150,35 +181,34 @@ export function ChatSidebar({
         <div className="mb-1 hidden ps-3 group-data-[collapsible=icon]/sidebar:flex">
           <SearchButton controller={search} tooltipSide="right" />
         </div>
-        <div className="relative z-10 flex flex-col gap-1 px-2.5">
+        <div className="relative z-10 flex flex-col gap-1 bg-sidebar px-2.5">
           <NewChatLink />
-          <PageLinks tooltip={collapsed} />
+          <FilesRow files={files} open={filesOpen} tooltip={collapsed} />
         </div>
         {phone === false && <ChatList chats={chats} />}
         <SidebarFooter>
-          <AccountMenu
+          <AccountRow
             account={account}
             settings={settings}
             tooltip={collapsed}
           />
         </SidebarFooter>
       </Sidebar>
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <SidebarDrawer
-          open={open && phone === true}
-          onOpenChange={(next, details) => {
-            if (
-              details.reason === "escape-key" &&
-              details.event?.target instanceof Element &&
-              details.event.target.closest("[data-slot=sidebar-row-edit]") !==
-                null
-            )
-              details.cancel()
-            else setOpen(next)
-          }}
-          onOpenChangeComplete={setOpened}
-          themeColor
-        >
+      <SidebarDrawer
+        open={open && phone === true}
+        onOpenChange={(next, details) => {
+          if (
+            details.reason === "escape-key" &&
+            details.event?.target instanceof Element &&
+            details.event.target.closest("[data-slot=sidebar-row-edit]") !==
+              null
+          )
+            details.cancel()
+          else setOpen(next)
+        }}
+        onOpenChangeComplete={setOpened}
+      >
+        <SidebarDrawerOutlet className="relative flex min-w-0 flex-1 flex-col">
           <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
             <ScriptOnce>{EARLY_TAP}</ScriptOnce>
             <SidebarDrawerTrigger
@@ -186,38 +216,56 @@ export function ChatSidebar({
               ref={trigger}
               className="pointer-events-auto"
             />
-            <div className="pointer-events-auto flex">
-              <SearchButton controller={search} tooltip={false} glass />
-            </div>
           </header>
-          {phone === true && (
-            <SidebarDrawerContent title="Chats">
-              <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
-                <SearchButton controller={search} tooltip={false} />
-              </div>
-              <SidebarHeader className="relative z-10">
-                <NewChatLink onClick={close} tooltip={false} />
-              </SidebarHeader>
-              <div className="relative z-10 flex flex-col gap-1 px-2.5">
-                <PageLinks onClick={close} tooltip={false} />
-              </div>
-              <ChatList
-                chats={chats}
-                limit={opened ? undefined : FIRST_SCREEN}
-                onPick={close}
+          {children}
+        </SidebarDrawerOutlet>
+        {phone === true && (
+          <SidebarDrawerContent title="Chats">
+            <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
+              <SearchButton
+                controller={search}
+                tooltip={false}
+                onClick={close}
               />
-              <SidebarFooter>
-                <AccountMenu account={account} settings={settings} />
-              </SidebarFooter>
-            </SidebarDrawerContent>
-          )}
-        </SidebarDrawer>
-        {children}
-      </div>
+            </div>
+            <div className="relative z-10 flex flex-col gap-1 bg-popover px-2.5 pb-1">
+              <FilesRow
+                files={files}
+                open={filesOpen}
+                tooltip={false}
+                onClick={close}
+              />
+            </div>
+            <ChatList
+              chats={chats}
+              limit={opened ? undefined : FIRST_SCREEN}
+              onPick={close}
+            />
+            <SidebarFooter>
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <AccountRow account={account} settings={settings} />
+                </div>
+                <NewChatLink
+                  onClick={close}
+                  tooltip={false}
+                  className="w-auto shrink-0"
+                />
+              </div>
+            </SidebarFooter>
+          </SidebarDrawerContent>
+        )}
+      </SidebarDrawer>
       <SearchDialog
         controller={search}
         onPick={close}
         tools={{ settings, toggleSidebar: () => toggle(false) }}
+      />
+      <FilesDialog
+        controller={files}
+        onOpenChange={setFilesOpen}
+        seed={seed}
+        onSeedUsed={() => setSeed(undefined)}
       />
       <SettingsDialog
         controller={settings}
@@ -231,9 +279,11 @@ export function ChatSidebar({
 function NewChatLink({
   onClick,
   tooltip = true,
+  className,
 }: {
   onClick?: () => void
   tooltip?: boolean
+  className?: string
 }) {
   return (
     <NewChatTooltip
@@ -244,6 +294,7 @@ function NewChatLink({
           variant="raised"
           render={<Link to="/" />}
           onClick={onClick}
+          className={className}
         />
       }
     >
@@ -253,38 +304,17 @@ function NewChatLink({
   )
 }
 
-function PageLinks({
-  onClick,
+/** The "Files" row under New Chat: opens Files alone, and stays lit while it is open. */
+function FilesRow({
+  files,
+  open,
   tooltip,
-}: {
-  onClick?: () => void
-  tooltip: boolean
-}) {
-  return (
-    <>
-      <NavLink
-        to="/library"
-        label="Library"
-        icon={LibraryIcon}
-        onClick={onClick}
-        tooltip={tooltip}
-      />
-    </>
-  )
-}
-
-function NavLink({
-  to,
-  label,
-  icon: Icon,
   onClick,
-  tooltip,
 }: {
-  to: "/library"
-  label: string
-  icon: ComponentType<{ "aria-hidden"?: boolean }>
-  onClick?: () => void
+  files: DialogController
+  open: boolean
   tooltip: boolean
+  onClick?: () => void
 }) {
   return (
     <Tooltip disabled={!tooltip}>
@@ -292,15 +322,19 @@ function NavLink({
         render={
           <SidebarMenuButton
             variant="nav"
-            render={<Link to={to} />}
-            onClick={onClick}
+            aria-current={open ? "true" : undefined}
+            onPointerEnter={preloadFiles}
+            onClick={() => {
+              onClick?.()
+              void files.open()
+            }}
           />
         }
       >
-        <Icon aria-hidden />
-        <span>{label}</span>
+        <FilesIcon aria-hidden />
+        <span>Files</span>
       </TooltipTrigger>
-      <TooltipContent side="right">{label}</TooltipContent>
+      <TooltipContent side="right">Files</TooltipContent>
     </Tooltip>
   )
 }
@@ -365,6 +399,8 @@ function ChatList({
     setAll(true)
   }
   const stopRenaming = () => setRenaming(null)
+  // A press while a rename is open ends the rename; it doesn't also open the chat under the finger (the keyboard closing moves the rows, and a long-press would land on a link).
+  const pressedWhileRenaming = useRef(false)
   const rows = (chats: ChatSummary[]) =>
     chats.map((chat) => (
       <ChatRow
@@ -386,7 +422,19 @@ function ChatList({
       fade
       className="-mt-list-overlap flex-1 fade-size-long group-data-[collapsible=icon]/sidebar:hidden"
     >
-      <div ref={list} className="pt-list-overlap pb-2">
+      <div
+        ref={list}
+        className="pt-list-overlap pb-2"
+        onPointerDownCapture={() => {
+          pressedWhileRenaming.current = renaming !== null
+        }}
+        onClickCapture={(event) => {
+          if (!pressedWhileRenaming.current) return
+          pressedWhileRenaming.current = false
+          if (event.target instanceof Element && event.target.closest("a"))
+            event.preventDefault()
+        }}
+      >
         {pinned.map((group) => (
           <ChatGroup key={group.label} label={group.label}>
             {rows(group.chats)}
@@ -472,34 +520,58 @@ function ChatRow({
 }) {
   const chat = { id, title, pinned }
   const action = useRef<HTMLButtonElement>(null)
+  const hold = useHoldGuard()
+  const link = useRef<HTMLButtonElement>(null)
+  // On touch the ⋯ is hidden from the eye, so focus goes back to the row itself, not to a control nobody sees.
+  const focusTarget = () =>
+    matchMedia("(pointer: coarse)").matches ? link.current : action.current
+  const rowFocus = {
+    get current() {
+      return focusTarget()
+    },
+  }
   const name = title ?? "New chat"
   useEffect(() => {
     if (movedRow?.id !== id) return
-    if (Date.now() < movedRow.until) action.current?.focus()
+    if (Date.now() < movedRow.until) focusTarget()?.focus()
     movedRow = null
   }, [id])
   if (renaming)
     return (
       <SidebarMenuItem>
         <SidebarRowEdit>
-          <RenameField chat={chat} onClose={onRenamed} returnFocus={action} />
+          <RenameField chat={chat} onClose={onRenamed} returnFocus={rowFocus} />
         </SidebarRowEdit>
       </SidebarMenuItem>
     )
+  // The menu sits inside the <li> (a popup renders in place); the trigger area adds no box of its own.
   return (
     <SidebarMenuItem>
-      {/* No router preload: it would fetch the session per row the pointer crosses. */}
-      <SidebarMenuButton
-        render={<Link to="/c/$id" params={{ id }} preload={false} />}
-        onClick={onPick}
-        {...chatIntent(id)}
-      >
-        <span dir="auto">{name}</span>
-      </SidebarMenuButton>
-      <DropdownMenu>
-        <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
-          <EllipsisIcon aria-hidden />
-        </SidebarMenuAction>
+      <DropdownMenu onOpenChange={hold.onOpenChange}>
+        <DropdownMenuContextTrigger className="contents">
+          {/* No router preload: it would fetch the session per row the pointer crosses. */}
+          <SidebarMenuButton
+            render={
+              // Not draggable: iOS lifts a dragged link's row over the menu a long-press opens.
+              <Link
+                to="/c/$id"
+                params={{ id }}
+                preload={false}
+                draggable={false}
+              />
+            }
+            onClick={onPick}
+            ref={link}
+            onClickCapture={hold.onClickCapture}
+            className="no-touch-callout"
+            {...chatIntent(id)}
+          >
+            <span dir="auto">{name}</span>
+          </SidebarMenuButton>
+          <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
+            <EllipsisIcon aria-hidden />
+          </SidebarMenuAction>
+        </DropdownMenuContextTrigger>
         <ChatMenuContent
           chat={chat}
           className="data-[presentation=popover]:w-sidebar-row"

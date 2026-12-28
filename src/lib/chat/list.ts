@@ -12,11 +12,11 @@ import { signedIn } from "@/lib/auth/signed-in"
 import { accountOf } from "@/lib/auth/session"
 import { agentName, CHAT_ID } from "@/lib/chat/id"
 import { listAttachments } from "@/lib/chat/library"
-import { LIBRARY_ORDERS, LIBRARY_TABS } from "@/lib/chat/library-items"
+import { LIBRARY_TABS } from "@/lib/chat/library-items"
 import { searchMessages } from "@/lib/chat/message-index"
 import {
-  deleteChatRow,
   listChats,
+  removeChat,
   unindexedChats,
   updateChat,
   type ChatOwner,
@@ -44,7 +44,6 @@ export const NAME_MAX = 255
 const Library = z.object({
   tab: z.enum(LIBRARY_TABS),
   name: z.string().max(NAME_MAX),
-  order: z.enum(LIBRARY_ORDERS),
   cursor: z.object({ at: z.number().int(), seq: z.number().int() }).optional(),
 })
 
@@ -103,8 +102,9 @@ export const deleteChat = createServerFn({ method: "POST" })
   .validator(Delete)
   .handler(async ({ data: { id }, context }) => {
     const owner = { userId: context.userId, id }
-    if (!(await deleteChatRow(env.DB, owner))) throw new Error("No such chat")
-    await (await agentOf(owner)).deleteChat()
+    await removeChat(env.DB, owner, async () =>
+      (await agentOf(owner)).deleteChat()
+    )
   })
 
 export const findInMessages = createServerFn({ method: "GET" })

@@ -5,19 +5,24 @@ import { Streamdown } from "streamdown"
 
 import { Code } from "@/components/chat/reply-code"
 import { Table } from "@/components/chat/table-actions"
-import { createCodePlugin } from "@/lib/chat/code-plugin"
+import { createWorkerCodePlugin } from "@/lib/chat/code-worker-client"
 import { prepareMarkdown } from "@/lib/chat/markdown"
 import { useSmoothText } from "@/lib/chat/smooth-text"
 import { whenIdle } from "@/lib/idle"
 import { cn } from "@/lib/utils"
 
-const code = createCodePlugin({
+const code = createWorkerCodePlugin({
   themes: ["github-light-high-contrast", "github-dark-default"],
+  start: () =>
+    new Worker(new URL("../../lib/chat/code-worker.ts", import.meta.url), {
+      type: "module",
+    }),
 })
 const plugins = { code }
 const components = { code: Code, table: Table }
 
-// The warm-up tokenizes a real sample: Shiki compiles each grammar rule on first use, which was most of the first block's freeze.
+// The warm-up tokenizes a real sample in the worker: Shiki compiles each grammar rule on first use, which was most of the first
+// block's freeze (and about a second of the whole page on a phone, #636).
 const WARM_UP = `// Warm-up sample
 import { useState } from "react"
 export interface User { id: number; name?: string }
@@ -37,6 +42,13 @@ whenIdle(() =>
   })
 )
 const linkSafety = { enabled: false }
+// Each new word fades in once (styles/app.css has the keyframes and the Reduce Motion rule).
+const animated = {
+  animation: "fadeIn",
+  duration: 180,
+  easing: "var(--ease-standard)",
+  sep: "word",
+} as const
 
 type Plugins = {
   code: typeof code
@@ -88,14 +100,23 @@ export default function Reply({
 }) {
   const shown = useSmoothText(text, { streaming, stopped })
   const live = !stopped && (streaming || !shown.done)
+  const [streamed, setStreamed] = useState(live)
+  if (live && !streamed) setStreamed(true)
   const prepared = prepareMarkdown(shown.text, live)
   const { plugins, markdown } = usePlugins(prepared, live)
   return (
-    <div className={cn("typeset typeset-docs", live && "stream-caret")}>
+    <div
+      className={cn(
+        "typeset typeset-docs",
+        live && "stream-caret",
+        streamed && "wrap-plain"
+      )}
+    >
       <Streamdown
         prefix="sd"
         plugins={plugins}
         components={components}
+        animated={animated}
         isAnimating={live}
         controls={false}
         linkSafety={linkSafety}

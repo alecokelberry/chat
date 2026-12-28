@@ -26,6 +26,25 @@ function dimmedBackground(alpha: number) {
 
 const ENDING = "data-ending-style"
 
+/** The phone drawer's fill, once it is open and not on its way out. The bar is one color across the whole width, so under an open drawer it takes the drawer's fill (the drawer is most of the width), not the page's, or a strip of page color shows above the drawer. A full-screen sheet over the drawer hides it, and the bar keeps the page color. */
+function drawerFill() {
+  const screen = document.querySelector(
+    '[data-presentation="sheet"][data-screen]'
+  )
+  if (screen !== null && !screen.hasAttribute(ENDING)) return undefined
+  const open = [
+    ...document.querySelectorAll<HTMLElement>(":popover-open"),
+  ].some(
+    (el) =>
+      !leaving(el) &&
+      (el.dataset.slot === "drawer-viewport" ||
+        el.querySelector('[data-slot="drawer-content"]') !== null)
+  )
+  if (!open) return undefined
+  const { r, g, b } = resolved("--popover")
+  return `rgb(${r} ${g} ${b})`
+}
+
 /** Whether a popover (or a part of it) is on its way out: ui-sdk sets data-ending-style as the scrim starts to fade. */
 const leaving = (el: HTMLElement) =>
   el.hasAttribute(ENDING) || el.querySelector(`[${ENDING}]`) !== null
@@ -41,7 +60,9 @@ function scrimAlpha() {
   let clear = 1
   for (const el of document.querySelectorAll<HTMLElement>(":popover-open")) {
     if (leaving(el)) continue
-    const own = (el.dataset.slot ?? "").endsWith("-backdrop")
+    // The phone drawer's backdrop is clear (it only catches taps, the page is pushed aside), so it marks itself data-clear and adds no layer.
+    const own =
+      (el.dataset.slot ?? "").endsWith("-backdrop") && !("clear" in el.dataset)
     if (own || backdropFill(el) !== null) clear *= 1 - layer
   }
   return 1 - clear
@@ -66,35 +87,45 @@ const settledMotion = () =>
     () => new Promise<void>((frame) => requestAnimationFrame(() => frame()))
   )
 
+/** The bar's color now (undefined: the page's), a key that changes with it, and whether it is the drawer's fill. */
+function barNow() {
+  const alpha = Number(scrimAlpha().toFixed(3))
+  const color = alpha === 0 ? drawerFill() : dimmedBackground(alpha)
+  return {
+    color,
+    key: `${alpha}${color ?? ""}`,
+    drawer: alpha === 0 && color !== undefined,
+  }
+}
+
 /** Keeps the bar dimmed with the scrims: dimmed once they've settled open, cleared as they start to close. Returns its cleanup. */
 export function watchScrim() {
   if (!("standalone" in navigator)) return () => {}
-  let applied = 0
+  let applied = "0"
   const state = { running: false, busy: () => state.running }
   let ticket = 0
   let stop = () => {}
-  const sync = async () => {
+  const sync = async (again = false) => {
     const mine = ++ticket
     if (state.running) return
     // Opening waits for the slide to settle (a nudge mid-slide would lift the popover out of it); closing clears the bar as the scrim begins to fade.
     if (!closing()) await settledMotion()
     if (mine !== ticket || state.busy()) return
-    const alpha = Number(scrimAlpha().toFixed(3))
-    if (alpha === applied) return
-    applied = alpha
+    const { color, key, drawer } = barNow()
+    // Search's sheet can mount a frame after its popover opens, with nothing to wait for and no event after it: look again once, so a drawer fill kept just before it doesn't stay.
+    if (drawer && !again) setTimeout(() => void sync(true), 250)
+    if (key === applied) return
+    applied = key
     state.running = true
-    stop = nudgeStatusBar(
-      alpha === 0 ? undefined : dimmedBackground(alpha),
-      () => {
-        state.running = false
-        void sync()
-      }
-    )
+    stop = nudgeStatusBar(color, () => {
+      state.running = false
+      void sync()
+    })
   }
   const onToggle = () => void sync()
   // A theme change repaints the bar in the page color (preferences.tsx); under a scrim it needs the dimmed one again.
   const recolor = new MutationObserver(() => {
-    applied = -1
+    applied = ""
     onToggle()
   })
   recolor.observe(document.documentElement, {

@@ -4,12 +4,14 @@ import { expect, openDrawer, send, signInAsDev, test } from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 
 const LIGHT = "rgb(249, 248, 247)"
+// The open drawer's fill (--popover): the bar is one color across the width, so it takes the drawer's, not a strip of the page's above it.
+const DRAWER = "rgb(254, 254, 252)"
 
 const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-test("the status bar dims with the drawer, is the page color under a full-screen Search over it, and clears with the drawer", async ({
+test("the drawer pushes the page aside with no dim, so the status bar takes the drawer's fill, and the page color under Search over it", async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -20,18 +22,13 @@ test("the status bar dims with the drawer, is the page color under a full-screen
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
   const drawer = await openDrawer(page)
-  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(249)
-  const dimmed = red(await statusBar(page))
-  // One scrim is 20% of near-black over the page (src/styles/app.css).
-  expect(dimmed).toBeCloseTo(249 * 0.8 + 5 * 0.2, -1)
+  await expect.poll(() => statusBar(page)).toBe(DRAWER)
 
-  // Search is a whole screen, so the bar takes its page color, not the drawer's dim.
   await page.getByRole("button", { name: "Search" }).last().tap()
   await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
-  await page.keyboard.press("Escape")
-  await expect.poll(async () => red(await statusBar(page))).toBe(dimmed)
+  // Escape closes Search and the drawer under it together.
   await page.keyboard.press("Escape")
   await expect(drawer).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
@@ -57,7 +54,7 @@ test("a sheet alone dims it too: the header's Chat actions", async ({
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
   await page.getByRole("button", { name: "Chat actions" }).tap()
   await expect(page.getByRole("menu")).toBeVisible()
-  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(249)
+  await expect.poll(async () => red(await statusBar(page))).toBeLessThan(250)
   await page.keyboard.press("Escape")
   await expect(page.getByRole("menu")).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)

@@ -1,7 +1,7 @@
 import { contentSecurityPolicy } from "../src/start"
 import type { Page } from "@playwright/test"
 
-import { expect, test } from "./session"
+import { expect, settled, signInAsDev, test } from "./session"
 
 // The security headers from src/start.ts, on a page and on /api, and what
 // the browser does with the Content Security Policy. Every other spec
@@ -23,6 +23,28 @@ for (const path of ["/sign-in", "/api/auth/ok"]) {
     expect(policy).toBe(contentSecurityPolicy(nonce ?? ""))
   })
 }
+
+test("a page load reports no Content Security Policy violation", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "accent",
+      JSON.stringify({ pick: "#aa3366", light: "#aa3366", dark: "#ff77aa" })
+    )
+    Object.assign(window, { violations: [] })
+    addEventListener("securitypolicyviolation", (event) =>
+      Reflect.get(window, "violations").push(
+        `${event.violatedDirective} ${event.blockedURI}`
+      )
+    )
+  })
+  await signInAsDev(page)
+  await settled(page)
+  expect(await page.evaluate(() => Reflect.get(window, "violations"))).toEqual(
+    []
+  )
+})
 
 test("each response gets its own nonce", async ({ request }) => {
   const policy = async () =>
