@@ -52,3 +52,22 @@ it.prop([fc.string()])("an unknown style is read as Default", (style) => {
   expect(customize.style).toBe("default")
   expect(styleInstruction(customize)).toBe(undefined)
 })
+
+it.prop([fc.constantFrom(...RESPONSE_STYLES), fc.string()])(
+  "a saved style that is one of the six is kept, and the custom words stay as saved",
+  (style, custom) => {
+    expect(isResponseStyle(style)).toBe(true)
+    expect(toCustomize({ style, custom })).toEqual({ style, custom })
+  }
+)
+
+it.prop([fc.string()])("only the six names are styles", (value) => {
+  fc.pre(!RESPONSE_STYLES.some((style) => style === value))
+  expect(isResponseStyle(value)).toBe(false)
+})
+
+test("Custom keeps exactly the first CUSTOM_MAX characters, after trimming", () => {
+  const long = `  ${"a".repeat(CUSTOM_MAX)}${"b".repeat(50)}`
+  const line = styleInstruction({ style: "custom", custom: long }) ?? ""
+  expect(line.endsWith(`:\n${"a".repeat(CUSTOM_MAX)}`)).toBe(true)
+})

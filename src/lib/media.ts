@@ -16,4 +16,7 @@ function useMediaQuery(media: string): boolean | null {
 
 export const usePhone = () => useMediaQuery("(width < 48rem)")
 
+/** A touch screen is the main pointer: a field is not focused for the person, since that raises the keyboard. */
+export const useTouch = () => useMediaQuery("(pointer: coarse)")
+
 export const useStandalone = () => useMediaQuery("(display-mode: standalone)")

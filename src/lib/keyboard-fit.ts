@@ -25,7 +25,10 @@ export function keyboardRoom(input: {
   innerHeight: number
   offsetTop: number
   height: number
+  /** A text field has focus: with none, no keyboard is up, whatever iOS reports (it can leave a short visual viewport behind after the phone turns back). */
+  typing: boolean
 }) {
+  if (!input.typing) return 0
   const covered = Math.max(
     0,
     Math.round(input.innerHeight - input.offsetTop - input.height)

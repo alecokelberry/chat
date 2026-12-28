@@ -12,6 +12,7 @@ import {
   pick,
   questions,
   replies,
+  send,
   signInAsDev,
   test,
   unique,
@@ -101,7 +102,7 @@ test("lists a question's images and documents; a document opens in the reader, â
     .getByRole("button", { name: `Actions for ${photo}` })
     .click()
   await page.getByRole("menuitem", { name: "Open chat" }).click()
-  await expect(page).toHaveURL(chat)
+  await expect(page).toHaveURL(new RegExp(`^${chat}\\?m=`))
   await expect(library(page)).toHaveCount(0)
 })
 
@@ -164,7 +165,7 @@ test("an image opens full screen, pages through the others, downloads and opens 
   expect((await download).suggestedFilename()).toBe(first)
 
   await viewer.getByRole("link", { name: "Open chat" }).click()
-  await expect(page).toHaveURL(chat)
+  await expect(page).toHaveURL(new RegExp(`^${chat}\\?m=`))
   await expect(library(page)).toHaveCount(0)
 })
 
@@ -424,4 +425,29 @@ test("Back closes an open image, then Search", async ({ page }) => {
   await page.goBack()
   await expect(library(page)).toHaveCount(0)
   await expect(page).toHaveURL(chat)
+})
+
+// Open chat goes to the message that holds the file (#631), even in a long chat whose older turns are not drawn at first.
+test("Open chat from a file lands on the message that holds it", async ({
+  page,
+}) => {
+  test.setTimeout(120_000)
+  await signInAsDev(page)
+  const { photo } = await sendFiles(page, unique("m").slice(2))
+  const chat = page.url()
+  for (let i = 1; i <= 6; i++) {
+    await send(page, `Later ${i} ${"lorem ipsum dolor sit amet ".repeat(12)}`)
+    await expect(replies(page)).toHaveCount(i + 1)
+    await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
+  }
+  await page.goto("/")
+  await openLibrary(page)
+  await files(page)
+    .filter({ hasText: photo })
+    .getByRole("button", { name: `Actions for ${photo}` })
+    .click()
+  await page.getByRole("menuitem", { name: "Open chat" }).click()
+  await expect(page).toHaveURL(new RegExp(`^${chat}\\?m=`))
+  await expect(questions(page).first()).toBeInViewport()
+  await expect(questions(page).last()).not.toBeInViewport()
 })

@@ -33,13 +33,16 @@
 /* iOS paints :active late or not at all on a quick tap, so press-feedback.tsx sets data-pressing. */
 /* The new chat's area above the composer is a size container; `short:` applies when it is under 260px tall. */
 @custom-variant short (@container (max-height: 260px));
+/* The app shell is fitted above a raised keyboard (see keyboard-fit below), so it can be far shorter than the window. */
+@custom-variant fitted (:root[data-keyboard-fit] &);
 @custom-variant reduced-transparency (@media (prefers-reduced-transparency: reduce));
 
 @utility size-container {
   container-type: size;
 }
 
-@custom-variant active (&:is(:active, [data-pressing]));
+/* Not while the drawer is dragged (its content has data-dragging): the touch has become a drag, so the row under the finger stops looking pressed. */
+@custom-variant active (&:is(:active, [data-pressing]):not(:where([data-dragging] *)));
 @custom-variant focus-visible (&:focus-visible:where(:root:not([data-pointer]) *, input, textarea, select, [contenteditable="true"]));
 @custom-variant keyboard (&:where(:root:not([data-pointer]) *));
 /* ui-sdk keeps the row a finger tapped highlighted, which read as stuck on an iPhone. */
@@ -706,7 +709,8 @@
   &:is(:active, [data-pressing]):not(
       :disabled,
       [aria-disabled="true"],
-      [data-disabled]
+      [data-disabled],
+      :where([data-dragging] *)
     ) {
     transition-duration: 0s, 0s, 0s, 0s, 80ms;
     transition-timing-function: var(--ease-decelerate);

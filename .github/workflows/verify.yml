@@ -90,7 +90,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: pnpm test
+        with:
+          browser: "true"
+      - run: scripts/ci-wait-browser.sh && pnpm test
 
   e2e:
     needs: changes
