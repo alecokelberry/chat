@@ -18,7 +18,7 @@ import { DemoBar } from "@/components/ui/demo-bar"
 import { SkipLink } from "@/components/ui/skip-link"
 import { parseFilesSeed, type FilesSeed } from "@/lib/chat/library-items"
 import { getApp, NAME_MAX } from "@/lib/chat/list"
-import { savedTimeZone } from "@/lib/greeting"
+import { savedTimeZone } from "@/lib/time-zone"
 import {
   type DataState,
   parseDataState,

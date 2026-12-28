@@ -1,7 +1,7 @@
 // A new chat's page for / and /private: greeting, starters and composer share one left edge. On a phone the composer docks at the bottom as in a saved chat, the starters sit right above it, and the greeting is centered in the space above them; on a computer the three sit together in the middle of the column.
 // The composer's Private toggle flips between the two routes; the page owns what a send does (onSend). The draft and model
 // cross the flip in `carried`, since each route mounts its own page.
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
@@ -17,7 +17,8 @@ import { DEFAULT_MODEL, type ModelKey } from "@/lib/ai/models"
 import type { AttachmentPart } from "@/lib/chat/attachments"
 import { previewAccount } from "@/lib/dev/worst-case"
 import { STARTERS } from "@/lib/chat/starters"
-import { browserTimeZone, greeting, hourIn, saveTimeZone } from "@/lib/greeting"
+import { greeting, hourIn } from "@/lib/greeting"
+import { browserTimeZone, saveTimeZone } from "@/lib/time-zone"
 
 const app = getRouteApi("/_app")
 
@@ -31,16 +32,16 @@ function useGreeting() {
   const { user } = app.useLoaderData()
   const { data } = app.useSearch()
   const { timeZone } = app.useRouteContext()
-  const [hour, setHour] = useState(() => hourIn(timeZone))
+  // The server and hydration use the cookie's zone; the browser's own follows in one more render.
+  const zone = useSyncExternalStore(subscribeNever, browserZone, () => timeZone)
   useEffect(() => {
-    // The browser's own zone and clock, known only here: this also settles an hour that turned between the server's render and now.
-    const own = browserTimeZone()
-    if (own !== timeZone) saveTimeZone(own)
-    // oxlint-disable-next-line react/set-state-in-effect -- the browser's zone is known only here, and the heading corrects once
-    setHour(hourIn(own))
-  }, [timeZone])
-  return greeting(hour, previewAccount(user, data).name)
+    if (zone !== undefined && zone !== timeZone) saveTimeZone(zone)
+  }, [zone, timeZone])
+  return greeting(hourIn(zone), previewAccount(user, data).name)
 }
+
+const subscribeNever = () => () => {}
+const browserZone = (): string | undefined => browserTimeZone()
 
 export function NewChat({
   isPrivate,
