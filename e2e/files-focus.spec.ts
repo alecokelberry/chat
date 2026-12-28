@@ -12,7 +12,7 @@ import {
   unique,
 } from "./session"
 
-// Files opened on a touch screen leaves focus off "Search files", so the keyboard stays down, whatever opened it (#648: after iOS's keyboard Done button the open looked like a mouse's).
+// Files opened on a touch screen leaves focus off "Search files", so the keyboard stays down (#648). Chromium behaves the same with or without the fix (the bug is iOS's guess at how Files was opened after the keyboard's Done button), so this guards the rule; the iPhone Simulator checks the fix.
 test.use({
   hasTouch: true,
   isMobile: true,
