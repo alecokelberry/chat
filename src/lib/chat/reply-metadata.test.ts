@@ -85,12 +85,11 @@ it.prop([
   fc.integer({ min: 0, max: 2_000_000_000 }),
   fc.integer({ min: 0, max: 100_000 }),
   fc.integer({ min: 0, max: 100_000 }),
-  fc.integer({ min: 0, max: 100_000 }),
 ])(
   "a stopped reply's time is how long it ran, and its thought runs to the stop",
-  (started, afterStart, thinkAfter, ran) => {
-    const now = started + afterStart + ran
+  (started, thinkAfter, ranAfterThinking) => {
     const thinking = started + thinkAfter
+    const now = thinking + ranAfterThinking
     const stopped = stoppedMetadata({ started, thinking }, now)
     expect(stopped.ms).toBe(now - started)
     expect(stopped.thought).toBe(now - thinking)

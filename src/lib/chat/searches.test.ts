@@ -1,4 +1,5 @@
-import { describe, expect, it, test } from "vitest"
+import { fc, it } from "@fast-check/vitest"
+import { describe, expect, test } from "vitest"
 
 import {
   searchedLabel,
@@ -24,7 +25,7 @@ const hit = (site: string) => ({
 })
 
 describe("sourceGroupsOf", () => {
-  it("groups links under each query, each site once per query", () => {
+  test("groups links under each query, each site once per query", () => {
     const groups = sourceGroupsOf([
       search({
         query: "news",
@@ -40,7 +41,7 @@ describe("sourceGroupsOf", () => {
     expect(groups[0]?.sources.map((s) => s.site)).toEqual(["a.com", "b.com"])
   })
 
-  it("leaves out searches that found nothing or failed", () => {
+  test("leaves out searches that found nothing or failed", () => {
     expect(
       sourceGroupsOf([search({}), search({ error: "no", found: false })])
     ).toEqual([])
@@ -97,3 +98,40 @@ test("a saved search keeps only web links, and counts each site once (examples)"
   )
   expect(searchedLabel(empty, false)).toBe("Searched · nothing found")
 })
+
+const result = fc.record({
+  title: fc.oneof(fc.string(), fc.integer()),
+  url: fc.oneof(
+    fc.webUrl(),
+    fc.constantFrom(
+      "javascript:alert(1)",
+      "ftp://a.example/",
+      "data:text/html,x",
+      "not a link"
+    )
+  ),
+  site: fc.constantFrom("a.example", "b.example", "c.example", ""),
+})
+
+it.prop([fc.array(fc.array(result, { maxLength: 8 }), { maxLength: 4 })])(
+  "whatever was saved, sources are web links and each site shows once",
+  (lists) => {
+    const sources = sourcesOf(
+      searchesOf(
+        reply(
+          lists.map((results) => ({
+            type: "tool-webSearch",
+            state: "output-available",
+            output: { results },
+          }))
+        )
+      )
+    )
+    for (const { url, site } of sources) {
+      expect(url).toMatch(/^https?:\/\//)
+      expect(site).not.toBe("")
+    }
+    const sites = sources.map((source) => source.site)
+    expect(new Set(sites).size).toBe(sites.length)
+  }
+)

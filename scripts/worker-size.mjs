@@ -1,4 +1,4 @@
-// Fails when the built Worker nears the free plan's 3 MB gzipped, as read from Wrangler's dry run "gzip: N KiB".
+// Guards the built Worker two ways. It fails when any dist/server file carries a markdown renderer (streamdown, katex, shiki: they render in the browser only), and when the Worker nears the free plan's 3 MB gzipped, as read from Wrangler's dry run "gzip: N KiB".
 // The limit sits below 3 MB (3,072 KiB) for warning room; raising it is a choice, with the reason in the commit.
 import { execFileSync } from "node:child_process"
 import { readdirSync, readFileSync } from "node:fs"
