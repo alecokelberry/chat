@@ -4,9 +4,8 @@ import { expect, greeting, openDrawer, signInAsDev, test } from "./session"
 
 // The app-wide parts every page gets: the toast area
 // (src/components/ui/toast.tsx), always dark, bottom right on a computer and
-// at the bottom on a phone, clear of the top edge where Safari takes the status bar's color from it; press on touch (src/components/ui/press-feedback.tsx),
-// which marks a pressed control data-pressing for at least 90ms; and Skip to
-// content (src/components/ui/skip-link.tsx), the first Tab stop.
+// at the bottom on a phone, clear of the top edge where Safari takes the status bar's color from it.
+// Press feedback and Skip to content are tested as components (*.browser.test.tsx).
 
 const region = (page: Page) =>
   page.getByRole("region", { name: "Notifications" })
@@ -56,83 +55,6 @@ test.describe("on a computer", () => {
       await expect(toast).toHaveCount(0)
     })
   }
-
-  test("a quick click shows the press for at least 90ms", async ({ page }) => {
-    await signInAsDev(page)
-    // Pressed and let go at once, as a quick tap is: timed in the page,
-    // since a tap is over before a check from here could look.
-    const held = await page.evaluate(
-      () =>
-        new Promise<number>((resolve) => {
-          const link = document.querySelector('a[href="/"]')
-          if (link === null) throw new Error("no New Chat link")
-          const start = performance.now()
-          new MutationObserver(() => {
-            if (!link.hasAttribute("data-pressing"))
-              resolve(performance.now() - start)
-          }).observe(link, { attributes: true })
-          const at = { bubbles: true, button: 0 }
-          link.dispatchEvent(new PointerEvent("pointerdown", at))
-          link.dispatchEvent(new PointerEvent("pointerup", at))
-        })
-    )
-    expect(held).toBeGreaterThanOrEqual(85)
-  })
-
-  test("a quick press on another control clears the first", async ({
-    page,
-  }) => {
-    await signInAsDev(page)
-    const newChat = page.getByRole("link", { name: "New Chat", exact: true })
-    const account = page
-      .getByRole("navigation", { name: "Chats" })
-      .getByRole("button", { name: "Dev", exact: true })
-    // All in one go, so the second press lands inside the first's 90ms.
-    await page.evaluate(() => {
-      const at = { bubbles: true, button: 0 }
-      const link = document.querySelector('a[href="/"]')
-      const row = document.querySelector(
-        'nav[aria-label="Chats"] [data-slot="sidebar-footer"] button'
-      )
-      if (link === null || row === null) throw new Error("missing controls")
-      link.dispatchEvent(new PointerEvent("pointerdown", at))
-      link.dispatchEvent(new PointerEvent("pointerup", at))
-      row.dispatchEvent(new PointerEvent("pointerdown", at))
-    })
-    await expect(newChat).not.toHaveAttribute("data-pressing")
-    await expect(account).toHaveAttribute("data-pressing", "")
-  })
-
-  test("a drag off the control lets it go", async ({ page }) => {
-    await signInAsDev(page)
-    const newChat = page.getByRole("link", { name: "New Chat", exact: true })
-    await newChat.hover()
-    await page.mouse.down()
-    await expect(newChat).toHaveAttribute("data-pressing", "")
-    await page.mouse.move(720, 450)
-    await expect(newChat).not.toHaveAttribute("data-pressing")
-    await page.mouse.up()
-  })
-
-  test("the first Tab offers Skip to content, which moves focus to the page", async ({
-    page,
-  }) => {
-    await signInAsDev(page)
-    await page.keyboard.press("Tab")
-    const skip = page.getByRole("link", { name: "Skip to content" })
-    await expect(skip).toBeFocused()
-    await expect(skip).toBeInViewport()
-    await page.keyboard.press("Enter")
-    await expect(page.getByRole("main")).toBeFocused()
-    // The next Tab lands in the page, not back in the sidebar: on the
-    // starters, then the composer's text.
-    const starters = await page
-      .getByRole("list", { name: "Starters" })
-      .getByRole("button")
-      .count()
-    for (let i = 0; i < starters + 1; i++) await page.keyboard.press("Tab")
-    await expect(page.getByRole("textbox", { name: "Message" })).toBeFocused()
-  })
 
   test("an agent sees no toast area while empty, and a toast's Undo while one shows", async ({
     page,
@@ -244,32 +166,10 @@ test.describe("on a phone", () => {
         toast.top >= newChat.y + newChat.height || toast.bottom <= newChat.y
       ).toBe(true)
   })
-
-  test("a tap shows the press", async ({ page }) => {
-    await signInAsDev(page)
-    await expect(greeting(page)).toBeVisible()
-    const open = page.getByRole("button", { name: "Open sidebar" })
-    // Recorded as it happens: a tap is over before a check could look.
-    await page.evaluate(() => {
-      const seen: boolean[] = []
-      Object.assign(window, { pressSeen: seen })
-      new MutationObserver((records) => {
-        for (const record of records)
-          if (record.attributeName === "data-pressing")
-            if (record.target instanceof Element)
-              seen.push(record.target.hasAttribute("data-pressing"))
-      }).observe(document.body, { attributes: true, subtree: true })
-    })
-    await open.tap()
-    await expect
-      .poll(() => page.evaluate(() => window.pressSeen))
-      .toEqual([true, false])
-  })
 })
 
 declare global {
   interface Window {
     toast: typeof import("@ui-sdk/react/toast").toast
-    pressSeen?: boolean[]
   }
 }

@@ -19,7 +19,7 @@
     "db:e2e": "rm -rf .wrangler/state && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql",
     "e2e": "vite build --mode test && playwright test",
     "smoke": "vite build --mode test && NVIDIA_SMOKE=1 playwright test",
-    "check": "oxfmt --check && oxlint && tsc --noEmit",
+    "check": "oxfmt --check && oxlint && tsc --noEmit && node scripts/schema-drift.mjs",
     "test": "vitest run",
     "mutate": "node scripts/mutate.mjs",
     "verify": "pnpm check && knip && pnpm test && pnpm e2e && node scripts/worker-size.mjs",
@@ -71,6 +71,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/browser-playwright": "5.1.1",
     "babel-plugin-react-compiler": "^1.0.0",
     "drizzle-kit": "^0.31.11",
     "knip": "^6.45.1",
@@ -83,6 +84,7 @@
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1",
+    "vitest-browser-react": "^2.3.0",
     "wrangler": "^4.164.0"
   }
 }

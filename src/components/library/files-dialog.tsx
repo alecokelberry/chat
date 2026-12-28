@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog"
 import type { FilesSeed, LibraryTab } from "@/lib/chat/library-items"
 import { useBackCloses } from "@/lib/back-closes"
-import { usePhone } from "@/lib/media"
+import { usePhone, useTouch } from "@/lib/media"
 
 export const createFilesController = (): DialogController =>
   createDialogController()
@@ -61,6 +61,8 @@ export function FilesDialog({
   onSeedUsed?: () => void
 }) {
   const phone = usePhone()
+  // On touch the dialog itself takes focus, never Search files: ui-sdk guesses touch from the last press, and after iOS's keyboard Done button it guessed wrong and the keyboard rose (#648).
+  const touch = useTouch()
   const [shown, setShown] = useState(false)
   // Each open starts fresh.
   const [opens, setOpens] = useState(0)
@@ -80,6 +82,7 @@ export function FilesDialog({
       <DialogContent
         wide
         screen
+        initialFocus={touch === true ? "content" : "auto"}
         finalFocus={phone === true ? "#sidebar-trigger" : undefined}
       >
         <DialogTitle className="sr-only">Files</DialogTitle>

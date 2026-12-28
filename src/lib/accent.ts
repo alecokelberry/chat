@@ -74,6 +74,7 @@ export type SavedAccent = z.infer<typeof Saved>
 
 export function savedAccent(text: string | null): SavedAccent | null {
   try {
+    // Stryker disable next-line StringLiteral: any text JSON.parse refuses ends in the same null
     return Saved.parse(JSON.parse(text ?? ""))
   } catch {
     return null

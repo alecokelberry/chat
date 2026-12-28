@@ -71,8 +71,16 @@ const isBlank = (message: UIMessage) =>
 // MessageScroller holds the view at the last question while the older turns arrive above it.
 const FIRST_DRAW = 4
 
+const linkedTurn = (messages: UIMessage[], id: string | undefined) =>
+  messages.some((message) => message.id === id) ? id : undefined
+
+// An older message has to be in the page to open at, so a chat with a target draws every turn at once.
+const drawnTurns = (messages: UIMessage[], all: boolean) =>
+  all ? messages : messages.slice(-FIRST_DRAW)
+
 export function Thread({
   messages,
+  opensAt,
   busy,
   stopped,
   error,
@@ -82,6 +90,8 @@ export function Thread({
   onEdit,
 }: {
   messages: UIMessage[]
+  /** A message to open the chat at, when it is in the chat (Files' Open chat); else the last question. */
+  opensAt?: string
   busy: boolean
   stopped: boolean
   error: string | undefined
@@ -94,17 +104,23 @@ export function Thread({
   useEffect(() => startTransition(() => setFilled(true)), [])
   const last = messages.at(-1)
   const waiting = busy && (last?.role !== "assistant" || isWaiting(last))
-  const drawn = filled ? messages : messages.slice(-FIRST_DRAW)
+  const target = linkedTurn(messages, opensAt)
+  const drawn = drawnTurns(messages, filled || target !== undefined)
   return (
     <MessageScroller
       role="log"
       aria-label="Messages"
       aria-busy={busy}
+      opensAt={target}
       className="flex-1"
     >
       {drawn.map((message) =>
         message.role === "user" ? (
-          <MessageScrollerItem key={message.id} anchor>
+          <MessageScrollerItem
+            key={message.id}
+            anchor
+            data-message={message.id}
+          >
             <QuestionMessage
               message={message}
               busy={busy}
@@ -114,7 +130,7 @@ export function Thread({
             />
           </MessageScrollerItem>
         ) : isBlank(message) ? null : (
-          <MessageScrollerItem key={message.id}>
+          <MessageScrollerItem key={message.id} data-message={message.id}>
             <ReplyMessage
               message={message}
               streaming={busy && message === last}

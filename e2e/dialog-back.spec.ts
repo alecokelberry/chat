@@ -162,7 +162,7 @@ test("Open chat from a file's viewer leaves one entry, not two (#578)", async ({
     .and(page.locator("[data-nested]"))
     .getByRole("link", { name: "Open chat" })
     .click()
-  await expect(page).toHaveURL(new RegExp(`${photoChat}$`))
+  await expect(page).toHaveURL(new RegExp(`${photoChat}\\?m=`))
   await expect(files).toHaveCount(0)
   // One Back returns to the chat Files was opened from, with no dialog's entry left over.
   await page.goBack()

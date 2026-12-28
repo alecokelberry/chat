@@ -91,6 +91,7 @@ export function attachmentOf(
   if (part.type === "file") {
     const match = IMAGE_URL.exec(part.url)
     if (match === null) return null
+    // Stryker disable next-line StringLiteral: group 1 always matched when the regex did; the fallback is for the type checker
     const mediaType = match[1] ?? ""
     return {
       kind: "image",

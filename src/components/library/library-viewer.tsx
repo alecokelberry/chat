@@ -80,7 +80,7 @@ function BarAction({
 }
 
 /** A click on "Open chat": steps out of Search and any viewer, closes them, then goes to the chat as the next page (Back returns to where Files was opened from). */
-function useOpenChat(id: string, onLeave: () => void) {
+function useOpenChat(item: LibraryItem, onLeave: () => void) {
   const navigate = useNavigate()
   const leaveTo = useLeaveTo()
   return (event: MouseEvent<HTMLAnchorElement>) => {
@@ -88,7 +88,11 @@ function useOpenChat(id: string, onLeave: () => void) {
     event.preventDefault()
     leaveTo(() => {
       onLeave()
-      void navigate({ to: "/c/$id", params: { id } })
+      void navigate({
+        to: "/c/$id",
+        params: { id: item.chatId },
+        search: { m: item.messageId },
+      })
     })
   }
 }
@@ -104,7 +108,7 @@ function Bar({
   onClose: () => void
   onLeave: () => void
 }) {
-  const openChat = useOpenChat(item.chatId, onLeave)
+  const openChat = useOpenChat(item, onLeave)
   return (
     <div className="flex h-14 shrink-0 items-center gap-3 px-4">
       <DialogTitle className="flex min-w-0 flex-1">{children}</DialogTitle>
@@ -135,6 +139,7 @@ function Bar({
               <Link
                 to="/c/$id"
                 params={{ id: item.chatId }}
+                search={{ m: item.messageId }}
                 onClick={openChat}
               />
             }
@@ -328,7 +333,7 @@ export function FileActions({
 }) {
   // Controlled, because a prevented click (the share sheet in the installed app) leaves a menu open.
   const [open, setOpen] = useState(false)
-  const openChat = useOpenChat(item.chatId, onLeave)
+  const openChat = useOpenChat(item, onLeave)
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
       <DropdownMenuTrigger
@@ -362,7 +367,12 @@ export function FileActions({
         </DropdownMenuItem>
         <DropdownMenuItem
           render={
-            <Link to="/c/$id" params={{ id: item.chatId }} onClick={openChat} />
+            <Link
+              to="/c/$id"
+              params={{ id: item.chatId }}
+              search={{ m: item.messageId }}
+              onClick={openChat}
+            />
           }
         >
           <ChatIcon aria-hidden />
