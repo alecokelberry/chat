@@ -8,7 +8,7 @@ import {
   type ChatSort,
 } from "@/lib/chat/groups"
 
-// Runs in America/New_York (vitest.config.ts), so DST days of 23 and 25 hours are in range.
+// Runs in America/New_York (vitest.unit.config.ts), so DST days of 23 and 25 hours are in range.
 const DAY = 86_400_000
 const now = fc.integer({
   min: Date.UTC(2024, 0, 1),

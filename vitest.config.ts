@@ -1,13 +1,8 @@
+// `pnpm test` runs both: unit (Node, pure logic) and browser (one component in Chromium). Stryker runs only the unit one (vitest.stryker.config.ts).
 import { defineConfig } from "vitest/config"
 
-// A time zone with daylight saving, so date logic meets 23- and 25-hour days.
-process.env.TZ = "America/New_York"
-
-// Unit tests: Vitest in Node for pure logic, apart from vite.config.ts so no app plugins load.
 export default defineConfig({
-  resolve: { tsconfigPaths: true },
   test: {
-    include: ["src/**/*.test.ts"],
-    environment: "node",
+    projects: ["vitest.unit.config.ts", "vitest.browser.config.ts"],
   },
 })

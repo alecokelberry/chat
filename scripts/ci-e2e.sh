@@ -13,20 +13,7 @@ wait "$build"
 wait "$database"
 
 # Started in the background by .github/actions/setup.
-waited=0
-while [ ! -f "$RUNNER_TEMP/browser.done" ]; do
-  if [ "$waited" -ge 600 ]; then
-    echo "No browser download finished in about 2 minutes (did the job use setup with browser: true?)." >&2
-    exit 1
-  fi
-  sleep 0.2
-  waited=$((waited + 1))
-done
-if [ "$(cat "$RUNNER_TEMP/browser.done")" != 0 ]; then
-  cat "$RUNNER_TEMP/browser.log"
-  echo "The browser download failed." >&2
-  exit 1
-fi
+scripts/ci-wait-browser.sh
 
 echo "Build, database and browser ready after ${SECONDS} s; starting Playwright."
 E2E_DB_READY=1 exec pnpm exec playwright test "$@"
