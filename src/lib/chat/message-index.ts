@@ -269,6 +269,7 @@ export async function syncChatIndex(
  *  half typed. Null below two letters. */
 function matchQuery(typed: string): string | null {
   const words = typed.match(/[\p{L}\p{N}]+/gu) ?? []
+  // Stryker disable next-line StringLiteral: with two or more words the joined length is at least 2 whatever joins them
   if (words.join("").length < 2) return null
   return words
     .map((word, index) => `"${word}"${index === words.length - 1 ? "*" : ""}`)

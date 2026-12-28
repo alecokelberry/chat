@@ -2,7 +2,13 @@ import { fc, it } from "@fast-check/vitest"
 import type { UIMessage } from "ai"
 import { expect, test } from "vitest"
 
-import { attachmentOf, attachmentsOf, documentKind } from "@/lib/chat/documents"
+import {
+  attachmentOf,
+  attachmentsOf,
+  documentKind,
+  documentPrompt,
+  TEXT_LIMIT,
+} from "@/lib/chat/documents"
 import { attachmentsOf as libraryRows } from "@/lib/chat/library"
 import { wordsOf } from "@/lib/chat/message-index"
 import { modelMessages } from "@/lib/ai/history"
@@ -176,4 +182,82 @@ test("the model gets the media type the URL says", () => {
   expect(
     attachmentOf(filePart("text/html", "data:image/png;base64,AAAA", "a.png"))
   ).toMatchObject({ part: { mediaType: "image/png" } })
+})
+
+const goodData = {
+  name: "n.txt",
+  mediaType: "text/plain",
+  text: "hi",
+  cut: false,
+}
+const documentWith = (data: unknown, type = "data-document"): Part =>
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- a part is browser data: the test hand-makes ones the type forbids
+  ({ type, data }) as Part
+
+test("a document is kept as exactly its four fields, whatever else its data carries", () => {
+  const attachment = attachmentOf(
+    documentWith({ ...goodData, extra: "no", cut: true })
+  )
+  const kept = { ...goodData, cut: true }
+  expect(attachment).toEqual({
+    kind: "document",
+    ...kept,
+    part: { type: "data-document", data: kept },
+  })
+})
+
+it.prop([
+  fc.constantFrom("name", "mediaType", "text", "cut"),
+  fc.constantFrom("missing", "wrong type"),
+  fc.oneof(
+    fc.integer(),
+    fc.constant(null),
+    fc.boolean(),
+    fc.array(fc.string())
+  ),
+])(
+  "a document with any field missing or of the wrong type is not an attachment",
+  (field, how, wrong) => {
+    const data: Record<string, unknown> = { ...goodData }
+    if (how === "missing") delete data[field]
+    // A boolean is right for `cut` only: swap in a string there.
+    else data[field] = field === "cut" ? "yes" : wrong
+    expect(attachmentOf(documentWith(data))).toBeNull()
+  }
+)
+
+it.prop([
+  fc.oneof(
+    fc.constant(null),
+    fc.constant(undefined),
+    fc.string(),
+    fc.integer(),
+    fc.array(fc.string())
+  ),
+])("a document whose data isn't an object is not an attachment", (data) => {
+  expect(attachmentOf(documentWith(data))).toBeNull()
+})
+
+test("data shaped like a document under another part type is not an attachment", () => {
+  expect(attachmentOf(documentWith(goodData, "data-other"))).toBeNull()
+})
+
+test("an image without a file name is called Image", () => {
+  expect(
+    attachmentOf(filePart("image/png", "data:image/png;base64,AAAA"))
+  ).toMatchObject({ kind: "image", name: "Image" })
+})
+
+test("the model reads a document as its name and text, noting a cut", () => {
+  expect(documentPrompt(goodData)).toBe('Attached file "n.txt":\n\nhi')
+  expect(documentPrompt({ ...goodData, cut: true })).toBe(
+    `Attached file "n.txt" (cut at ${TEXT_LIMIT.toLocaleString("en-US")} characters):\n\nhi`
+  )
+})
+
+test("the model never reads more than the limit of a document's text", () => {
+  const text = "a".repeat(TEXT_LIMIT) + "b"
+  const prompt = documentPrompt({ ...goodData, text, cut: true })
+  expect(prompt.endsWith("a")).toBe(true)
+  expect(prompt).not.toContain("b")
 })
