@@ -91,9 +91,10 @@ const settledMotion = () =>
 function barNow() {
   const alpha = Number(scrimAlpha().toFixed(3))
   const color = alpha === 0 ? drawerFill() : dimmedBackground(alpha)
+  // A nudge lifts the popovers out and puts them back, and iOS looks at the bar again as the drawer is removed: a nudge made while one is still leaving is done again once it is gone, or the bar keeps the drawer's fill under the Search screen that opened over it.
   return {
     color,
-    key: `${alpha}${color ?? ""}`,
+    key: `${alpha}${color ?? ""}${closing() ? "!" : ""}`,
     drawer: alpha === 0 && color !== undefined,
   }
 }
