@@ -124,7 +124,10 @@ for (const [look, { name, viewport, colorScheme }] of looks.entries()) {
       await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
       await settled(page)
       await expect(page).toHaveScreenshot(`settings-${name}.png`, {
-        mask: [page.getByText(/dev\+\d+@chat\.test/)],
+        mask: [
+          page.getByText(/dev\+\d+@chat\.test/),
+          page.getByText(/^(Good (morning|afternoon|evening)|Hi)\b/),
+        ],
       })
     })
   })
