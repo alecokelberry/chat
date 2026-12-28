@@ -87,7 +87,7 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
   const isNew = first !== undefined
   const router = useRouter()
   const listChanged = useListChanged()
-  const { data } = useSearch({ from: "/_app" })
+  const { data, m: opensAt } = useSearch({ from: "/_app" })
   // The first send waits for `open` or `held`: one made in the first commit
   // is lost to StrictMode's dev remount (#318), and one queued on this screen's
   // own socket dies with it if the screen is left before it opens (#490; a new
@@ -172,6 +172,7 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
     <>
       <Thread
         messages={shown}
+        opensAt={opensAt}
         busy={busy}
         stopped={stopped}
         error={shownError(fresh.failed, connection.stalled, status, error)}

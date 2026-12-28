@@ -1,5 +1,5 @@
-// MessageScroller: the thread's scroller on ui-sdk's ScrollArea. It opens a saved chat at its last question (`anchor`) and brings each new question to the top.
-// The view holds it there while turns above it render, until you scroll. Content that scrolls under the header fades under a soft blur edge (gone at the top, where nothing is under it); Jump to latest is a round glass button at the end of the column.
+// MessageScroller: the thread's scroller on ui-sdk's ScrollArea. It opens a saved chat at its last question (`anchor`), or at the turn marked data-message=`opensAt` when a link names one, and brings each new question to the top.
+// The view holds it there while turns above it render, until you scroll; after that it keeps the turn at the top of the screen in place when the width changes or turns above it resize (Safari has no scroll anchoring). Content that scrolls under the header fades under a soft blur edge (gone at the top, where nothing is under it); Jump to latest is a round glass button at the end of the column.
 import * as React from "react"
 import {
   ScrollArea,
@@ -13,16 +13,18 @@ import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 function MessageScroller({
+  opensAt,
   className,
   children,
   ...props
 }: Omit<React.ComponentProps<typeof ScrollAreaViewport>, "children"> & {
+  opensAt?: string
   children: React.ReactNode
 }) {
   const viewport = React.useRef<HTMLDivElement>(null)
   const content = React.useRef<HTMLDivElement>(null)
   const spacer = React.useRef<HTMLDivElement>(null)
-  const letGo = useAnchors(viewport, content, spacer)
+  const letGo = useAnchors(viewport, content, spacer, opensAt)
 
   return (
     <ScrollArea
@@ -66,10 +68,13 @@ function MessageScroller({
 function useAnchors(
   viewport: React.RefObject<HTMLDivElement | null>,
   content: React.RefObject<HTMLDivElement | null>,
-  spacer: React.RefObject<HTMLDivElement | null>
+  spacer: React.RefObject<HTMLDivElement | null>,
+  opensAt: string | undefined
 ) {
   const lastAnchor = React.useRef<Element | null>(null)
   const holding = React.useRef(true)
+  const lastQuestion = React.useRef<Element | null>(null)
+  const target = React.useRef(opensAt)
   // Kept: the compiler skips useAnchors (it mutates a ref's value).
   const letGo = React.useCallback(() => {
     holding.current = false
@@ -84,9 +89,45 @@ function useAnchors(
     const topOf = (anchor: HTMLElement) =>
       anchor.offsetTop - parseFloat(getComputedStyle(body).paddingTop)
 
+    // The turn at the top of the view and its offset, taken at each scroll, so a resize can put it back.
+    let keep: { turn: Element; offset: number } | null = null
+    const remember = () => {
+      const top = view.getBoundingClientRect().top
+      for (const turn of body.children) {
+        if (turn === pad) break
+        const rect = turn.getBoundingClientRect()
+        if (rect.bottom > top) {
+          keep = { turn, offset: rect.top - top }
+          return
+        }
+      }
+      keep = null
+    }
+    const holdTurn = () => {
+      if (keep?.turn.isConnected !== true) return remember()
+      const now =
+        keep.turn.getBoundingClientRect().top - view.getBoundingClientRect().top
+      if (Math.abs(now - keep.offset) > 0.5)
+        view.scrollTo({
+          top: view.scrollTop + now - keep.offset,
+          behavior: "instant",
+        })
+    }
+
     const placeLastQuestion = () => {
       const anchors = body.querySelectorAll<HTMLElement>("[data-anchor]")
-      const anchor = anchors[anchors.length - 1]
+      const last = anchors[anchors.length - 1]
+      // The linked turn is the place until a newer question arrives.
+      if (lastQuestion.current && last !== lastQuestion.current)
+        target.current = undefined
+      lastQuestion.current = last ?? null
+      const linked =
+        target.current === undefined
+          ? null
+          : body.querySelector<HTMLElement>(
+              `[data-message="${CSS.escape(target.current)}"]`
+            )
+      const anchor = linked ?? last
       if (!anchor) return
       const without = body.scrollHeight - pad.offsetHeight
       pad.style.height = `${Math.max(0, topOf(anchor) + view.clientHeight - without)}px`
@@ -94,9 +135,12 @@ function useAnchors(
       lastAnchor.current = anchor
       if (holding.current)
         view.scrollTo({ top: topOf(anchor), behavior: "instant" })
+      else holdTurn()
     }
 
     placeLastQuestion()
+    remember()
+    view.addEventListener("scroll", remember, { passive: true })
     const observer = new ResizeObserver(placeLastQuestion)
     observer.observe(view)
     observer.observe(body)
@@ -108,6 +152,7 @@ function useAnchors(
     return () => {
       observer.disconnect()
       mutations.disconnect()
+      view.removeEventListener("scroll", remember)
       for (const type of events) view.removeEventListener(type, letGo)
     }
   }, [viewport, content, spacer, letGo])
