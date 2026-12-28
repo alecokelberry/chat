@@ -130,11 +130,14 @@ test("a pressed chat row stops looking pressed once the touch drags the drawer",
   const background = () =>
     row.evaluate((el) => getComputedStyle(el).backgroundColor)
   const idle = await background()
-  await touch("touchStart", 200)
-  await expect.poll(background).not.toBe(idle)
-  for (const x of [190, 170, 140, 100]) await touch("touchMove", x)
-  await expect(drawer).toHaveAttribute("data-dragging", "")
-  await expect.poll(background).toBe(idle)
-  await touch("touchEnd")
-  await client.detach()
+  try {
+    await touch("touchStart", 200)
+    await expect.poll(background).not.toBe(idle)
+    for (const x of [190, 170, 140, 100]) await touch("touchMove", x)
+    await expect(drawer).toHaveAttribute("data-dragging", "")
+    await expect.poll(background).toBe(idle)
+  } finally {
+    await touch("touchEnd")
+    await client.detach()
+  }
 })
