@@ -19,7 +19,7 @@
     "db:e2e": "rm -rf .wrangler/state && wrangler d1 migrations apply chat --local && wrangler d1 execute chat --local --file e2e/seed.sql",
     "e2e": "vite build --mode test && playwright test",
     "smoke": "vite build --mode test && NVIDIA_SMOKE=1 playwright test",
-    "check": "oxfmt --check && oxlint && tsc --noEmit",
+    "check": "oxfmt --check && oxlint && tsc --noEmit && node scripts/schema-drift.mjs",
     "test": "vitest run",
     "mutate": "node scripts/mutate.mjs",
     "verify": "pnpm check && knip && pnpm test && pnpm e2e && node scripts/worker-size.mjs",

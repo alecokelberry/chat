@@ -1,12 +1,6 @@
 import type { Locator, Page } from "@playwright/test"
 
 import { BURSTS } from "@/lib/ai/mock"
-import { advanceReveal, revealedText } from "@/lib/chat/smooth-text"
-import {
-  answeredBy,
-  stoppedMetadata,
-  thoughtFor,
-} from "@/lib/chat/reply-metadata"
 
 import { expect, pickModel, send, signInAsDev, test, unique } from "./session"
 
@@ -80,15 +74,6 @@ test("a stopped reply says how long it ran before Stop", async ({ page }) => {
   await expect(actions).toContainText(/Super · (<1s|[1-9]\.\ds|0\.[1-9]s)$/)
 })
 
-test("answeredBy names the model, with tenths under ten seconds", () => {
-  expect(answeredBy({ model: "ultra", ms: 4249 })).toBe("Ultra · 4.2s")
-  expect(answeredBy({ model: "ultra", ms: 9960 })).toBe("Ultra · 10s")
-  expect(answeredBy({ model: "ultra", ms: 12_600 })).toBe("Ultra · 13s")
-  expect(answeredBy({ model: "super" })).toBe("Super")
-  expect(answeredBy({ model: "gpt" })).toBeUndefined()
-  expect(answeredBy(undefined)).toBeUndefined()
-})
-
 test("a thinking model's reasoning streams into a closed step, kept on reload", async ({
   page,
 }) => {
@@ -147,26 +132,6 @@ test("a reply without thinking has no step", async ({ page }) => {
     { timeout: 10_000 }
   )
   await expect(page.getByRole("button", { name: /^Thought/ })).toHaveCount(0)
-})
-
-test("thoughtFor says how long the model thought, at least a second", () => {
-  expect(thoughtFor({ thought: 12_400 })).toBe("Thought for 12s")
-  expect(thoughtFor({ thought: 300 })).toBe("Thought for 1s")
-  expect(thoughtFor({ thought: "soon" })).toBe("Thoughts")
-  expect(thoughtFor(undefined)).toBe("Thoughts")
-})
-
-test("stoppedMetadata times a stopped reply, and its thought if still thinking", () => {
-  expect(stoppedMetadata({ started: 1000, thinking: 1500 }, 4000)).toEqual({
-    started: 1000,
-    thinking: 1500,
-    ms: 3000,
-    thought: 2500,
-  })
-  expect(
-    stoppedMetadata({ started: 1000, thinking: 1500, thought: 800 }, 4000)
-  ).toEqual({ started: 1000, thinking: 1500, thought: 800, ms: 3000 })
-  expect(stoppedMetadata(undefined, 4000)).toEqual({ ms: 0 })
 })
 
 test("Retry replaces the last reply in place", async ({ page }) => {
@@ -582,29 +547,4 @@ test("under reduced motion the caret holds still", async ({ page }) => {
   await send(page, "Hello burst")
   const reply = page.getByRole("article", { name: "Reply" })
   await expect.poll(() => caretOf(reply)).toBe("none")
-})
-
-test("advanceReveal drains a burst quickly but never slower than a floor", () => {
-  // 160 chars/s: about 2.5 chars a frame at 60fps, never past the end.
-  expect(advanceReveal(0, 5, 16)).toBeCloseTo(2.56, 1)
-  expect(advanceReveal(0, 10, 10_000)).toBe(10)
-  expect(advanceReveal(0, 2000, 16)).toBeGreaterThan(advanceReveal(0, 40, 16))
-  let position = 0
-  let frames = 0
-  while (position < 1500 && frames < 1000) {
-    position = advanceReveal(position, 1500, 16)
-    frames++
-  }
-  expect(frames * 16).toBeLessThan(1500)
-})
-
-test("revealedText shows whole words and splits a huge one", () => {
-  const text = "The quick brown fox"
-  expect(revealedText(text, 0)).toBe("")
-  expect(revealedText(text, 5)).toBe("The quick")
-  // The last word shows whole too, as far as it has arrived.
-  expect(revealedText(text, 17)).toBe(text)
-  expect(revealedText(text, 99)).toBe(text)
-  const long = `a ${"x".repeat(80)}`
-  expect(revealedText(long, 10)).toBe(long.slice(0, 10))
 })

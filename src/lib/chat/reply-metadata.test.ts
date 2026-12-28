@@ -1,7 +1,11 @@
 import { fc, it } from "@fast-check/vitest"
-import { expect } from "vitest"
+import { expect, test } from "vitest"
 
-import { answeredBy, thoughtFor } from "@/lib/chat/reply-metadata"
+import {
+  answeredBy,
+  stoppedMetadata,
+  thoughtFor,
+} from "@/lib/chat/reply-metadata"
 
 /** Durations from nothing to several hours, with the second's edges
  *  (999 ms and 1,000 ms) and the point where tenths stop (9.95 s) often. */
@@ -45,5 +49,53 @@ it.prop([fc.integer({ min: 0, max: 6 * 3_600_000 })])(
   "Thought for never reads 0s",
   (ms) => {
     expect(thoughtFor({ thought: ms })).toMatch(/^Thought for [1-9]\d*s$/)
+  }
+)
+
+test("answeredBy names the model, with tenths under ten seconds", () => {
+  expect(answeredBy({ model: "ultra", ms: 4249 })).toBe("Ultra · 4.2s")
+  expect(answeredBy({ model: "ultra", ms: 9960 })).toBe("Ultra · 10s")
+  expect(answeredBy({ model: "ultra", ms: 12_600 })).toBe("Ultra · 13s")
+  expect(answeredBy({ model: "super" })).toBe("Super")
+  expect(answeredBy({ model: "gpt" })).toBeUndefined()
+  expect(answeredBy(undefined)).toBeUndefined()
+})
+
+test("thoughtFor says how long the model thought, at least a second", () => {
+  expect(thoughtFor({ thought: 12_400 })).toBe("Thought for 12s")
+  expect(thoughtFor({ thought: 300 })).toBe("Thought for 1s")
+  expect(thoughtFor({ thought: "soon" })).toBe("Thoughts")
+  expect(thoughtFor(undefined)).toBe("Thoughts")
+})
+
+test("stoppedMetadata times a stopped reply, and its thought if still thinking", () => {
+  expect(stoppedMetadata({ started: 1000, thinking: 1500 }, 4000)).toEqual({
+    started: 1000,
+    thinking: 1500,
+    ms: 3000,
+    thought: 2500,
+  })
+  expect(
+    stoppedMetadata({ started: 1000, thinking: 1500, thought: 800 }, 4000)
+  ).toEqual({ started: 1000, thinking: 1500, thought: 800, ms: 3000 })
+  expect(stoppedMetadata(undefined, 4000)).toEqual({ ms: 0 })
+})
+
+it.prop([
+  fc.integer({ min: 0, max: 2_000_000_000 }),
+  fc.integer({ min: 0, max: 100_000 }),
+  fc.integer({ min: 0, max: 100_000 }),
+])(
+  "a stopped reply's time is how long it ran, and its thought runs to the stop",
+  (started, thinkAfter, ranAfterThinking) => {
+    const thinking = started + thinkAfter
+    const now = thinking + ranAfterThinking
+    const stopped = stoppedMetadata({ started, thinking }, now)
+    expect(stopped.ms).toBe(now - started)
+    expect(stopped.thought).toBe(now - thinking)
+    // A thought that already ended keeps its length.
+    expect(
+      stoppedMetadata({ started, thinking, thought: 7 }, now).thought
+    ).toBe(7)
   }
 )
