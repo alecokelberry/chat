@@ -78,7 +78,7 @@ function SidebarTrigger({
     description: "Collapse or expand the sidebar",
   })
   return (
-    <div className="flex h-sidebar-header shrink-0 items-center px-3">
+    <div className="flex h-sidebar-header shrink-0 items-center px-3 transition-all duration-sidebar ease-spring group-data-instant/sidebar:transition-none group-data-[state=expanded]/sidebar:px-4 motion-reduce:transition-none">
       <Tooltip shortcut={TOGGLE_SHORTCUT}>
         <TooltipTrigger
           render={
@@ -225,7 +225,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
 }
 
 const groupLabelClass =
-  "mx-1 ps-2.25 pe-3 pt-2.5 pb-1 text-label font-medium text-sidebar-muted select-none"
+  "mx-1 ps-3 pe-3 pt-2.5 pb-1 text-label font-medium text-sidebar-muted select-none"
 
 /** A labelled group of menu rows. */
 function SidebarGroup({
@@ -277,7 +277,7 @@ function SidebarGroupCollapsible({
         <h2 className="flex min-w-0">
           <CollapsibleTrigger
             id={id}
-            className="group/section flex h-8 items-center gap-1 rounded-md ps-2.25 pe-1.5 text-label font-medium text-sidebar-muted ring-sidebar-ring outline-hidden select-none hover:text-sidebar-foreground focus-visible:ring-2"
+            className="group/section flex h-8 items-center gap-1 rounded-md ps-3 pe-1.5 text-label font-medium text-sidebar-muted ring-sidebar-ring outline-hidden select-none hover:text-sidebar-foreground focus-visible:ring-2"
           >
             {label}
             <ChevronDownIcon
@@ -368,10 +368,10 @@ const sidebarMenuButtonVariants = cva(
     variants: {
       variant: {
         raised:
-          "gap-1.5 bg-popover ps-2.25 pe-3.5 shadow-raised-row group-data-[collapsible=icon]/sidebar:h-9 group-data-[collapsible=icon]/sidebar:bg-transparent group-data-[collapsible=icon]/sidebar:ps-1.5 group-data-[collapsible=icon]/sidebar:shadow-none hover:bg-sidebar-accent active:bg-sidebar-accent [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-instant/sidebar:[&>span]:transition-none group-data-[collapsible=icon]/sidebar:[&>span]:opacity-0 motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
-        nav: "gap-1.5 ps-2.25 pe-3.5 group-data-[collapsible=icon]/sidebar:h-9 group-data-[collapsible=icon]/sidebar:ps-1.5 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=true]:bg-sidebar-accent aria-[current=true]:text-sidebar-accent-foreground [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-instant/sidebar:[&>span]:transition-none group-data-[collapsible=icon]/sidebar:[&>span]:opacity-0 motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
+          "gap-1.5 bg-popover ps-2.5 pe-3.5 shadow-raised-row group-data-[collapsible=icon]/sidebar:h-9 group-data-[collapsible=icon]/sidebar:bg-transparent group-data-[collapsible=icon]/sidebar:ps-1.5 group-data-[collapsible=icon]/sidebar:shadow-none hover:bg-sidebar-accent active:bg-sidebar-accent [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-instant/sidebar:[&>span]:transition-none group-data-[collapsible=icon]/sidebar:[&>span]:opacity-0 motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
+        nav: "gap-1.5 ps-2.5 pe-3.5 group-data-[collapsible=icon]/sidebar:h-9 group-data-[collapsible=icon]/sidebar:ps-1.5 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=true]:bg-sidebar-accent aria-[current=true]:text-sidebar-accent-foreground [&>span]:transition-opacity [&>span]:duration-sidebar [&>span]:ease-spring group-data-instant/sidebar:[&>span]:transition-none group-data-[collapsible=icon]/sidebar:[&>span]:opacity-0 motion-reduce:[&>span]:transition-none [&>svg]:mx-0.5 [&>svg]:size-icon [&>svg]:shrink-0",
         account:
-          "gap-2 rounded-item px-2 text-base font-medium text-muted-foreground group-data-[collapsible=icon]/sidebar:size-9 group-data-[collapsible=icon]/sidebar:gap-0 group-data-[collapsible=icon]/sidebar:rounded-full group-data-[collapsible=icon]/sidebar:p-1.25 hover:bg-sidebar-accent hover:text-foreground active:bg-sidebar-accent active:text-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-foreground [&>[data-slot=avatar]]:size-6.5 [&>[data-slot=avatar]]:transition-opacity [&>[data-slot=avatar]]:duration-fast [&>[data-slot=avatar]]:ease-standard hover:[&>[data-slot=avatar]]:opacity-75 [&>[data-slot=avatar]_*]:text-xs [&>span:last-child]:truncate [&>span:last-child]:text-foreground group-data-[collapsible=icon]/sidebar:[&>span:last-child]:hidden",
+          "gap-2 rounded-item px-3 text-base font-medium text-muted-foreground group-data-[collapsible=icon]/sidebar:size-9 group-data-[collapsible=icon]/sidebar:gap-0 group-data-[collapsible=icon]/sidebar:rounded-full group-data-[collapsible=icon]/sidebar:p-1.25 hover:bg-sidebar-accent hover:text-foreground active:bg-sidebar-accent active:text-foreground aria-expanded:bg-sidebar-accent aria-expanded:text-foreground [&>[data-slot=avatar]]:size-6.5 [&>[data-slot=avatar]]:transition-opacity [&>[data-slot=avatar]]:duration-fast [&>[data-slot=avatar]]:ease-standard hover:[&>[data-slot=avatar]]:opacity-75 [&>[data-slot=avatar]_*]:text-xs [&>span:last-child]:truncate [&>span:last-child]:text-foreground group-data-[collapsible=icon]/sidebar:[&>span:last-child]:hidden",
         chat: "ps-3 pe-2 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-sidebar-accent-foreground pointer-fine:group-focus-within/menu-item:pe-9 pointer-fine:group-hover/menu-item:pe-9 pointer-fine:group-has-data-open/menu-item:pe-9 [&>span]:min-w-0 [&>span]:flex-1 [&>span]:overflow-hidden [&>span]:mask-row-fade",
         more: "ps-3 pe-2 text-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground active:bg-sidebar-accent",
       },
