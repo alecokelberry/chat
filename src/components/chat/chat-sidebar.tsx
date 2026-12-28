@@ -170,7 +170,12 @@ export function ChatSidebar({
   }, [instant])
   return (
     <div className="sticky top-0 flex keyboard-fit h-dvh overflow-x-clip bg-background text-foreground">
-      <Sidebar aria-label="Chats" collapsed={collapsed} instant={instant}>
+      <Sidebar
+        aria-label="Chats"
+        collapsed={collapsed}
+        instant={instant}
+        className="fitted:h-dvh"
+      >
         <SidebarTrigger
           collapsed={collapsed}
           shortcut={phone === false}
