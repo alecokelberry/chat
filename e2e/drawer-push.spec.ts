@@ -110,3 +110,34 @@ test.describe("with Reduce Motion", () => {
     )
   })
 })
+
+// A finger that lands on a row and then drags the drawer is no longer pressing the row (#554).
+test("a pressed chat row stops looking pressed once the touch drags the drawer", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await openDrawer(page)
+  const row = drawer.getByRole("listitem").getByRole("link").first()
+  const box = await row.boundingBox()
+  if (box === null) throw new Error("the row has no box")
+  const y = box.y + box.height / 2
+  const client = await page.context().newCDPSession(page)
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
+    client.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y }],
+    })
+  const background = () =>
+    row.evaluate((el) => getComputedStyle(el).backgroundColor)
+  const idle = await background()
+  try {
+    await touch("touchStart", 200)
+    await expect.poll(background).not.toBe(idle)
+    for (const x of [190, 170, 140, 100]) await touch("touchMove", x)
+    await expect(drawer).toHaveAttribute("data-dragging", "")
+    await expect.poll(background).toBe(idle)
+  } finally {
+    await touch("touchEnd")
+    await client.detach()
+  }
+})

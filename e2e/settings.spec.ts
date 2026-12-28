@@ -428,8 +428,11 @@ test.describe("on a computer", () => {
       await signInAsDev(page)
       const { style, words } = await openCustomize(page)
       await style.click()
+      const styleSaved = page.waitForResponse(/update-user/)
       await page.getByRole("option", { name: "Custom" }).click()
       await expect(words).toBeVisible()
+      // Let the style save land first, or the reset below can overtake it and leave the account on Custom.
+      await styleSaved
       await page.route("**/api/auth/update-user", (route) => route.abort())
       const notices = page.getByRole("region", { name: "Notifications" })
       await words.fill("Reply in haiku.")
@@ -445,7 +448,9 @@ test.describe("on a computer", () => {
     await signInAsDev(page)
     const { style, words } = await openCustomize(page)
     await style.click()
+    const styleSaved = page.waitForResponse(/update-user/)
     await page.getByRole("option", { name: "Custom" }).click()
+    await styleSaved
     const saved = page.waitForRequest(
       (request) =>
         request.url().includes("update-user") &&
