@@ -90,7 +90,9 @@ export async function showAllChats(page: Page) {
 }
 
 export const greeting = (page: Page) =>
-  page.getByRole("heading", { name: "What can I help with?" })
+  page.getByRole("heading", {
+    name: /^(Good (morning|afternoon|evening)|Hi)\b/,
+  })
 
 export const questions = (page: Page) =>
   page.getByRole("article", { name: "Your message" })

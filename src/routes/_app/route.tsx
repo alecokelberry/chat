@@ -18,6 +18,7 @@ import { DemoBar } from "@/components/ui/demo-bar"
 import { SkipLink } from "@/components/ui/skip-link"
 import { parseFilesSeed, type FilesSeed } from "@/lib/chat/library-items"
 import { getApp, NAME_MAX } from "@/lib/chat/list"
+import { savedTimeZone } from "@/lib/greeting"
 import {
   type DataState,
   parseDataState,
@@ -49,7 +50,10 @@ export const Route = createFileRoute("/_app")({
     if (app === null) throw redirect({ to: "/sign-in" })
     return app
   },
-  beforeLoad: () => ({ sidebarCollapsed: isSidebarCollapsed() }),
+  beforeLoad: () => ({
+    sidebarCollapsed: isSidebarCollapsed(),
+    timeZone: savedTimeZone(),
+  }),
   component: AppLayout,
 })
 
