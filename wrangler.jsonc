@@ -14,10 +14,13 @@
   // Issues groups failures (uncaught errors, 5xx, console.error with an
   // Error) on the Worker's Issues page; free in its beta. It stays here
   // because a Wrangler deploy without it turns Issues off.
+  // redact_query_string keeps query strings out of request URLs in logs and
+  // traces: message search is a GET, so the words typed travel in its address.
   "observability": {
     "enabled": true,
     "traces": { "enabled": true },
     "issues": { "enabled": true },
+    "redact_query_string": true,
   },
   "upload_source_maps": true,
   // Live at chat.alecokelberry.workers.dev; each branch's Preview at
