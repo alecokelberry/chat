@@ -133,3 +133,90 @@ describe("failWhenSilent", () => {
     }
   )
 })
+
+describe("what the middleware tells the model and the person", () => {
+  const prompt = [
+    { role: "user" as const, content: [{ type: "text" as const, text: "hi" }] },
+  ]
+
+  test("names its error and says how long the model was silent", () => {
+    const error = new SilentModelError(30_000)
+    expect(error.name).toBe("SilentModelError")
+    expect(error.message).toBe("The model sent nothing for 30 s")
+  })
+
+  test("is middleware for the v4 model interface", () => {
+    expect(failWhenSilent(LIMIT).specificationVersion).toBe("v4")
+  })
+
+  test("passes the model the same prompt", async () => {
+    const { model, open, end } = controlledModel()
+    open()
+    await wrapLanguageModel({
+      model,
+      middleware: failWhenSilent(LIMIT),
+    }).doStream({ prompt })
+    end()
+    expect(model.doStreamCalls[0]?.prompt).toEqual(prompt)
+  })
+
+  test("aborts the request to the model when it goes silent", async () => {
+    const { model, open } = controlledModel()
+    open()
+    await call(model)
+    const signal = model.doStreamCalls[0]?.abortSignal
+    expect(signal?.aborted).toBe(false)
+    await vi.advanceTimersByTimeAsync(LIMIT)
+    expect(signal?.aborted).toBe(true)
+    expect(signal?.reason).toBeInstanceOf(SilentModelError)
+  })
+
+  test("leaves the request alone once the stream has finished", async () => {
+    const { model, open, word, end } = controlledModel()
+    open()
+    const { stream } = await call(model)
+    const parts = readAll(stream)
+    word("done")
+    end()
+    await parts
+    await vi.advanceTimersByTimeAsync(LIMIT * 2)
+    expect(model.doStreamCalls[0]?.abortSignal?.aborted).toBe(false)
+  })
+
+  test("leaves the request alone when the model fails by itself", async () => {
+    const model = new MockLanguageModelV4({
+      doStream: async () => {
+        throw new Error("503")
+      },
+    })
+    await expect(call(model)).rejects.toThrow("503")
+    await vi.advanceTimersByTimeAsync(LIMIT * 2)
+    expect(model.doStreamCalls[0]?.abortSignal?.aborted).toBe(false)
+  })
+
+  test("counts silence from when the model answered, not from the call", async () => {
+    const { model, open, word, end } = controlledModel()
+    const result = call(model)
+    await vi.advanceTimersByTimeAsync(LIMIT - 1)
+    open()
+    const { stream } = await result
+    const parts = readAll(stream)
+    await vi.advanceTimersByTimeAsync(LIMIT - 1)
+    word("hello")
+    end()
+    expect(await parts).toEqual([expect.objectContaining({ delta: "hello" })])
+  })
+
+  test("a word that arrives after Stop starts no silence timer", async () => {
+    const { model, open, word, end } = controlledModel()
+    open()
+    const stop = new AbortController()
+    const { stream } = await call(model, stop.signal)
+    const parts = readAll(stream)
+    stop.abort()
+    word("late")
+    await vi.advanceTimersByTimeAsync(LIMIT * 2)
+    end()
+    expect(await parts).toEqual([expect.objectContaining({ delta: "late" })])
+  })
+})

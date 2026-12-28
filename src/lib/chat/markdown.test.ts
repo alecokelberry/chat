@@ -135,3 +135,78 @@ test("writes math as remark-math reads it and names languages (examples)", () =>
     expect(prepareMarkdown(text)).toBe(text)
   }
 })
+
+/** The cases below were each written to pin one rule of prepareMarkdown, checked by hand. */
+test.each([
+  [
+    "~~~js\ncode\n```\nstill $x$\n~~~\nafter $y$",
+    "~~~JavaScript\ncode\n```\nstill $x$\n~~~\nafter $$y$$",
+  ],
+  ["````\n```\n$x$\n````\n$y$", "````\n```\n$x$\n````\n$$y$$"],
+  [
+    "```\n``` not closing\n$x$\n```\n$y$",
+    "```\n``` not closing\n$x$\n```\n$$y$$",
+  ],
+  ["  ```\n  $x$\n  ```\n$y$", "  ```\n  $x$\n  ```\n$$y$$"],
+  ["~~~\n$x$\n```\n$y$", "~~~\n$x$\n```\n$y$"],
+  ["```ts   a   b\ncode\n```", "```TypeScript a b\ncode\n```"],
+  ["  ```ts\ncode\n```", "  ```TypeScript\ncode\n```"],
+  ["- item\n  $$\n  x\n  $$", "- item\n  $$\n  x\n  $$"],
+  ["$$\nx + y $$", "$$\nx + y \n$$"],
+  ["$$ x\ny $$", "$$\nx\ny \n$$"],
+  ["$$ x\ny\n$$", "$$\nx\ny\n$$"],
+  ["\\[ x\ny \\]", "$$\nx\ny \n$$"],
+  ["\\[\nx\n\\]\n$y$", "$$\nx\n$$\n$$y$$"],
+  ["$$\n$$", "$$\n$$"],
+  ["$$x$$", "$$\nx\n$$"],
+  ["  \\[x\\]", "  $$\n  x\n  $$"],
+  ["$$a$$b$$", "$$a$$b$$"],
+  ["$$ x \\]", "$$\nx \\]"],
+  ["\\[a\\]b\\]", "$$a$$b\\]"],
+  ["$$  $$", "$$  $$"],
+  ["`$x$` and $y$", "`$x$` and $$y$$"],
+  ["``a ` $x$ `` $y$", "``a ` $x$ `` $$y$$"],
+  ["`$x$ rest $y$", "`$x$ rest $y$"],
+  ["\\$5 and \\$6", "\\$5 and \\$6"],
+  ["\\$ $y$", "\\$ $$y$$"],
+  ["$a \\$ b$", "$$a \\$ b$$"],
+  ["$ x$", "$ x$"],
+  ["$x $", "$x $"],
+  ["$5 and $6", "$5 and $6"],
+  ["$x$5", "$x$5"],
+  ["$5", "$5"],
+  ["$x", "$x"],
+  ["\\(x\\) and \\[y\\] and $$z$$", "$$x$$ and $$y$$ and $$z$$"],
+  ["\\(  \\) and \\(x", "\\(  \\) and \\(x"],
+])("prepares %j", (text, expected) => {
+  expect(prepareMarkdown(text)).toBe(expected)
+})
+
+test.each([
+  ["Text\n``", "Text"],
+  ["Text\n```py", "Text"],
+  ["Text\n~", "Text"],
+  ["Text\n~~~ py", "Text"],
+  ["Text\n```py x`", "Text\n```Python x`"],
+  ["a $x", "a"],
+  ["a `$x", "a `$x"],
+  ["a \\(x\\) $y", "a $$x$$"],
+  ["```py\n$x", "```Python\n$x"],
+  ["$$\nx", ""],
+  ["\\[\nx", ""],
+  ["| a | b |\n| - | - |\n| 1 | 2 |", "| a | b |\n| - | - |\n| 1 | 2 |"],
+  ["| a | b |\n| - | - |\n", "| a | b |\n| - | - |\n"],
+  ["| a | b |\n| - |", ""],
+  ["| a | b |\n", ""],
+  ["   | a | b |", ""],
+  ["    | a | b |", "    | a | b |"],
+  ["x\n\n| a | b |  \n| - | - |", "x\n\n| a | b |  \n| - | - |"],
+  ["| a | b |\n|:-|-:|\n| 1", "| a | b |\n|:-|-:|\n| 1"],
+  ["| a |\n| - | - |", ""],
+  ["a | b\n| - | - |", "a | b"],
+  ["text\n\n", "text\n\n"],
+  ["a $x$\n$y", "a $$x$$"],
+  ["$$\nx\n$$\nafter $y", "$$\nx\n$$\nafter"],
+])("while streaming, prepares %j", (text, expected) => {
+  expect(prepareMarkdown(text, true)).toBe(expected)
+})

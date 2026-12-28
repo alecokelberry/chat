@@ -6,7 +6,7 @@
   "incremental": true,
   "reporters": ["clear-text", "progress"],
   "thresholds": {
-    "break": 65
+    "break": 75
   },
   "ignoreStatic": true,
   "ignorePatterns": [

@@ -53,10 +53,13 @@ function readable(color: string, scheme: Scheme): string {
   if (!start) return PRESETS[0][scheme]
   const at = (l: number) =>
     formatHex(clampChroma({ ...start, l } satisfies Oklch, "oklch"))
+  // Stryker disable next-line EqualityOperator: a contrast of exactly 3 needs a color landing on the line to the last digit
   const reads = (hex: string) => wcagContrast(hex, INK[scheme]) >= MIN_CONTRAST
   const own = at(start.l)
+  // Stryker disable next-line ConditionalExpression: skipping this, the search below still ends on the same hex, as it closes in on the readable start
   if (reads(own)) return own
   let [near, far] = scheme === "light" ? [start.l, 0] : [start.l, 1]
+  // Stryker disable next-line EqualityOperator: a 25th halving moves the color less than a hex digit can show
   for (let step = 0; step < 24; step++) {
     const middle = (near + far) / 2
     if (reads(at(middle))) far = middle
@@ -74,6 +77,7 @@ export type SavedAccent = z.infer<typeof Saved>
 
 export function savedAccent(text: string | null): SavedAccent | null {
   try {
+    // Stryker disable next-line StringLiteral: any text JSON.parse refuses ends in the same null
     return Saved.parse(JSON.parse(text ?? ""))
   } catch {
     return null

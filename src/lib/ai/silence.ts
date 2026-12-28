@@ -30,9 +30,11 @@ export function failWhenSilent(ms: number): LanguageModelMiddleware {
           onSilence(error)
         }, ms)
       }
+      // Stryker disable BooleanLiteral,ObjectLiteral: an abort event fires once anyway, so `once` changes nothing a test can see
       abortSignal.addEventListener("abort", () => clearTimeout(timer), {
         once: true,
       })
+      // Stryker restore BooleanLiteral,ObjectLiteral
 
       watch()
       const result = await Promise.race([
