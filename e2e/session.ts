@@ -90,7 +90,9 @@ export async function showAllChats(page: Page) {
 }
 
 export const greeting = (page: Page) =>
-  page.getByRole("heading", { name: "What can I help with?" })
+  page.getByRole("heading", {
+    name: /^(Good (morning|afternoon|evening)|Hi)\b/,
+  })
 
 export const questions = (page: Page) =>
   page.getByRole("article", { name: "Your message" })
@@ -147,8 +149,8 @@ export async function settled(page: Page) {
   })
 }
 
-/** Signs in as this worker's own Dev (dev+N@chat.test, seeded as in e2e/seed.sql) and opens a new chat; `as` picks another twin. */
-export async function signInAsDev(
+/** Signs the page's context in as this worker's own Dev (dev+N@chat.test, seeded as in e2e/seed.sql) without opening a page; `as` picks another twin. */
+export async function devSignIn(
   page: Page,
   as = String(test.info().parallelIndex)
 ) {
@@ -158,6 +160,11 @@ export async function signInAsDev(
     headers: { origin: BASE_URL },
   })
   expect(response.ok(), await response.text()).toBe(true)
+}
+
+/** devSignIn, then opens a new chat. */
+export async function signInAsDev(page: Page, as?: string) {
+  await devSignIn(page, as)
   await page.goto("/")
   await hydrated(page)
   await expectSignedInAs(page, "Dev")
