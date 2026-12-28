@@ -13,6 +13,8 @@ import {
   type UIMessage,
 } from "ai"
 
+import { logReplyFailure, logTitleFailure } from "@/lib/ai/failure"
+import { gatewayHeaders } from "@/lib/ai/gateway"
 import { modelMessages } from "@/lib/ai/history"
 import { mockModel, releaseHeld } from "@/lib/ai/mock"
 import { styleInstruction, type Customize } from "@/lib/ai/style"
@@ -46,7 +48,7 @@ function baseModel(id: string, chat: string) {
     // /custom-nvidia/v1; the AI SDK adds /chat/completions.
     baseURL: env.AI_GATEWAY_URL,
     apiKey: env.NVIDIA_API_KEY,
-    headers: { "cf-aig-authorization": `Bearer ${env.AI_GATEWAY_TOKEN}` },
+    headers: gatewayHeaders(env.AI_GATEWAY_TOKEN),
     includeUsage: true,
   })
   return nvidia.chatModel(id)
@@ -151,15 +153,14 @@ function instructions(now: Date, timeZone: string, customize: Customize) {
   ].join("\n\n")
 }
 
-export function replyError(error: unknown): string {
+export function replyError(
+  error: unknown,
+  where: { model: string; agent: string }
+): string {
   if (error instanceof WebToolError) return error.message
   const cause = RetryError.isInstance(error) ? error.lastError : error
   const status = APICallError.isInstance(cause) ? cause.statusCode : undefined
-  console.error(
-    "Reply failed:",
-    status,
-    cause instanceof Error ? cause.message : String(cause)
-  )
+  logReplyFailure(cause, where)
   if (cause instanceof SilentModelError)
     return "NVIDIA isn't answering right now."
   return status === 429 || status === 503
@@ -171,7 +172,8 @@ const TITLE_LIMIT = 60
 
 export async function nameChat(
   question: string,
-  reply: string
+  reply: string,
+  agent: string
 ): Promise<string | null> {
   try {
     const { text } = await generateText({
@@ -190,10 +192,7 @@ export async function nameChat(
     })
     return cleanTitle(text)
   } catch (error) {
-    console.error(
-      "Couldn't name the chat:",
-      error instanceof Error ? error.message : String(error)
-    )
+    logTitleFailure(error, { model: LIGHTNING.key, agent })
     return null
   }
 }
