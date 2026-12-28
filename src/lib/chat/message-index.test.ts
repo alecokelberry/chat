@@ -1,9 +1,14 @@
 import { fc, it } from "@fast-check/vitest"
 import type { UIMessage } from "ai"
-import { beforeEach, expect, test } from "vitest"
+import { beforeEach, describe, expect, test } from "vitest"
 
 import { upToReply } from "@/lib/chat/after-reply"
-import { searchMessages, syncChatIndex } from "@/lib/chat/message-index"
+import {
+  searchMessages,
+  syncChatIndex,
+  wordsOf,
+} from "@/lib/chat/message-index"
+import { MATCH_END, MATCH_START } from "@/lib/chat/match-marks"
 import { testD1 } from "@/lib/chat/test-d1"
 
 // Runs the chat index against a real SQLite with the app's migrations (test-d1.ts), so the FTS5
@@ -311,4 +316,102 @@ test("a turn indexed from the chat as it stood at its reply keeps its words when
   await sync(upToReply(chat, "r1"))
   expect(await found("needle")).toEqual(["c"])
   expect(await found("answer")).toEqual(["c"])
+})
+
+const count = (table: string) =>
+  sqlite.prepare(`select count(*) as n from ${table}`).get()?.n
+
+const thinking: UIMessage["parts"][number] = {
+  type: "reasoning",
+  text: "private musings",
+}
+
+test("a message's words are its text and file names, one per line, without its thinking", () => {
+  expect(
+    wordsOf({
+      id: "m",
+      role: "assistant",
+      parts: [words("first"), thinking, words(""), words("second")],
+    })
+  ).toBe("first\nsecond")
+  expect(wordsOf({ id: "m", role: "assistant", parts: [thinking] })).toBe("")
+})
+
+test("a message's words carry no match marks, stop at 100,000 characters and are trimmed", () => {
+  const marked = wordsOf(
+    question("m", words(`  a${MATCH_START}b${MATCH_END}c  `))
+  )
+  expect(marked).toBe("abc")
+  const long = wordsOf(question("m", words(`${"x".repeat(99_999)} yyyy`)))
+  expect(long).toBe("x".repeat(99_999))
+})
+
+test("a file name with no word break is its own words; one with breaks adds them", () => {
+  expect(wordsOf(question("m", image("list.jpg")))).toBe("list.jpg")
+  expect(wordsOf(question("m", image("PackingList.jpg")))).toBe(
+    "PackingList.jpg Packing List.jpg"
+  )
+  expect(wordsOf(question("m", image("IMG4021.jpg")))).toBe(
+    "IMG4021.jpg IMG 4021.jpg"
+  )
+})
+
+test("a message with no words has no entry in the index", async () => {
+  await sync([
+    question("q", words("hello")),
+    { id: "r", role: "assistant", parts: [thinking] },
+  ])
+  expect(count("message_text")).toBe(1)
+})
+
+test("what was typed is searched as words, the last one by its start", async () => {
+  await sync([question("q", words("wombat facts"))])
+  expect(await found("wom")).toEqual(["c"])
+  expect(await found("wombat fac")).toEqual(["c"])
+  expect(await found("wom facts")).toEqual([])
+  expect(await found("wo")).toEqual(["c"])
+  expect(await found("w")).toEqual([])
+  expect(await found("!! ??")).toEqual([])
+})
+
+test("typing no words searches for nothing, not for a stand-in", async () => {
+  await sync([question("q", words("Stryker was here"))])
+  expect(await found("!! ??")).toEqual([])
+})
+
+test("a chat's snippet is from its best matching message", async () => {
+  await sync([
+    question("q1", words(`wombat ${"filler ".repeat(40)}`)),
+    reply("r1", "wombat wombat wombat"),
+  ])
+  const [match] = await searchMessages(d1, "u", "wombat")
+  expect(match?.snippet).not.toContain("filler")
+})
+
+describe("a turn's files in the Library", () => {
+  const rowsOf = () =>
+    sqlite.prepare("select name, seq from attachment order by name").all()
+
+  test("a turn writes only its own question's files", async () => {
+    await sync([
+      question("q1", image("older.jpg")),
+      reply("r1", "ok"),
+      question("q2", image("newer.jpg")),
+      reply("r2", "ok"),
+    ])
+    expect(rowsOf().map((row) => row.name)).toEqual(["newer.jpg"])
+  })
+
+  test("a whole sync drops an earlier message's gone file and keeps the others' rows", async () => {
+    const chat = (...files: string[]) => [
+      question("q1", ...files.map(image)),
+      reply("r1", "ok"),
+      question("q2", words("again")),
+    ]
+    await sync(chat("a.jpg", "b.jpg"), true)
+    const before = rowsOf()
+    expect(before.map((row) => row.name)).toEqual(["a.jpg", "b.jpg"])
+    await sync(chat("a.jpg"), true)
+    expect(rowsOf().map((row) => row.name)).toEqual(["a.jpg"])
+  })
 })
