@@ -55,7 +55,6 @@ export function styleInstruction({
   style,
   custom,
 }: Customize): string | undefined {
-  // Stryker disable next-line ConditionalExpression,StringLiteral: PRESETS has no "default", so without this line it still returns undefined; the line is for the type checker
   if (style === "default") return undefined
   if (style !== "custom") return PRESETS[style]
   const words = custom.trim().slice(0, CUSTOM_MAX)
