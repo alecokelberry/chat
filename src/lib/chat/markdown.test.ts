@@ -135,3 +135,144 @@ test("writes math as remark-math reads it and names languages (examples)", () =>
     expect(prepareMarkdown(text)).toBe(text)
   }
 })
+
+describe("a fence closes only on its own mark, long enough, alone on its line; inside it nothing is math", () => {
+  test.each([
+    [
+      "~~~js\ncode\n```\nstill $x$\n~~~\nafter $y$",
+      "~~~JavaScript\ncode\n```\nstill $x$\n~~~\nafter $$y$$",
+    ],
+    ["````\n```\n$x$\n````\n$y$", "````\n```\n$x$\n````\n$$y$$"],
+    [
+      "```\n``` not closing\n$x$\n```\n$y$",
+      "```\n``` not closing\n$x$\n```\n$$y$$",
+    ],
+    ["  ```\n  $x$\n  ```\n$y$", "  ```\n  $x$\n  ```\n$$y$$"],
+    ["~~~\n$x$\n```\n$y$", "~~~\n$x$\n```\n$y$"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text)).toBe(expected)
+  })
+})
+
+describe("a fence's language is named, and its notes are spaced once, keeping the indent", () => {
+  test.each([
+    ["```ts   a   b\ncode\n```", "```TypeScript a b\ncode\n```"],
+    ["  ```ts\ncode\n```", "  ```TypeScript\ncode\n```"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text)).toBe(expected)
+  })
+})
+
+describe("display math in the several shapes a reply writes it, each as `$$` lines", () => {
+  test.each([
+    ["- item\n  $$\n  x\n  $$", "- item\n  $$\n  x\n  $$"],
+    ["$$\nx + y $$", "$$\nx + y \n$$"],
+    ["$$ x\ny $$", "$$\nx\ny \n$$"],
+    ["$$ x\ny\n$$", "$$\nx\ny\n$$"],
+    ["\\[ x\ny \\]", "$$\nx\ny \n$$"],
+    ["\\[\nx\n\\]\n$y$", "$$\nx\n$$\n$$y$$"],
+    ["$$\n$$", "$$\n$$"],
+    ["$$x$$", "$$\nx\n$$"],
+    ["  \\[x\\]", "  $$\n  x\n  $$"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text)).toBe(expected)
+  })
+})
+
+describe("only a whole formula on its line becomes display math", () => {
+  test.each([
+    ["$$a$$b$$", "$$a$$b$$"],
+    ["$$ x \\]", "$$\nx \\]"],
+    ["\\[a\\]b\\]", "$$a$$b\\]"],
+    ["$$  $$", "$$  $$"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text)).toBe(expected)
+  })
+})
+
+describe("inline math is read outside code, and a prose dollar sign is left alone", () => {
+  test.each([
+    ["`$x$` and $y$", "`$x$` and $$y$$"],
+    ["``a ` $x$ `` $y$", "``a ` $x$ `` $$y$$"],
+    ["`$x$ rest $y$", "`$x$ rest $y$"],
+    ["\\$5 and \\$6", "\\$5 and \\$6"],
+    ["\\$ $y$", "\\$ $$y$$"],
+    ["$a \\$ b$", "$$a \\$ b$$"],
+    ["$ x$", "$ x$"],
+    ["$x $", "$x $"],
+    ["$5 and $6", "$5 and $6"],
+    ["$x$5", "$x$5"],
+    ["$5", "$5"],
+    ["$x", "$x"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text)).toBe(expected)
+  })
+})
+
+describe("bracketed and double-dollar math inside a line, and an unfinished one left as written", () => {
+  test.each([
+    ["\\(x\\) and \\[y\\] and $$z$$", "$$x$$ and $$y$$ and $$z$$"],
+    ["\\(  \\) and \\(x", "\\(  \\) and \\(x"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text)).toBe(expected)
+  })
+})
+
+describe("while streaming, a half-written fence marker waits", () => {
+  test.each([
+    ["Text\n``", "Text"],
+    ["Text\n```py", "Text"],
+    ["Text\n~", "Text"],
+    ["Text\n~~~ py", "Text"],
+    ["Text\n```py x`", "Text\n```Python x`"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text, true)).toBe(expected)
+  })
+})
+
+describe("while streaming, an unfinished inline piece waits, and a finished one is rewritten", () => {
+  test.each([
+    ["a $x", "a"],
+    ["a `$x", "a `$x"],
+    ["a \\(x\\) $y", "a $$x$$"],
+    ["```py\n$x", "```Python\n$x"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text, true)).toBe(expected)
+  })
+})
+
+describe("while streaming, an unfinished display formula waits from its opening", () => {
+  test.each([
+    ["$$\nx", ""],
+    ["\\[\nx", ""],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text, true)).toBe(expected)
+  })
+})
+
+describe("while streaming, table rows wait until their header and delimiter agree", () => {
+  test.each([
+    ["| a | b |\n| - | - |\n| 1 | 2 |", "| a | b |\n| - | - |\n| 1 | 2 |"],
+    ["| a | b |\n| - | - |\n", "| a | b |\n| - | - |\n"],
+    ["| a | b |\n| - |", ""],
+    ["| a | b |\n", ""],
+    ["   | a | b |", ""],
+    ["    | a | b |", "    | a | b |"],
+    ["x\n\n| a | b |  \n| - | - |", "x\n\n| a | b |  \n| - | - |"],
+    ["| a | b |\n|:-|-:|\n| 1", "| a | b |\n|:-|-:|\n| 1"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text, true)).toBe(expected)
+  })
+})
+
+describe("while streaming, plain text and finished math pass through", () => {
+  test.each([
+    ["| a |\n| - | - |", ""],
+    ["a | b\n| - | - |", "a | b"],
+    ["text\n\n", "text\n\n"],
+    ["a $x$\n$y", "a $$x$$"],
+    ["$$\nx\n$$\nafter $y", "$$\nx\n$$\nafter"],
+  ])("%j", (text, expected) => {
+    expect(prepareMarkdown(text, true)).toBe(expected)
+  })
+})
