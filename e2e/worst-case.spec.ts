@@ -109,3 +109,18 @@ test.describe("on a phone", () => {
     ).toBeVisible()
   })
 })
+
+// A right-to-left title overflows at its left, so it fades there, as a left-to-right one fades at the right (#668).
+test("a right-to-left chat title fades at its end edge", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await signInAsDev(page)
+  await page.goto("/?data=worst")
+  const title = (text: string) =>
+    sidebar(page)
+      .getByRole("link", { name: new RegExp(text) })
+      .locator("span")
+  const fadeTo = (text: string) =>
+    title(text).evaluate((el) => getComputedStyle(el).maskImage)
+  await expect.poll(() => fadeTo("نقاش")).toContain("270deg")
+  expect(await fadeTo("Supercalifragilistic")).toContain("90deg")
+})

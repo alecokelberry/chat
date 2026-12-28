@@ -76,6 +76,7 @@ import {
 import { groupChats, isChatSort, sortChats } from "@/lib/chat/groups"
 import { chatIntent } from "@/lib/chat/messages-cache"
 import type { Customize } from "@/lib/ai/style"
+import { textDirection } from "@/lib/direction"
 import { usePhone } from "@/lib/media"
 import { saveSidebarCollapsed } from "@/lib/sidebar"
 import type { ChatSummary } from "@/lib/chat/store"
@@ -571,7 +572,7 @@ function ChatRow({
             className="no-touch-callout"
             {...chatIntent(id)}
           >
-            <span dir="auto">{name}</span>
+            <span dir={textDirection(name)}>{name}</span>
           </SidebarMenuButton>
           <SidebarMenuAction ref={action} aria-label={`Actions for ${name}`}>
             <EllipsisIcon aria-hidden />
