@@ -36,6 +36,21 @@ test.describe("landscape, keyboard up", () => {
     await expectClearOf(newChat, account)
     expect((await sidebar.boundingBox())?.height).toBeCloseTo(402, 0)
   })
+
+  test("a saved chat keeps its composer in the strip", async ({ page }) => {
+    await signInAsDev(page)
+    await page.goto("/c/00000000-0000-4000-8000-000000000006")
+    await hydrated(page)
+    const message = page.getByRole("textbox", { name: "Message" })
+    await message.tap()
+    await fakeKeyboard(page, 110)
+    await expect(page.locator("html")).toHaveAttribute("data-keyboard-fit", "")
+    await expect
+      .poll(async () => (await message.boundingBox())?.y ?? 999)
+      .toBeLessThan(110)
+    const box = await message.boundingBox()
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(110)
+  })
 })
 
 // #647: after turning back to portrait iOS left a short visual viewport with the keyboard down, and Files drew in the top part only.

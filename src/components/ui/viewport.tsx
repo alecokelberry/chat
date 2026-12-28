@@ -116,7 +116,11 @@ export function Viewport() {
     }
     document.addEventListener("focusin", watch)
     // Focus moving in or out changes whether a keyboard can be up at all.
-    const refit = () => requestAnimationFrame(fit)
+    let refitting = 0
+    const refit = () => {
+      cancelAnimationFrame(refitting)
+      refitting = requestAnimationFrame(fit)
+    }
     document.addEventListener("focusin", refit)
     document.addEventListener("focusout", refit)
     document.addEventListener("input", typed)
@@ -130,6 +134,7 @@ export function Viewport() {
       document.removeEventListener("focusin", keepPageStill)
       sized.disconnect()
       document.removeEventListener("focusin", watch)
+      cancelAnimationFrame(refitting)
       document.removeEventListener("focusin", refit)
       document.removeEventListener("focusout", refit)
       document.removeEventListener("input", typed)
