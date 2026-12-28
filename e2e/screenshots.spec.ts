@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test"
 
 import {
   expect,
+  greeting,
   openDrawer,
   replies,
   send,
@@ -78,7 +79,10 @@ for (const [look, { name, viewport, colorScheme }] of looks.entries()) {
     test("a new chat", async ({ page }) => {
       await signInAsDev(page, freshAccount(look, 1))
       await settled(page)
-      await expect(page).toHaveScreenshot(`new-chat-${name}.png`)
+      // The greeting follows the clock, which the runner decides.
+      await expect(page).toHaveScreenshot(`new-chat-${name}.png`, {
+        mask: [greeting(page)],
+      })
     })
 
     test("a saved chat", async ({ page }) => {
@@ -120,7 +124,12 @@ for (const [look, { name, viewport, colorScheme }] of looks.entries()) {
       await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
       await settled(page)
       await expect(page).toHaveScreenshot(`settings-${name}.png`, {
-        mask: [page.getByText(/dev\+\d+@chat\.test/)],
+        mask: [
+          // The whole profile row: the email's own box is as wide as its
+          // digits, which differ between accounts.
+          page.getByText(/dev\+\d+@chat\.test/).locator("xpath=../.."),
+          page.getByText(/^(Good (morning|afternoon|evening)|Hi)\b/),
+        ],
       })
     })
   })
