@@ -306,3 +306,38 @@ describe("knownAddresses", () => {
     }
   )
 })
+
+test.each([
+  "https://example.org/a",
+  "http://news.example.com:8080/x?y=1",
+  "https://8.8.8.8/",
+])("reads %s", (url) => {
+  expect(refusalFor(url)).toBeNull()
+})
+
+test.each([
+  "not a link",
+  "ftp://example.org/",
+  "javascript:alert(1)",
+  "https://user:pass@example.org/",
+  "http://localhost:8787/",
+  "http://printer/",
+  "http://nas.local/",
+  "http://db.internal/",
+  "http://127.0.0.1/",
+  "http://10.1.2.3/",
+  "http://172.20.0.1/",
+  "http://192.168.1.1/",
+  "http://169.254.169.254/latest/meta-data",
+  "http://100.100.1.1/",
+  "http://0.0.0.0/",
+  "http://[::1]/",
+  `https://example.org/${"a".repeat(2048)}`,
+])("refuses %.60s", (url) => {
+  expect(refusalFor(url)).not.toBeNull()
+})
+
+test("names a page's site without www, and no site for a non-web link", () => {
+  expect(siteOf("https://www.example.org/a")).toBe("example.org")
+  expect(siteOf("mailto:a@example.org")).toBeNull()
+})

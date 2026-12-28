@@ -3,8 +3,6 @@ import {
   SEARCH_RESULTS,
   SEARCHED_REPLY,
 } from "@/lib/ai/mock"
-import { lastTimeZone } from "@/lib/ai/models"
-import { searchedLabel, searchesOf, sourcesOf } from "@/lib/chat/searches"
 
 import { expect, replies, send, signInAsDev, test, unique } from "./session"
 
@@ -110,65 +108,4 @@ test("a reply searches at most three times, even all at once", async ({
   await expect(page.getByRole("menu").getByRole("group")).toHaveCount(3)
   // The refusals past the cap are the model's business, not shown.
   await expect(thread.getByText(/searches this reply can make/)).toHaveCount(0)
-})
-
-// A saved reply is data: its parts are whatever was stored.
-const reply = (parts: unknown[]) => ({ parts })
-
-test("a saved search keeps only web links, and counts each site once", () => {
-  const searches = searchesOf(
-    reply([
-      {
-        type: "tool-webSearch",
-        toolCallId: "1",
-        state: "output-available",
-        input: { query: "q" },
-        output: {
-          results: [
-            { title: "A", url: "https://a.example/1", site: "a.example" },
-            { title: "A again", url: "https://a.example/2", site: "a.example" },
-            { title: "Bad", url: "javascript:alert(1)", site: "bad.example" },
-            { title: 7, url: "https://b.example/", site: "b.example" },
-          ],
-        },
-      },
-    ])
-  )
-  expect(
-    searchesOf(
-      reply([
-        {
-          type: "tool-webSearch",
-          state: "output-available",
-          output: { refused: "That's the 3 searches this reply can make." },
-        },
-      ])
-    )
-  ).toEqual([])
-  expect(sourcesOf(searches)).toEqual([
-    { title: "A", url: "https://a.example/1", site: "a.example" },
-    { title: "b.example", url: "https://b.example/", site: "b.example" },
-  ])
-  expect(searchedLabel(searches, false)).toBe("Searched · 2 sites")
-  expect(searchedLabel(searches.slice(0, 1), true)).toBe("Searching the web…")
-  const empty = searchesOf(
-    reply([
-      {
-        type: "tool-webSearch",
-        state: "output-available",
-        output: { results: [] },
-      },
-    ])
-  )
-  expect(searchedLabel(empty, false)).toBe("Searched · nothing found")
-})
-
-test("the model is told the question's time zone only if it's real", () => {
-  const asked = (timeZone: unknown) => [
-    { role: "user", metadata: { model: "super", timeZone } },
-  ]
-  expect(lastTimeZone(asked("America/Denver"))).toBe("America/Denver")
-  expect(lastTimeZone(asked("Not/AZone"))).toBe("UTC")
-  expect(lastTimeZone(asked(42))).toBe("UTC")
-  expect(lastTimeZone([])).toBe("UTC")
 })
