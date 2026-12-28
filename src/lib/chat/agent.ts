@@ -372,7 +372,7 @@ export class ChatAgent extends AIChatAgent<Env> {
     )
     let thinking: number | undefined
     return result.toUIMessageStreamResponse({
-      onError: replyError,
+      onError: (error) => replyError(error, { model, agent: this.name }),
       messageMetadata: ({ part }): ReplyMetadata | undefined => {
         if (part.type === "start") return { model, started }
         if (part.type === "reasoning-start" && thinking === undefined) {
@@ -449,7 +449,7 @@ export class ChatAgent extends AIChatAgent<Env> {
     const title =
       failed || reply === ""
         ? questionTitle(question)
-        : await nameChat(question, reply)
+        : await nameChat(question, reply, this.name)
     if (title === null) return
     await setFirstTitle(this.env.DB, this.owner, title)
     this.broadcast(CHATS_CHANGED)
