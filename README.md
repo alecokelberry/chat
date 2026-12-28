@@ -23,7 +23,7 @@ KEENABLE_API_KEY=<from keenable.ai (keen_…), or anything with MOCK_MODEL=1>
 
 ## Tests
 
-`pnpm e2e` builds and runs the browser tests on the mock model; they never call NVIDIA. Before a deploy that touches chat, `pnpm smoke` sends one real message to Super through the AI Gateway, with the three NVIDIA and gateway values exported in the shell (not just in `.dev.vars`). The request then shows in the gateway's logs.
+`pnpm e2e` builds and runs the browser tests on the mock model; they never call NVIDIA. After a merge that touches chat (each push to `main` deploys on its own, so it can't run first), `pnpm smoke` sends one real message to Super through the AI Gateway, with the three NVIDIA and gateway values exported in the shell (not just in `.dev.vars`). The request then shows in the gateway's logs.
 
 ## Deploying
 
@@ -68,7 +68,7 @@ Look here, in this order:
 2. **Logs**: the Worker's Observability tab holds every request's log lines and trace for 7 days (3 until Dec 1). Past 0.5 GB a day, shared with Issues, nothing is recorded until 00:00 UTC, so a gap in the logs can mean the cap was reached.
 3. **AI Gateway**: AI › AI Gateway › chat › Logs shows each NVIDIA request with its status, tokens and time, for a reply that failed or hung. It logs metadata only (no message text), so a deleted chat leaves no copy; logs stored before that change stay until cleared by hand (the same page, delete logs).
 4. **Workers Builds**: Workers & Pages › chat › Deployments › Builds holds each deploy's build log, for a deploy that failed.
-5. **The hourly check** (`.github/workflows/uptime.yml`): it loads the sign-in page every hour, and its runs in GitHub's Actions tab show when live last answered. A failed run emails you.
+5. **The hourly check** (`.github/workflows/uptime.yml`): it loads the sign-in page every hour, and its runs in GitHub's Actions tab show when live last answered. A failed run emails you. The same workflow runs when Workers Builds finishes a deploy of `main`: a failed build fails the run, so GitHub emails you that live is still on the old version; a good one checks live straight away.
 
 ### Roll back a bad deploy
 

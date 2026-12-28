@@ -4,6 +4,13 @@
 # he hears that live is down without opening it. Free on a public repo,
 # and it needs no secret.
 #
+# It also runs when Cloudflare's check run "Workers Builds: chat" completes
+# on main (check_run runs from main's copy of this file). A failed or timed
+# out build fails the run, so GitHub emails Alec that live is still on the
+# old version; a good one runs the live check at once. Every other check run
+# also starts a run (check_run can't be filtered by name or app), but its job
+# is skipped, so nothing is emailed.
+#
 # It checks that the Worker serves pages, not that NVIDIA answers (that
 # needs sign-in). GitHub can start a scheduled run some minutes late, and
 # pauses schedules after 60 days without a commit. Run it by hand from the
@@ -15,20 +22,38 @@ on:
     # Off the hour, when GitHub's runners are less busy.
     - cron: "17 * * * *"
   workflow_dispatch:
+  check_run:
+    types: [completed]
 
 permissions:
   contents: read
 
 jobs:
   live:
+    if: >-
+      github.event_name != 'check_run' ||
+      (github.event.check_run.name == 'Workers Builds: chat' &&
+      github.event.check_run.check_suite.head_branch == 'main')
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
+      - name: Fail when the deploy of main failed
+        if: >-
+          github.event_name == 'check_run' &&
+          contains(fromJSON('["failure","timed_out"]'), github.event.check_run.conclusion)
+        run: |
+          echo "Workers Builds ${CONCLUSION}: live is still on the old version." >&2
+          echo "Build log: ${URL}" >&2
+          exit 1
+        env:
+          CONCLUSION: ${{ github.event.check_run.conclusion }}
+          URL: ${{ github.event.check_run.html_url }}
       # Three tries, 20 s apart, so one blip doesn't send an email. The
       # page must answer exactly 200 with its title, which comes from
       # pageTitle("Sign in") in src/routes/sign-in.tsx: change both
       # together.
       - name: Load live's sign-in page
+        if: github.event_name != 'check_run' || github.event.check_run.conclusion == 'success'
         run: |
           for try in 1 2 3; do
             code=$(curl --silent --show-error --max-time 15 \
