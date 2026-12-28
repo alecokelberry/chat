@@ -121,12 +121,17 @@ test.describe("with a chat's messages failing", () => {
     )
     const path = new URL(page.url()).pathname
     const messages = /\/get-messages/
-    await page.route(messages, (route) => route.abort())
+    let aborted = 0
+    await page.route(messages, (route) => {
+      aborted++
+      return route.abort()
+    })
     await page.goto(path)
     await hydrated(page)
     const alert = page.getByRole("alert")
     await expect(alert).toContainText("Couldn't load this chat.")
-    // The socket's own refetch (also failing) is over before the network comes back.
+    // The socket's own refetch must fail too before the network comes back.
+    await expect.poll(() => aborted).toBeGreaterThanOrEqual(2)
     await settled(page)
     await page.unroute(messages)
     await alert.getByRole("button", { name: "Retry" }).click()
