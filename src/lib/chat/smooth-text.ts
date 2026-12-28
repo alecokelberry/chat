@@ -14,6 +14,8 @@ export function advanceReveal(
 ): number {
   const backlog = length - position
   if (backlog <= 0) return length
+  // A frame's timestamp can predate the loop's start, so the step can be negative.
+  if (elapsedMs <= 0) return position
   const step = Math.max(
     (backlog * elapsedMs) / CATCH_UP_MS,
     (MIN_CHARS_PER_SECOND * elapsedMs) / 1000
