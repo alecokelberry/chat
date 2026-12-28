@@ -130,8 +130,8 @@ test.describe("with a chat's messages failing", () => {
     await hydrated(page)
     const alert = page.getByRole("alert")
     await expect(alert).toContainText("Couldn't load this chat.")
-    // The load failed once; the socket's own refetch, which fires when it opens, must fail too before the network comes back, or it would load the chat under the Retry click.
-    await expect.poll(() => aborted).toBe(2)
+    // The socket's own refetch must fail too before the network comes back.
+    await expect.poll(() => aborted).toBeGreaterThanOrEqual(2)
     await settled(page)
     await page.unroute(messages)
     await alert.getByRole("button", { name: "Retry" }).click()

@@ -146,7 +146,6 @@ test("in a long chat a new question goes to the top and holds there while its re
     requestAnimationFrame(tick)
   })
   await send(page, "Paced question (paced)")
-  // Count the new reply too: the last of the seeded replies already says "Done.", so waiting on that alone could stop the sampler before the question is in the page.
   await expect(replies(page)).toHaveCount(TURNS + 1, { timeout: 20_000 })
   await expect(replies(page).last()).toContainText("Done.")
   await expect(page.getByRole("button", { name: "Send" })).toBeVisible()
