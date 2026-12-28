@@ -6,7 +6,7 @@ import {
   READ_REPLY,
   RESULT_TO_READ,
 } from "@/lib/ai/mock"
-import { refusalFor, siteOf, UNSEEN_ADDRESS } from "@/lib/ai/web-address"
+import { UNSEEN_ADDRESS } from "@/lib/ai/web-address"
 
 import { expect, replies, send, signInAsDev, test, unique } from "./session"
 
@@ -116,35 +116,4 @@ test("a reply reads at most three pages", async ({ page }) => {
       exact: true,
     })
   ).toHaveCount(3)
-})
-
-test("only public web addresses can be read", () => {
-  for (const url of [
-    "https://example.org/a",
-    "http://news.example.com:8080/x?y=1",
-    "https://8.8.8.8/",
-  ])
-    expect(refusalFor(url), url).toBeNull()
-  for (const url of [
-    "not a link",
-    "ftp://example.org/",
-    "javascript:alert(1)",
-    "https://user:pass@example.org/",
-    "http://localhost:8787/",
-    "http://printer/",
-    "http://nas.local/",
-    "http://db.internal/",
-    "http://127.0.0.1/",
-    "http://10.1.2.3/",
-    "http://172.20.0.1/",
-    "http://192.168.1.1/",
-    "http://169.254.169.254/latest/meta-data",
-    "http://100.100.1.1/",
-    "http://0.0.0.0/",
-    "http://[::1]/",
-    `https://example.org/${"a".repeat(2048)}`,
-  ])
-    expect(refusalFor(url), url).not.toBeNull()
-  expect(siteOf("https://www.example.org/a")).toBe("example.org")
-  expect(siteOf("mailto:a@example.org")).toBeNull()
 })

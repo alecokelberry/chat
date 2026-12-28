@@ -1,5 +1,5 @@
 import { fc, it } from "@fast-check/vitest"
-import { describe, expect } from "vitest"
+import { describe, expect, test } from "vitest"
 
 import { advanceReveal, revealedText } from "@/lib/chat/smooth-text"
 
@@ -108,4 +108,29 @@ describe("advanceReveal", () => {
       expect(advanceReveal(position, length, ms)).toBe(length)
     }
   )
+})
+
+test("advanceReveal drains a burst quickly but never slower than a floor", () => {
+  // 160 chars/s: about 2.5 chars a frame at 60fps, never past the end.
+  expect(advanceReveal(0, 5, 16)).toBeCloseTo(2.56, 1)
+  expect(advanceReveal(0, 10, 10_000)).toBe(10)
+  expect(advanceReveal(0, 2000, 16)).toBeGreaterThan(advanceReveal(0, 40, 16))
+  let position = 0
+  let frames = 0
+  while (position < 1500 && frames < 1000) {
+    position = advanceReveal(position, 1500, 16)
+    frames++
+  }
+  expect(frames * 16).toBeLessThan(1500)
+})
+
+test("revealedText shows whole words and splits a huge one", () => {
+  const text = "The quick brown fox"
+  expect(revealedText(text, 0)).toBe("")
+  expect(revealedText(text, 5)).toBe("The quick")
+  // The last word shows whole too, as far as it has arrived.
+  expect(revealedText(text, 17)).toBe(text)
+  expect(revealedText(text, 99)).toBe(text)
+  const long = `a ${"x".repeat(80)}`
+  expect(revealedText(long, 10)).toBe(long.slice(0, 10))
 })

@@ -1,8 +1,26 @@
 // Fails when the built Worker nears the free plan's 3 MB gzipped, as read from Wrangler's dry run "gzip: N KiB".
 // The limit sits below 3 MB (3,072 KiB) for warning room; raising it is a choice, with the reason in the commit.
 import { execFileSync } from "node:child_process"
+import { readdirSync, readFileSync } from "node:fs"
+import { join } from "node:path"
 
 const LIMIT_KIB = 1280
+
+// Markdown, math and code highlighting render in the browser only: a renderer reaching the Worker costs CPU.
+const serverJs = readdirSync("dist/server", { recursive: true })
+  .filter((file) => file.endsWith(".js"))
+  .map((file) => join("dist/server", file))
+if (serverJs.length === 0) {
+  console.error("dist/server has no JavaScript: build first.")
+  process.exit(1)
+}
+const renderer = serverJs.find((file) =>
+  /streamdown|katex|shiki/i.test(readFileSync(file, "utf8"))
+)
+if (renderer !== undefined) {
+  console.error(`The Worker carries a markdown renderer (${renderer}).`)
+  process.exit(1)
+}
 
 const output = execFileSync(
   "pnpm",
