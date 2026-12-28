@@ -559,7 +559,7 @@
     black calc(100% - 20px),
     transparent 100%
   );
-  &:dir(rtl) {
+  &[dir="rtl"] {
     mask-image: linear-gradient(
       to left,
       black calc(100% - 20px),
