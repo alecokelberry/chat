@@ -78,7 +78,7 @@ function SidebarTrigger({
     description: "Collapse or expand the sidebar",
   })
   return (
-    <div className="flex h-sidebar-header shrink-0 items-center px-3 transition-all duration-sidebar ease-spring group-data-instant/sidebar:transition-none group-data-[state=expanded]/sidebar:px-4 motion-reduce:transition-none">
+    <div className="flex h-sidebar-header shrink-0 items-center px-3 group-data-[state=expanded]/sidebar:px-4">
       <Tooltip shortcut={TOGGLE_SHORTCUT}>
         <TooltipTrigger
           render={
