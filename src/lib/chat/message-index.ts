@@ -98,7 +98,7 @@ const JSON_MAX = 200_000
 
 /** `rows` as JSON lists of at most `max` characters each (a row longer than
  *  that alone, none holds more than TEXT_MAX of text plus its escapes). */
-export function jsonChunks<Row>(rows: readonly Row[], max = JSON_MAX) {
+function jsonChunks<Row>(rows: readonly Row[], max = JSON_MAX) {
   const chunks: string[] = []
   let current: string[] = []
   let size = 2
@@ -268,7 +268,6 @@ export async function syncChatIndex(
  *  typed is read as FTS5's syntax, the last one a prefix, since it may be
  *  half typed. Null below two letters. */
 function matchQuery(typed: string): string | null {
-  // Stryker disable next-line ArrayDeclaration: with no words typed, a made-up word finds nothing either
   const words = typed.match(/[\p{L}\p{N}]+/gu) ?? []
   // Stryker disable next-line StringLiteral: with two or more words the joined length is at least 2 whatever joins them
   if (words.join("").length < 2) return null

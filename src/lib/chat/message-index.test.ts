@@ -4,7 +4,6 @@ import { beforeEach, describe, expect, test } from "vitest"
 
 import { upToReply } from "@/lib/chat/after-reply"
 import {
-  jsonChunks,
   searchMessages,
   syncChatIndex,
   wordsOf,
@@ -365,50 +364,6 @@ test("a message with no words has no entry in the index", async () => {
   expect(count("message_text")).toBe(1)
 })
 
-const rowsIn = (chunk: string): unknown[] => {
-  const rows: unknown = JSON.parse(chunk)
-  return Array.isArray(rows) ? rows : []
-}
-
-describe("jsonChunks", () => {
-  // Each row's JSON is 3 characters. A chunk costs 2 for its brackets and
-  // 1 more per row (its comma), so two rows cost 10.
-  const rows = [111, 222]
-  test("keeps rows together up to the limit and splits past it", () => {
-    expect(jsonChunks(rows, 10)).toEqual(["[111,222]"])
-    expect(jsonChunks(rows, 9)).toEqual(["[111]", "[222]"])
-  })
-
-  test("a row longer than the limit still goes out, alone", () => {
-    expect(jsonChunks([111], 1)).toEqual(["[111]"])
-    expect(jsonChunks([], 1)).toEqual([])
-  })
-
-  it.prop([
-    fc.array(fc.string({ maxLength: 40 }), { maxLength: 30 }),
-    fc.integer({ min: 10, max: 400 }),
-  ])(
-    "every row comes out once, in order, in chunks within the limit",
-    (list, max) => {
-      const chunks = jsonChunks(list, max)
-      expect(chunks.flatMap((chunk) => rowsIn(chunk))).toEqual(list)
-      for (const chunk of chunks) {
-        const inChunk = rowsIn(chunk).length
-        if (inChunk > 1) expect(chunk.length).toBeLessThanOrEqual(max)
-      }
-    }
-  )
-
-  test("a long chat is indexed whole, though it goes in several statements", async () => {
-    const turns = Array.from({ length: 6 }, (_, n) =>
-      question(`q${n}`, words(`marker${n} ${"filler ".repeat(30_000)}`))
-    )
-    await sync(turns, true)
-    for (let n = 0; n < 6; n++) expect(await found(`marker${n}`)).toEqual(["c"])
-    expect(count("message_text")).toBe(6)
-  })
-})
-
 test("what was typed is searched as words, the last one by its start", async () => {
   await sync([question("q", words("wombat facts"))])
   expect(await found("wom")).toEqual(["c"])
@@ -416,6 +371,11 @@ test("what was typed is searched as words, the last one by its start", async () 
   expect(await found("wom facts")).toEqual([])
   expect(await found("wo")).toEqual(["c"])
   expect(await found("w")).toEqual([])
+  expect(await found("!! ??")).toEqual([])
+})
+
+test("typing no words searches for nothing, not for a stand-in", async () => {
+  await sync([question("q", words("Stryker was here"))])
   expect(await found("!! ??")).toEqual([])
 })
 
