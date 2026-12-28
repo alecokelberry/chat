@@ -17,3 +17,4 @@ worker-configuration.d.ts
 .claude/skills/ui-sdk
 reports
 .stryker-tmp
+.vitest

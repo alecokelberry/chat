@@ -1,6 +1,6 @@
 import { defineConfig, mergeConfig } from "vitest/config"
 
-import base from "./vitest.config"
+import base from "./vitest.unit.config"
 
 // Vitest for Stryker (pnpm mutate). Stryker finds a test again by its name, and
 // @fast-check/vitest puts a random seed in each property test's name, so every
