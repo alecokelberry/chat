@@ -51,20 +51,25 @@ export function useBackCloses(open: boolean, close: () => void) {
       if (mine === 0) return
       // After this commit, so a dialog that opens as this one closes is on top by then and keeps its entry.
       setTimeout(() => {
-        if (left || depthOf(history.location.state) !== mine) return
-        popping = new Promise<void>((resolve) => {
-          const finish = () => {
-            done()
-            popping = null
-            resolve()
-          }
-          const done = history.subscribe(({ action }) => {
-            if (action.type !== "PUSH" && action.type !== "REPLACE") finish()
+        // A layer above this one (a page inside it) that closes with it is still stepping back: wait for that, then pop this one's entry too.
+        const pop = () => {
+          if (left || depthOf(history.location.state) !== mine) return
+          popping = new Promise<void>((resolve) => {
+            const finish = () => {
+              done()
+              popping = null
+              resolve()
+            }
+            const done = history.subscribe(({ action }) => {
+              if (action.type !== "PUSH" && action.type !== "REPLACE") finish()
+            })
+            // A Back that goes nowhere never answers; don't hold the next dialog for it.
+            setTimeout(finish, 1000)
           })
-          // A Back that goes nowhere never answers; don't hold the next dialog for it.
-          setTimeout(finish, 1000)
-        })
-        history.back()
+          history.back()
+        }
+        if (popping === null) pop()
+        else void popping.then(pop)
       })
     }
   }, [open, router])

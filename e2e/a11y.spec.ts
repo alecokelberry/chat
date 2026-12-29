@@ -189,7 +189,23 @@ for (const { colorScheme, name, viewport } of pairs) {
         settings.getByRole("button", { name: "Sign out" })
       ).toBeVisible()
       await scan(page)
-      // Usage's bar and legend, once loaded.
+      // On a phone each group is its own page, scanned in turn; Usage's bar and legend, once loaded.
+      if (name === "390") {
+        for (const group of ["Appearance", "Chats"]) {
+          await settings
+            .getByRole("button", { name: new RegExp(`^${group}`) })
+            .click()
+          await expect(
+            settings.getByRole("region", { name: group })
+          ).toBeInViewport()
+          await scan(page)
+          await settings.getByRole("button", { name: "Back" }).click()
+          await expect(
+            settings.getByRole("button", { name: "Back" })
+          ).toHaveCount(0)
+        }
+        await settings.getByRole("button", { name: /^Usage/ }).click()
+      }
       await settings
         .getByRole("region", { name: "Usage" })
         .locator("h2")

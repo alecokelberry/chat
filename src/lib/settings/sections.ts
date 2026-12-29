@@ -1,4 +1,4 @@
-// Settings' groups by name. The window's controller opens it scrolled to one (the planned in-app AI uses that); a new group adds itself here.
+// Settings' groups by name. The window's controller opens it at one (scrolled to it on a computer, on its page on a phone; the planned in-app AI uses that); a new group adds itself here.
 
 export type SectionId = "appearance" | "chats" | "usage"
 
