@@ -14,7 +14,10 @@ import { Thread, textOf } from "@/components/chat/thread"
 import { useChatConnection } from "@/components/chat/chat-socket"
 import { useFreshMessages } from "@/components/chat/use-fresh-messages"
 import { Page } from "@/components/page"
+import { toast } from "@/components/ui/toast"
+import { shownTheme, showTheme } from "@/components/ui/preferences"
 import { lastModel, type ModelKey } from "@/lib/ai/models"
+import { readAppAction, sentBody } from "@/lib/chat/app-action"
 import { questionParts, type AttachmentPart } from "@/lib/chat/attachments"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
 import {
@@ -50,6 +53,20 @@ const sentWith = (model: ModelKey) => ({
   model,
   timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
 })
+
+/** Each send and Retry says the tab's theme, so an app action's result can say what it was before. */
+const askedFrom = () => ({ body: sentBody(shownTheme()) })
+
+/** Does what the agent asked this tab to do (src/lib/chat/app-action.ts); anything else on the socket is not for it. */
+function runAppAction(data: unknown) {
+  const action = readAppAction(data)
+  if (action === null) return
+  try {
+    showTheme(action.to)
+  } catch {
+    toast.error("Couldn't change the theme.")
+  }
+}
 
 const CONNECT_MS = 8000
 
@@ -93,6 +110,7 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
   // own socket dies with it if the screen is left before it opens (#490; a new
   // chat's Send waits for the layout's socket, #493).
   const { agent, open, held } = useChatConnection(id, (event) => {
+    runAppAction(event.data)
     if (event.data === CHATS_CHANGED) void listChanged()
     if (event.data === CHAT_DELETED) {
       forget(id)
@@ -144,11 +162,14 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
     sent.current = true
     takeHandedOff(id)
     // The question shown while waiting is the one sent, so the thread swaps nothing.
-    void sendMessage({
-      id: first.message.id,
-      parts: first.message.parts,
-      metadata: sentWith(first.model),
-    })
+    void sendMessage(
+      {
+        id: first.message.id,
+        parts: first.message.parts,
+        metadata: sentWith(first.model),
+      },
+      askedFrom()
+    )
   }, [first, dropped, sendMessage, id, open, held])
 
   const previewing = previewEnabled && data !== undefined
@@ -161,11 +182,14 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
   ) => {
     if (previewing) return
     setStopped(false)
-    void sendMessage({
-      parts: questionParts(text, attachments),
-      messageId,
-      metadata: sentWith(model),
-    })
+    void sendMessage(
+      {
+        parts: questionParts(text, attachments),
+        messageId,
+        metadata: sentWith(model),
+      },
+      askedFrom()
+    )
   }
   const busy = waiting.unsent || replying(status, isStreaming)
   return (
@@ -184,7 +208,7 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
             return connection.again()
           }
           setStopped(false)
-          void regenerate()
+          void regenerate(askedFrom())
         }}
         model={model}
         onModelChange={setModel}
@@ -202,10 +226,13 @@ export function Chat({ id, isPrivate }: { id: string; isPrivate?: boolean }) {
           onSend={(text, files) => {
             if (previewing) return
             setStopped(false)
-            void sendMessage({
-              parts: questionParts(text, files),
-              metadata: sentWith(model),
-            })
+            void sendMessage(
+              {
+                parts: questionParts(text, files),
+                metadata: sentWith(model),
+              },
+              askedFrom()
+            )
           }}
           onStop={() => {
             if (waiting.unsent) {
