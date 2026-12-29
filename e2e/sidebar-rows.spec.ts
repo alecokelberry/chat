@@ -24,3 +24,22 @@ test("a title uses the whole row on touch", async ({ page }) => {
   // 8px of end padding: nothing is kept for a ⋯.
   expect(gap).toBeCloseTo(8, 0)
 })
+
+// DESIGN.md: rows in the phone drawer are 17px type on 44px rows (a title, Show more).
+test("the drawer's rows are 17px on 44px", async ({ page }) => {
+  await signInAsOwner(page)
+  await page.getByRole("button", { name: "Open sidebar" }).tap()
+  const drawer = page.getByRole("dialog", { name: "Chats" })
+  const rows = [
+    drawer.getByRole("link").first(),
+    drawer.getByRole("button", { name: "Show more" }),
+  ]
+  for (const row of rows) {
+    await expect(row).toBeVisible()
+    const size = await row.evaluate((el) => [
+      getComputedStyle(el).fontSize,
+      el.getBoundingClientRect().height,
+    ])
+    expect(size).toEqual(["17px", 44])
+  }
+})
