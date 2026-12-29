@@ -96,9 +96,8 @@ for (const { colorScheme, name, viewport } of pairs) {
     test("a new chat, a saved chat and its menu", async ({ page }) => {
       await signInAsDev(page)
       await expectAgentReady(page, "new chat", ["Send"])
-      await expect(
-        page.getByRole("button", { name: "Private chat" })
-      ).toBeVisible()
+      // A computer's composer holds "Private chat"; a phone's header holds "Private".
+      await expect(page.getByRole("button", { name: "Private" })).toBeVisible()
 
       await send(page, unique("Agent ready"))
       await expect(replies(page)).toHaveText([/Done\.$/])

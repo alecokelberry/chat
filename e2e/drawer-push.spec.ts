@@ -262,3 +262,21 @@ test("a pressed chat row stops looking pressed once the touch drags the drawer",
     await client.detach()
   }
 })
+
+test("Settings still opens from the drawer after the message box was focused and left", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  await page.getByRole("textbox", { name: "Message" }).tap()
+  await fakeKeyboard(page, 500)
+  await page.getByRole("textbox", { name: "Message" }).blur()
+  await closeKeyboard(page)
+  const drawer = await openDrawer(page)
+  await drawer.getByRole("button", { name: /Dev/ }).tap()
+  const settings = page.getByRole("dialog", { name: "Settings" })
+  await expect(settings).toBeVisible()
+  // Nothing left the page inert behind it that the dialog doesn't own.
+  await expect(
+    settings.getByRole("heading", { name: "Settings" })
+  ).toBeVisible()
+})

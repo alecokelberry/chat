@@ -86,7 +86,7 @@ test.describe("on a phone", () => {
     }
   })
 
-  test("the composer is two rows, empty or full: the text above the + and Send", async ({
+  test("the composer rests as one row and grows to two when focused or holding text", async ({
     page,
   }) => {
     await signInAsDev(page)
@@ -95,25 +95,53 @@ test.describe("on a phone", () => {
       (await locator.boundingBox()) ?? { x: 0, y: 0, width: 0, height: 0 }
     const attach = page.getByRole("button", { name: "Attach" })
     const send = page.getByRole("button", { name: "Send" })
-    const form = await box(page.locator("form"))
+    const model = page.getByRole("combobox", { name: /^Model: / })
+    const form = page.locator("form")
+    const bottom = async () => {
+      const { y, height } = await box(form)
+      return y + height
+    }
+    const docked = await bottom()
+
+    // At rest: + , the text and Send share one row, and the model waits out of sight.
+    await expect(model).toBeHidden()
+    const rest = await box(form)
+    expect(rest.height).toBe(50)
+    const row = async () => {
+      const [a, t, s] = [await box(attach), await box(field), await box(send)]
+      expect(a.x + a.width).toBeLessThanOrEqual(t.x)
+      expect(t.x + t.width).toBeLessThanOrEqual(s.x)
+      expect(Math.abs(a.y + a.height / 2 - (s.y + s.height / 2))).toBeLessThan(
+        1
+      )
+    }
+    await row()
+
+    // Focus grows it to two rows (the text, then + the model and Send), growing upward.
+    await field.focus()
+    await expect(model).toBeVisible()
     const rows = async () => {
       const text = await box(field)
-      expect(text.width).toBe(form.width - 24 - 2)
+      expect(text.width).toBe((await box(form)).width - 24 - 2)
       expect(text.y + text.height).toBeLessThanOrEqual((await box(attach)).y)
       expect((await box(send)).y).toBe((await box(attach)).y)
     }
     await rows()
-    const emptyHeight = form.height
-    await field.fill("Hi")
-    await rows()
-    expect((await box(page.locator("form"))).height).toBe(emptyHeight)
+    const fullHeight = (await box(form)).height
+    expect(fullHeight).toBe(90)
+    expect(await bottom()).toBe(docked)
     await field.fill("What's the difference between these two pictures?")
     await rows()
+    expect((await box(form)).height).toBeGreaterThanOrEqual(fullHeight)
+
+    // Text keeps it open without focus; emptying and blurring rests it again.
+    await field.blur()
+    await expect(model).toBeVisible()
     await field.fill("")
-    await expect(page.locator("form")).toHaveJSProperty(
-      "offsetHeight",
-      emptyHeight
-    )
+    await field.blur()
+    await expect(model).toBeHidden()
+    await expect(form).toHaveJSProperty("offsetHeight", 50)
+    await row()
   })
 
   test("the new chat sits like the archive's, and a tap doesn't ring the composer", async ({
@@ -129,7 +157,7 @@ test.describe("on a phone", () => {
     const composer = await page.locator("form").boundingBox()
     expect(composer?.x).toBe(24)
     expect(composer?.width).toBe(393 - 48)
-    expect(composer?.height).toBe(90)
+    expect(composer?.height).toBe(50)
     const sendButton = await page
       .getByRole("button", { name: "Send" })
       .boundingBox()
@@ -243,13 +271,15 @@ test.describe("on a phone", () => {
     )
     // iOS pans the page to show a covered field, which dropped the chat and put Search off screen (#398). Chromium
     // can't pan, so this checks what iOS measures: the field above the screen as it takes focus, back a frame later.
+    // The empty composer grows from one row to two as it takes focus, so the docked form's bottom stands for "back".
     const field = page.getByRole("textbox", { name: "Message" })
     const { before, during, after } = await field.evaluate(async (el) => {
       el.blur()
-      const bottom = () => el.getBoundingClientRect().bottom
+      const form = el.closest("form") ?? el
+      const bottom = () => form.getBoundingClientRect().bottom
       const before = bottom()
       el.focus()
-      const during = bottom()
+      const during = el.getBoundingClientRect().bottom
       await new Promise(requestAnimationFrame)
       return { before, during, after: bottom() }
     })

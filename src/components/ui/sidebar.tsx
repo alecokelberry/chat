@@ -154,6 +154,26 @@ function SidebarDrawer(
   return <Drawer side="start" {...props} />
 }
 
+/** The drawer button's glyph: two lines, the top one longer (lucide has no such icon). */
+function DrawerGlyph(props: React.ComponentProps<"svg">) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      {...props}
+    >
+      <path d="M4 9h16M4 15h10" />
+    </svg>
+  )
+}
+
+/** The id of the phone header's end slot, where a page puts its own round button. */
+export const HEADER_END = "header-end"
+
 function SidebarDrawerTrigger({
   className,
   ...props
@@ -168,7 +188,7 @@ function SidebarDrawerTrigger({
       )}
       {...props}
     >
-      <PanelLeftIcon className="size-icon" />
+      <DrawerGlyph className="size-icon" />
     </DrawerTrigger>
   )
 }

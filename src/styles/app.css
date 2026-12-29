@@ -44,6 +44,9 @@
 /* Not while the drawer is dragged (its content has data-dragging): the touch has become a drag, so the row under the finger stops looking pressed. */
 @custom-variant active (&:is(:active, [data-pressing]):not(:where([data-dragging] *)));
 @custom-variant focus-visible (&:focus-visible:where(:root:not([data-pointer]) *, input, textarea, select, [contenteditable="true"]));
+/* An empty composer with no focus inside and no model list open: the phone shows it as one row. */
+@custom-variant resting (&[data-resting]:not(:focus-within, :has([aria-label^="Model"][aria-expanded="true"])));
+@custom-variant resting-in (:where(form[data-resting]:not(:focus-within, :has([aria-label^="Model"][aria-expanded="true"]))) &);
 @custom-variant keyboard (&:where(:root:not([data-pointer]) *));
 /* ui-sdk keeps the row a finger tapped highlighted, which read as stuck on an iPhone. */
 @custom-variant highlighted (&[data-highlighted]:where(:root:not([data-pointer="touch"]) *));

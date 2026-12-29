@@ -63,6 +63,7 @@ import {
   SidebarDrawerContent,
   SidebarDrawerOutlet,
   SidebarDrawerTrigger,
+  HEADER_END,
   SidebarBar,
   SidebarFooter,
   SidebarGroup,
@@ -231,6 +232,7 @@ export function ChatSidebar({
               ref={trigger}
               className="pointer-events-auto"
             />
+            <div id={HEADER_END} className="pointer-events-auto ms-auto" />
           </header>
           {children}
         </SidebarDrawerOutlet>
