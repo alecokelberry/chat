@@ -1,5 +1,6 @@
-// Settings' look (the window is src/components/settings/settings-window.tsx): one page, a title that stays put above a scrolling list of headed groups of Cards of Items.
+// Settings' look (the window is src/components/settings/settings-window.tsx): a title that stays put above a scrolling list of headed groups of filled Cards of Items; on a phone a list of links to a page per group.
 import * as React from "react"
+import { ChevronRightIcon } from "lucide-react"
 import { Field, FieldDescription, FieldLabel } from "@ui-sdk/react/field"
 
 import { Card } from "@/components/ui/card"
@@ -133,6 +134,46 @@ function SettingsRow({
   )
 }
 
+/** A row of the phone's list that opens a group's page: an icon, its name, the group's current value, a chevron. */
+function SettingsLink({
+  name,
+  icon: Icon,
+  value,
+  className,
+  ...props
+}: Omit<React.ComponentProps<"button">, "children"> & {
+  name: React.ReactNode
+  icon?: React.ElementType
+  value?: React.ReactNode
+}) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        ROW,
+        "flex w-full items-center text-start text-base transition-colors duration-fast outline-none focus-visible:ring-2 focus-visible:ring-ring/50 pointer-fine:hover:bg-accent",
+        className
+      )}
+      {...props}
+    >
+      {Icon !== undefined && (
+        <Icon
+          className="size-icon shrink-0 text-muted-foreground"
+          aria-hidden
+        />
+      )}
+      <span className="min-w-0 flex-1 truncate">{name}</span>
+      {value !== undefined && (
+        <span className="shrink-0 text-muted-foreground">{value}</span>
+      )}
+      <ChevronRightIcon
+        className="size-icon shrink-0 text-muted-foreground rtl:rotate-180"
+        aria-hidden
+      />
+    </button>
+  )
+}
+
 function SettingsField({
   name,
   description,
@@ -175,6 +216,7 @@ export {
   SettingsGroup,
   SettingsHeader,
   SettingsLayout,
+  SettingsLink,
   SettingsRow,
   SettingsScroll,
 }
