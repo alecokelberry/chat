@@ -59,7 +59,7 @@ test("the bottom bar holds account, Search and New Chat over the home indicator"
   const drawer = await openDrawer(page)
   const account = drawer.getByRole("button", { name: "Dev", exact: true })
   const search = drawer.getByRole("button", { name: "Search", exact: true })
-  const newChat = drawer.getByRole("link", { name: "New Chat", exact: true })
+  const newChat = drawer.getByRole("button", { name: "New Chat", exact: true })
   const box = async (button: Locator) => {
     const found = await button.boundingBox()
     if (found === null) throw new Error("a bar button has no box")
@@ -102,7 +102,45 @@ test("Search opens the Search screen, New Chat a new chat and the account button
   await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0)
 
   // Settings opens over the drawer, which stays open beneath it.
-  await drawer.getByRole("link", { name: "New Chat", exact: true }).tap()
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await page.getByRole("menuitem", { name: "New chat" }).tap()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(drawer).toBeHidden()
+})
+
+test("New Chat opens a small menu with New chat and Private chat, each closing the drawer", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const menu = page.getByRole("menu")
+  const openMenu = async () => {
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+    await expect(menu).toBeVisible()
+    return drawer
+  }
+  let drawer = await openMenu()
+  await expect(menu).toHaveAttribute("data-presentation", "popover")
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "New chat",
+    "Private chat",
+  ])
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+  await expect(drawer).toBeVisible()
+
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await page.mouse.click(300, 100)
+  await expect(menu).toHaveCount(0)
+
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await menu.getByRole("menuitem", { name: "Private chat" }).tap()
+  await expect(page).toHaveURL(/\/private$/)
+  await expect(drawer).toBeHidden()
+
+  drawer = await openDrawer(page)
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await menu.getByRole("menuitem", { name: "New chat" }).tap()
   await expect(page).toHaveURL(/\/$/)
   await expect(drawer).toBeHidden()
 })
