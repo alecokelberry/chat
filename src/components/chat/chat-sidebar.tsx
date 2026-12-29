@@ -74,6 +74,7 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  sidebarMenuButtonVariants,
   SidebarRowEdit,
   SidebarTrigger,
   useNewChatShortcut,
@@ -89,6 +90,7 @@ import { chatIntent } from "@/lib/chat/messages-cache"
 import { pickedChats, toggleId } from "@/lib/chat/selection"
 import type { Customize } from "@/lib/ai/style"
 import { textDirection } from "@/lib/direction"
+import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/media"
 import { saveSidebarCollapsed } from "@/lib/sidebar"
 import type { ChatSummary } from "@/lib/chat/store"
@@ -441,7 +443,8 @@ function ChatList({
 }) {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [all, setAll] = useState(false)
-  const { open, setOpen, sort, setSort } = useChatsSection()
+  const { sort, setSort } = useChatsSection()
+  const [open, setOpen] = useChatsOpen(selection)
   const sorted = sortChats(chats, sort)
   const pinCount = sorted.filter((chat) => chat.pinned).length
   const more = !all && sorted.length - pinCount > SHOW_FIRST
@@ -571,6 +574,16 @@ function ChatList({
       </ScrollArea>
     </>
   )
+}
+
+/** The Chats section's open state. Selecting keeps it open: a folded row can't stay ticked unseen, so what is ticked is always what Delete removes. */
+function useChatsOpen(selection: Selection | undefined) {
+  const { open, setOpen } = useChatsSection()
+  const selecting = (selection?.selected ?? null) !== null
+  return [
+    open || selecting,
+    (next: boolean) => !selecting && setOpen(next),
+  ] as const
 }
 
 type Selection = {
@@ -704,13 +717,14 @@ function ChatRow({
   if (selecting)
     return (
       <SidebarMenuItem>
-        <label className="flex h-row-phone w-full items-center gap-3 rounded-item ps-3 pe-3 text-row text-ink-secondary select-none has-data-checked:bg-sidebar-accent has-data-checked:text-sidebar-accent-foreground">
-          <span
-            dir={textDirection(name)}
-            className="min-w-0 flex-1 overflow-hidden mask-row-fade whitespace-nowrap"
-          >
-            {name}
-          </span>
+        {/* The row's own look (size, padding, selected fill), so the list doesn't change size when selecting starts. */}
+        <label
+          className={cn(
+            sidebarMenuButtonVariants({ variant: "chat" }),
+            "gap-3 pe-3 has-data-checked:bg-sidebar-accent has-data-checked:text-sidebar-accent-foreground"
+          )}
+        >
+          <span dir={textDirection(name)}>{name}</span>
           <Checkbox
             checked={selecting.checked}
             onCheckedChange={selecting.toggle}

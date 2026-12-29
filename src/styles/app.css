@@ -387,6 +387,7 @@
   }
   button,
   a,
+  label,
   [role="button"] {
     touch-action: manipulation;
   }

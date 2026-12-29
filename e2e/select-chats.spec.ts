@@ -1,5 +1,5 @@
 // Selecting several chats in the phone drawer and deleting them together (src/components/chat/chat-sidebar.tsx, chat-list.tsx): one Undo toast, one held delete.
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 
 import {
   expect,
@@ -28,8 +28,8 @@ async function twoChats(page: Page) {
 }
 
 /** Opens the drawer and starts selecting from the first row named `title`. */
-async function startSelecting(page: Page, title: string) {
-  const drawer = await openDrawer(page)
+async function startSelecting(page: Page, title: string, open?: Locator) {
+  const drawer = open ?? (await openDrawer(page))
   await longPress(page, drawer.getByRole("link", { name: title }).first())
   const menu = page.getByRole("menu")
   await tapInSheet(menu, menu.getByRole("menuitem", { name: "Select" }))
@@ -74,6 +74,46 @@ test("Select in a row's menu ticks that row; rows toggle; Select all and Deselec
   await expect(drawer.getByRole("button", { name: "New Chat" })).toBeVisible()
 })
 
+test("a row keeps its size when selecting starts, and takes quick taps", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await openDrawer(page)
+  const title = "Seeded for an agent"
+  const measure = (row: Locator) =>
+    row.evaluate((el) => {
+      const box = el.getBoundingClientRect()
+      const text = el.querySelector("span")?.getBoundingClientRect()
+      return [getComputedStyle(el).fontSize, box.height, text?.left]
+    })
+  const before = await measure(drawer.getByRole("link", { name: title }))
+  await startSelecting(page, "Seeded pinned", drawer)
+  const row = drawer
+    .getByRole("checkbox", { name: title })
+    .locator("xpath=ancestor::label")
+  // The same type size, height and left edge; only the check is new (so the title has less room).
+  expect(await measure(row)).toEqual(before)
+  // iOS holds back a second quick tap on anything without this.
+  await expect(row).toHaveCSS("touch-action", "manipulation")
+})
+
+test("Chats stays open while selecting, and what is ticked is what Delete takes", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await startSelecting(page, "Seeded pinned")
+  await drawer.getByRole("button", { name: "Chats", exact: true }).click()
+  await expect(
+    drawer.getByRole("checkbox", { name: "Seeded for an agent" })
+  ).toBeVisible()
+  await drawer.getByRole("button", { name: "Selection options" }).click()
+  await page.getByRole("menuitem", { name: "Select all", exact: true }).click()
+  const boxes = drawer.getByRole("checkbox")
+  const all = await boxes.count()
+  await expect(drawer.getByRole("status")).toHaveText(`${all} selected`)
+  await expect(drawer.getByRole("checkbox", { checked: true })).toHaveCount(all)
+})
+
 test("closing the drawer leaves selection mode", async ({ page }) => {
   await signInAsDev(page)
   const drawer = await startSelecting(page, "Seeded pinned")
@@ -99,8 +139,10 @@ test("Delete removes the ticked chats at once with one toast, and Undo brings th
     before - 2
   )
   await expect(drawer.getByRole("checkbox")).toHaveCount(0)
-  await toasts.getByRole("button", { name: "Undo" }).click()
+  // Undo is tapped with the drawer still open: the toast takes the tap, and the drawer stays.
+  await toasts.getByRole("button", { name: "Undo" }).tap()
   await expect(drawer.getByRole("link", { name: TITLE })).toHaveCount(before)
+  await expect(drawer).toBeVisible()
 })
 
 test("deleted chats stay deleted after the toast goes, including the open one", async ({
@@ -133,4 +175,23 @@ test("deleted chats stay deleted after the toast goes, including the open one", 
       }
     )
   }).toPass()
+})
+
+// The same held delete and toast as one chat's Delete in a row's menu: tapped with the drawer open, Undo runs and the drawer stays.
+test("Undo after deleting one chat from the open drawer restores it and keeps the drawer", async ({
+  page,
+}) => {
+  await twoChats(page)
+  const drawer = await openDrawer(page)
+  const rows = drawer.getByRole("link", { name: TITLE })
+  const before = await rows.count()
+  await longPress(page, rows.first())
+  const menu = page.getByRole("menu")
+  await tapInSheet(menu, menu.getByRole("menuitem", { name: "Delete" }))
+  const toasts = page.getByRole("region", { name: "Notifications" })
+  await expect(toasts).toContainText("Chat deleted")
+  await expect(rows).toHaveCount(before - 1)
+  await toasts.getByRole("button", { name: "Undo" }).tap()
+  await expect(rows).toHaveCount(before)
+  await expect(drawer).toBeVisible()
 })
