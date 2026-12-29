@@ -138,19 +138,34 @@ for (const { colorScheme, name, viewport } of pairs) {
       await drawer.getByRole("button", { name: "Dev", exact: true }).click()
       const settings = page.getByRole("dialog", { name: "Settings" })
       await expect(settings).toBeVisible()
+      await expect(
+        settings.getByRole("button", { name: "Sign out" })
+      ).toBeVisible()
       for (const tab of ["Appearance", "Chats", "Usage"]) {
+        const row = settings.getByRole("button", {
+          name: new RegExp(`^${tab}`),
+        })
+        // On a phone a group is its own page, opened from the list.
+        if ((await row.count()) > 0) await row.click()
         const region = settings.getByRole("region", { name: tab })
         await region.locator("h2").scrollIntoViewIfNeeded()
         await expect(region).toBeVisible()
         await expectAgentReady(page, `settings ${tab}`)
         const entries = await onPage(page)
         expect(
-          entries.some(
-            (entry) =>
-              entry.label === "Close" || (entry.buttons ?? []).includes("Close")
+          entries.some((entry) =>
+            ["Close", "Back"].some(
+              (name) =>
+                entry.label === name || (entry.buttons ?? []).includes(name)
+            )
           ),
           `settings ${tab}: Close isn't listed`
         ).toBe(true)
+        const back = settings.getByRole("button", { name: "Back" })
+        if ((await back.count()) > 0) {
+          await back.click()
+          await expect(back).toHaveCount(0)
+        }
       }
     })
 

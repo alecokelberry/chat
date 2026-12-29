@@ -1,6 +1,8 @@
-// Settings: one scrolling page, a profile header, then Appearance, Chats and Usage groups and Sign out once at the bottom; a dialog on a computer, a sheet on a phone.
+// Settings: on a computer one scrolling page (a profile header, then Appearance, Chats and Usage and Sign out once at the bottom) in a dialog;
+// on a phone a list (profile card, a row per group, Sign out) whose rows open that group's page, sliding in from the side, in a sheet.
 // Its look is ui/settings-layout.tsx and ui/usage.tsx; settings-dialog.tsx loads it as its own chunk.
-import { useEffect, useEffectEvent, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react"
+import { ChevronLeftIcon } from "lucide-react"
 import { useRouter } from "@tanstack/react-router"
 
 import type { Account } from "@/components/chat/account-row"
@@ -18,12 +20,14 @@ import {
 } from "@/components/ui/segmented-control"
 import { Switch } from "@/components/ui/switch"
 import { DialogClose, DialogTitle } from "@/components/ui/dialog"
+import { cn } from "@/lib/utils"
 import {
   SettingsCard,
   SettingsField,
   SettingsGroup,
   SettingsHeader,
   SettingsLayout,
+  SettingsLink,
   SettingsRow,
   SettingsScroll,
 } from "@/components/ui/settings-layout"
@@ -52,6 +56,8 @@ import {
   type ResponseStyle,
 } from "@/lib/ai/style"
 import { authClient } from "@/lib/auth/client"
+import { useBackCloses } from "@/lib/back-closes"
+import { usePhone } from "@/lib/media"
 import { getCustomizeNow } from "@/lib/auth/session"
 import { SIGN_OUT_CONFIRM, useSignOut } from "@/lib/auth/use-sign-out"
 import { getUsage } from "@/lib/chat/list"
@@ -68,7 +74,19 @@ const PAGES: Record<SectionId, (props: PageProps) => React.ReactNode> = {
   usage: () => <UsageGroup />,
 }
 
-export function Settings({
+export function Settings(props: {
+  pages: PageProps
+  open: boolean
+  first?: SectionId
+}) {
+  return usePhone() === true ? (
+    <PhoneSettings {...props} />
+  ) : (
+    <PageSettings {...props} />
+  )
+}
+
+function PageSettings({
   pages,
   first,
 }: {
@@ -83,11 +101,11 @@ export function Settings({
   }, [first])
   return (
     <>
-      {/* Offsets match the title row (h-14 md:h-16 below); settings.spec.ts checks they line up. */}
-      <DialogClose className="absolute safe-end-3 top-9 z-10 md:top-4" />
+      {/* Offsets match the title row (h-16 below); settings.spec.ts checks they line up. */}
+      <DialogClose className="absolute safe-end-3 top-4 z-10" />
       <SettingsLayout>
         <SettingsHeader>
-          <div className="flex h-14 shrink-0 items-center text-2xl md:h-16">
+          <div className="flex h-16 shrink-0 items-center text-2xl">
             <DialogTitle>Settings</DialogTitle>
           </div>
         </SettingsHeader>
@@ -109,9 +127,136 @@ export function Settings({
   )
 }
 
-function Profile({ account }: { account: Account }) {
+const slide = "absolute inset-0 flex flex-col bg-popover transition-pane"
+
+/** A phone's Settings: the list stays mounted under its pages (so it keeps its scroll) and a page slides over it by transform alone. */
+function PhoneSettings({
+  pages,
+  open,
+  first,
+}: {
+  pages: PageProps
+  open: boolean
+  first?: SectionId
+}) {
+  const [page, setPage] = useState<SectionId | null>(first ?? null)
+  const [theme] = useTheme()
+  // Back, and Escape below, step out of a page before the sheet closes.
+  useBackCloses(open && page !== null, () => setPage(null))
   return (
-    <div className="flex items-center gap-3 px-1">
+    <div
+      role="presentation"
+      className="relative flex min-h-0 flex-1 flex-col overflow-clip"
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || event.defaultPrevented || page === null)
+          return
+        event.preventDefault()
+        event.stopPropagation()
+        setPage(null)
+      }}
+    >
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col transition-pane",
+          page !== null && "invisible"
+        )}
+      >
+        <SettingsLayout>
+          <DialogClose glass className="absolute safe-start-3 top-2 z-10" />
+          <SettingsHeader>
+            <div className="flex h-14 shrink-0 items-center justify-center text-base font-medium">
+              <DialogTitle>Settings</DialogTitle>
+            </div>
+          </SettingsHeader>
+          <SettingsScroll>
+            <Profile account={pages.account} card />
+            <SettingsCard>
+              {SECTIONS.map((section) => (
+                <SettingsLink
+                  key={section.id}
+                  name={section.label}
+                  value={
+                    section.id === "appearance" ? THEME_NAMES[theme] : undefined
+                  }
+                  onClick={() => setPage(section.id)}
+                />
+              ))}
+            </SettingsCard>
+            <SignOut />
+          </SettingsScroll>
+        </SettingsLayout>
+      </div>
+      {SECTIONS.map((section) => (
+        <SettingsPage
+          key={section.id}
+          title={section.label}
+          open={page === section.id}
+          onBack={() => setPage(null)}
+        >
+          {PAGES[section.id](pages)}
+        </SettingsPage>
+      ))}
+    </div>
+  )
+}
+
+const THEME_NAMES = { light: "Light", dark: "Dark" } as const
+
+function SettingsPage({
+  title,
+  open,
+  onBack,
+  children,
+}: {
+  title: string
+  open: boolean
+  onBack: () => void
+  children: React.ReactNode
+}) {
+  const heading = useId()
+  return (
+    <section
+      aria-labelledby={heading}
+      className={cn(
+        slide,
+        open ? "translate-x-0" : "invisible translate-x-full"
+      )}
+    >
+      <Button
+        variant="glass"
+        size="glass"
+        aria-label="Back"
+        className="absolute safe-start-3 top-2 z-10"
+        onClick={onBack}
+      >
+        <ChevronLeftIcon className="size-icon rtl:rotate-180" aria-hidden />
+      </Button>
+      <SettingsHeader>
+        <div className="flex h-14 shrink-0 items-center justify-center">
+          <h2 id={heading} className="text-base font-medium">
+            {title}
+          </h2>
+        </div>
+      </SettingsHeader>
+      <SettingsScroll>{children}</SettingsScroll>
+    </section>
+  )
+}
+
+function Profile({
+  account,
+  card = false,
+}: {
+  account: Account
+  card?: boolean
+}) {
+  return (
+    <div
+      className={cn(
+        "flex items-center gap-3",
+        card ? "rounded-2xl bg-muted px-4 py-3" : "px-1"
+      )}
+    >
       <Avatar size="lg">
         <AvatarFallback>{initialsOf(account.name)}</AvatarFallback>
       </Avatar>
@@ -129,7 +274,7 @@ function SignOut() {
   const signOut = useSignOut()
   return (
     <Button
-      variant="outline"
+      variant="fill"
       className="h-12 w-full shrink-0"
       data-agent-confirm={SIGN_OUT_CONFIRM}
       onClick={() =>

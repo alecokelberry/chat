@@ -498,6 +498,10 @@
   inset-inline-end: max(--spacing(3), env(safe-area-inset-right));
 }
 
+@utility safe-start-3 {
+  inset-inline-start: max(--spacing(3), env(safe-area-inset-left));
+}
+
 @utility sheet-handle {
   &::before {
     content: "";
@@ -655,6 +659,16 @@
   transition-property: width;
   transition-timing-function: var(--ease-spring);
   transition-duration: var(--duration-sidebar);
+}
+
+/* A Settings page sliding over the list: transform moves it; visibility drops it from the tab order and the screen reader once it has slid away (and returns at once when it slides in). */
+@utility transition-pane {
+  transition-property: transform, visibility;
+  transition-timing-function: var(--ease-standard);
+  transition-duration: var(--duration-pane);
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
 }
 
 @utility transition-collapse {

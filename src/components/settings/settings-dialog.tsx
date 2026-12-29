@@ -44,6 +44,7 @@ export function SettingsDialog({
           >
             <Settings
               pages={{ account, customize }}
+              open={open}
               first={isSectionId(state.payload) ? state.payload : undefined}
             />
           </Suspense>

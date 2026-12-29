@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test"
+import type { Locator, Page } from "@playwright/test"
 
 import {
   expect,
@@ -15,8 +15,9 @@ import {
 } from "./session"
 
 // Settings (src/components/settings/settings-window.tsx): the account row
-// opens it, one page: who's signed in, then Appearance, Chats and Usage
-// groups, and Sign out once at the bottom;
+// opens it. On a computer it is one page: who's signed in, then Appearance,
+// Chats and Usage groups, and Sign out once at the bottom; on a phone a list
+// whose rows open a page for each group;
 // Appearance picks the theme and wraps replies' long code lines;
 // Chats' Sort by orders the chat list and its response style reaches the model (the mock names it) and is
 // saved on the account; Usage counts each reply's tokens toward its
@@ -45,6 +46,19 @@ async function expectCenteredOnTitle(page: Page) {
       )
     )
     .toBeLessThan(6)
+}
+
+/** A phone's page titles sit on the screen's centre line (polled: the page may still be sliding in). */
+async function expectCenteredInSheet(page: Page, title: Locator) {
+  const middle = async (locator: Locator) => {
+    const box = await locator.boundingBox()
+    return (box?.x ?? 0) + (box?.width ?? 0) / 2
+  }
+  await expect
+    .poll(async () =>
+      Math.abs((await middle(title)) - (page.viewportSize()?.width ?? 0) / 2)
+    )
+    .toBeLessThan(2)
 }
 
 /** Opens Settings from the account row, as a person does. */
@@ -555,46 +569,183 @@ test.describe("on a computer", () => {
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-  test("the account row opens Settings as a sheet, one page that scrolls to its groups", async ({
+  async function openSettingsOnPhone(page: Page) {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await hydrated(page)
+    await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
+    await expect(settings(page)).toBeVisible()
+    return drawer
+  }
+
+  const row = (page: Page, name: string) =>
+    settings(page).getByRole("button", { name: new RegExp(`^${name}`) })
+  const back = (page: Page) =>
+    settings(page).getByRole("button", { name: "Back" })
+
+  test("it opens as a sheet on a list: who's signed in, a row for each group and Sign out", async ({
     page,
   }) => {
-    await signInAsDev(page)
-    const drawer = await openDrawer(page)
-    await hydrated(page)
-    await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
-
+    await openSettingsOnPhone(page)
     const sheet = settings(page)
-    await expect(sheet).toBeVisible()
     await expect(sheet).toHaveAttribute("data-presentation", "sheet")
     await expect(page.getByRole("menu")).toHaveCount(0)
-    await expect(sheet.getByRole("tablist")).toHaveCount(0)
-    await expect(group(page, "Appearance")).toBeVisible()
-    // The rest follows on the same page, Sign out last.
-    await heading(page, "Usage").scrollIntoViewIfNeeded()
-    await expect(heading(page, "Usage")).toBeInViewport()
-    await sheet
-      .getByRole("button", { name: "Sign out" })
-      .scrollIntoViewIfNeeded()
-    await expect(
-      sheet.getByRole("button", { name: "Sign out" })
-    ).toBeInViewport()
+    await expect(sheet).toContainText("Dev")
+    await expect(sheet).toContainText(/dev(\+\d+)?@chat\.test/)
+    for (const name of ["Appearance", "Chats", "Usage"]) {
+      await expect(row(page, name)).toBeVisible()
+    }
+    // Appearance shows the theme it holds.
+    await expect(row(page, "Appearance")).toContainText("Light")
+    await expect(sheet.getByRole("button", { name: "Sign out" })).toBeVisible()
+    // The controls live on the pages, not the list.
+    await expect(sheet.getByRole("radiogroup", { name: "Theme" })).toHaveCount(
+      0
+    )
+    await expect(sheet.getByRole("switch")).toHaveCount(0)
+    await expect(sheet.getByRole("button", { name: "Back" })).toHaveCount(0)
   })
 
-  test("it shows its title and a Close button", async ({ page }) => {
-    await signInAsDev(page)
-    const drawer = await openDrawer(page)
-    await hydrated(page)
-    await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
-
+  test("a row opens its page, which slides in with Back and a centered title, and Back returns to the list", async ({
+    page,
+  }) => {
+    await openSettingsOnPhone(page)
     const sheet = settings(page)
-    await expect(sheet.getByRole("heading", { name: "Settings" })).toBeVisible()
+    await row(page, "Appearance").tap()
+    const appearance = group(page, "Appearance")
+    await expect(
+      appearance.getByRole("heading", { name: "Appearance" })
+    ).toBeInViewport()
+    await expect(
+      appearance.getByRole("heading", { name: "Appearance" })
+    ).toBeVisible()
+    await expect(sheet.getByRole("radiogroup", { name: "Theme" })).toBeVisible()
+    await expect(
+      sheet.getByRole("switch", { name: "Wrap long code" })
+    ).toBeVisible()
+    await expect(row(page, "Chats")).toHaveCount(0)
+
+    await expectCenteredInSheet(
+      page,
+      appearance.getByRole("heading", { name: "Appearance" })
+    )
+
+    await back(page).tap()
+    await expect(back(page)).toHaveCount(0)
+    await expect(row(page, "Appearance")).toBeVisible()
+    await expect(sheet.getByRole("radiogroup", { name: "Theme" })).toHaveCount(
+      0
+    )
+  })
+
+  test("each group's controls are on exactly one page", async ({ page }) => {
+    await openSettingsOnPhone(page)
+    const sheet = settings(page)
+    const controls = {
+      Appearance: [
+        sheet.getByRole("radiogroup", { name: "Theme" }),
+        sheet.getByRole("switch", { name: "Wrap long code" }),
+      ],
+      Chats: [
+        sheet.getByRole("radiogroup", { name: "Sort chats by" }),
+        sheet.getByRole("combobox", { name: /^Response style/ }),
+      ],
+      Usage: [sheet.getByText("All time")],
+    }
+    for (const [name, found] of Object.entries(controls)) {
+      await row(page, name).tap()
+      for (const control of found) await expect(control).toBeVisible()
+      await back(page).tap()
+      await expect(back(page)).toHaveCount(0)
+      await expect(row(page, name)).toBeVisible()
+    }
+  })
+
+  test("the list keeps its place when a page goes back", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 520 })
+    await openSettingsOnPhone(page)
+    const usage = row(page, "Usage")
+    await usage.scrollIntoViewIfNeeded()
+    const before = (await usage.boundingBox())?.y ?? 0
+    await usage.tap()
+    await back(page).tap()
+    await expect(usage).toBeVisible()
+    await expect
+      .poll(async () => (await usage.boundingBox())?.y ?? 0)
+      .toBeCloseTo(before, 0)
+  })
+
+  test("Escape and the browser's Back step out of a page before the sheet closes", async ({
+    page,
+  }) => {
+    await openSettingsOnPhone(page)
+    const sheet = settings(page)
+
+    await row(page, "Chats").tap()
+    await expect(back(page)).toBeVisible()
+    await page.keyboard.press("Escape")
+    await expect(row(page, "Chats")).toBeVisible()
+    await expect(back(page)).toHaveCount(0)
+    await expect(sheet).toBeVisible()
+
+    await row(page, "Usage").tap()
+    await expect(back(page)).toBeVisible()
+    await page.goBack()
+    await expect(row(page, "Usage")).toBeVisible()
+    await expect(sheet).toBeVisible()
+
+    // From the list, both close it.
+    await page.keyboard.press("Escape")
+    await expect(sheet).toBeHidden()
+  })
+
+  test("closing from a page leaves no history entry behind", async ({
+    page,
+  }) => {
+    await openSettingsOnPhone(page)
+    await row(page, "Chats").tap()
+    await settings(page).getByRole("button", { name: "Close" }).tap()
+    await expect(settings(page)).toHaveCount(0)
+    await expect
+      .poll(() => page.evaluate(() => history.state?.overlays ?? 0))
+      .toBe(0)
+  })
+
+  test("its title is centered, and Close is a round button at the start that closes it", async ({
+    page,
+  }) => {
+    const drawer = await openSettingsOnPhone(page)
+    const sheet = settings(page)
+    const title = sheet.getByRole("heading", { name: "Settings" })
     const close = sheet.getByRole("button", { name: "Close" })
-    await expect(close).toBeVisible()
+    await expectCenteredInSheet(page, title)
+    const closeBox = await close.boundingBox()
+    expect((closeBox?.x ?? 0) + (closeBox?.width ?? 0)).toBeLessThan(
+      (await title.boundingBox())?.x ?? 0
+    )
+    expect(closeBox?.width).toBe(closeBox?.height)
     await expectCenteredOnTitle(page)
     await close.tap()
     await expect(sheet).toBeHidden()
     await expect(
       drawer.getByRole("button", { name: "Dev", exact: true })
     ).toBeFocused()
+  })
+
+  test("Sign out is on the list, once, and ends the session", async ({
+    page,
+  }) => {
+    await openSettingsOnPhone(page)
+    const signOut = settings(page).getByRole("button", { name: "Sign out" })
+    await expect(signOut).toHaveCount(1)
+    await signOut.tap()
+    await expect(page).toHaveURL(/\/sign-in$/)
+  })
+
+  test("its cards are filled, with no outline", async ({ page }) => {
+    await openSettingsOnPhone(page)
+    const card = settings(page).locator("[data-slot=card]").first()
+    await expect(card).toHaveCSS("border-top-width", "0px")
+    await expect(card).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)")
   })
 })

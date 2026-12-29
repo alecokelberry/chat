@@ -19,6 +19,7 @@ const buttonVariants = cva(
         ghost:
           "text-muted-foreground hover:bg-secondary-hover hover:text-foreground active:bg-secondary-active",
         primary: INK,
+        fill: "border-0 bg-muted text-foreground hover:bg-secondary-hover active:bg-secondary-active",
         outline:
           "border-border-strong bg-transparent text-foreground hover:bg-secondary-hover active:bg-secondary-active",
         prompt:
