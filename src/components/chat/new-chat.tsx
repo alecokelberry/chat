@@ -1,4 +1,4 @@
-// A new chat's page for / and /private: greeting, starters and composer share one left edge. On a phone the composer docks at the bottom as in a saved chat, the starters sit right above it, and the greeting is centered in the space above them; on a computer the three sit together in the middle of the column.
+// A new chat's page for / and /private: greeting, starters and composer share one left edge. On a phone the composer docks at the bottom as in a saved chat, there are no starters, and the greeting (in the one serif, under an accent chat-bubble mark) is centered in the space above the composer; on a computer the three sit together in the middle of the column, in Geist.
 // The composer's Private toggle flips between the two routes; the page owns what a send does (onSend). The draft and model
 // cross the flip in `carried`, since each route mounts its own page.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
@@ -6,7 +6,7 @@ import { createPortal } from "react-dom"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
-import { PrivateChatIcon } from "@/components/ui/chat-icons"
+import { ChatIcon, PrivateChatIcon } from "@/components/ui/chat-icons"
 import { Page } from "@/components/page"
 import { HEADER_END } from "@/components/ui/sidebar"
 import { Toggle } from "@/components/ui/toggle"
@@ -79,10 +79,17 @@ export function NewChat({
   const slot = useHeaderEnd()
   return (
     <Page className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area">
-      {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard, also a turned phone, where the shell is only the strip above it): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
+      {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard, also a turned phone, where the shell is only the strip above it): on a computer the starters go first, then this area scrolls (a phone has no starters, so it scrolls at once), so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
       <div className="mx-auto flex min-h-0 w-full max-w-composer flex-1 flex-col overflow-y-auto px-2 max-md:size-container sm:px-0 md:mt-auto md:flex-none md:overflow-visible md:pt-0 fitted:size-container fitted:mt-0 fitted:flex-1 fitted:overflow-y-auto">
         <div className="max-md:my-auto max-md:text-center md:contents">
-          <h1 className="mt-auto px-3 pb-2 text-3xl font-medium wrap-anywhere md:pb-4 md:text-start">
+          <span className="mx-auto mb-3 block w-fit text-send md:hidden">
+            {isPrivate ? (
+              <PrivateChatIcon aria-hidden className="size-8" />
+            ) : (
+              <ChatIcon aria-hidden className="size-8" />
+            )}
+          </span>
+          <h1 className="px-3 pb-2 text-3xl font-normal wrap-anywhere max-md:font-serif md:mt-auto md:pb-4 md:text-start md:font-medium">
             {isPrivate ? "Private chat" : hello}
           </h1>
           {isPrivate && (
@@ -92,7 +99,7 @@ export function NewChat({
           )}
         </div>
         {!isPrivate && !started && (
-          <ul aria-label="Starters" className="pb-3 short:hidden">
+          <ul aria-label="Starters" className="pb-3 max-md:hidden short:hidden">
             {STARTERS.map(({ icon: Icon, text }) => (
               <li key={text}>
                 <Button

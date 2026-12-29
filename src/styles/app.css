@@ -54,6 +54,7 @@
 @theme inline {
   --font-sans: "Geist Variable", ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
+  --font-serif: "Source Serif 4 Variable", ui-serif, Georgia, serif;
   --font-mono:
     "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-code: var(--font-mono);
