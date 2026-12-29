@@ -89,6 +89,11 @@ describe("appActionsOf", () => {
     ).toEqual([])
   })
 
+  test("a part with no running state, or a denied one, shows nothing", () => {
+    expect(one({ state: "output-denied" })).toEqual([])
+    expect(one({})).toEqual([])
+  })
+
   test("a stored part with wrong fields shows nothing", () => {
     expect(
       one({ state: "output-available", output: { from: 3, to: "pink" } })

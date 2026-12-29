@@ -3,12 +3,16 @@
 import { field } from "@/lib/field"
 
 export const THEMES = ["light", "dark"] as const
-export type Theme = (typeof THEMES)[number]
+export type LightOrDark = (typeof THEMES)[number]
 
-const isTheme = (value: unknown): value is Theme =>
-  value === "light" || value === "dark"
+const isTheme = (value: unknown): value is LightOrDark =>
+  THEMES.some((theme) => theme === value)
 
-export type AppAction = { type: "app-action"; setting: "theme"; to: Theme }
+export type AppAction = {
+  type: "app-action"
+  setting: "theme"
+  to: LightOrDark
+}
 
 export function readAppAction(data: unknown): AppAction | null {
   if (typeof data !== "string" || !data.startsWith("{")) return null
@@ -29,10 +33,10 @@ export function readAppAction(data: unknown): AppAction | null {
 }
 
 /** What a send or Retry says about the tab, in the request body. */
-export const sentBody = (theme: Theme) => ({ theme })
+export const sentBody = (theme: LightOrDark) => ({ theme })
 
 /** The tab's theme from a request body, or null if it is missing or wrong. */
-export const themeSent = (body: unknown): Theme | null => {
+export const themeSent = (body: unknown): LightOrDark | null => {
   const theme = field(body, "theme")
   return isTheme(theme) ? theme : null
 }
@@ -44,51 +48,62 @@ export type AppActionStep = {
   detail: string
 }
 
+const errorOf = (part: unknown) => {
+  const text = field(part, "errorText")
+  return typeof text === "string" && text !== ""
+    ? text.slice(0, 200)
+    : "The theme didn't change."
+}
+
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
-export function appActionsOf(message: {
-  parts: readonly unknown[]
-}): AppActionStep[] {
-  return message.parts.flatMap((part): AppActionStep[] => {
-    if (field(part, "type") !== "tool-changeSettings") return []
-    const output = field(part, "output")
-    if (field(output, "refused") !== undefined) return []
-    const state = field(part, "state")
-    if (state === "output-error")
-      return [
-        {
-          running: false,
-          label: "Couldn't change the theme",
-          detail:
-            typeof field(part, "errorText") === "string"
-              ? String(field(part, "errorText")).slice(0, 200)
-              : "The theme didn't change.",
-        },
-      ]
-    if (state === "output-available") {
-      const from = field(output, "from")
-      const to = field(output, "to")
-      if (!isTheme(to)) return []
-      if (from === to)
-        return [
-          {
-            running: false,
-            label: `Theme: already ${to}`,
-            detail: `The theme was already ${to}.`,
-          },
-        ]
-      return [
-        {
-          running: false,
-          label: isTheme(from)
-            ? `Theme: ${from} to ${to}`
-            : `Theme: ${cap(to)}`,
-          detail: isTheme(from)
-            ? `Changed from ${from} to ${to}. Ask for ${from} to put it back.`
-            : `Changed to ${to}.`,
-        },
-      ]
-    }
-    return [{ running: true, label: "Changing the theme…", detail: "" }]
-  })
+function doneStep(output: unknown): AppActionStep[] {
+  const from = field(output, "from")
+  const to = field(output, "to")
+  if (!isTheme(to)) return []
+  if (from === to)
+    return [
+      {
+        running: false,
+        label: `Theme: already ${to}`,
+        detail: `The theme was already ${to}.`,
+      },
+    ]
+  if (!isTheme(from))
+    return [
+      {
+        running: false,
+        label: `Theme: ${cap(to)}`,
+        detail: `Changed to ${to}.`,
+      },
+    ]
+  return [
+    {
+      running: false,
+      label: `Theme: ${from} to ${to}`,
+      detail: `Changed from ${from} to ${to}. Ask for ${from} to put it back.`,
+    },
+  ]
 }
+
+function stepOf(part: unknown): AppActionStep[] {
+  if (field(part, "type") !== "tool-changeSettings") return []
+  const output = field(part, "output")
+  if (field(output, "refused") !== undefined) return []
+  const state = field(part, "state")
+  if (state === "output-error")
+    return [
+      {
+        running: false,
+        label: "Couldn't change the theme",
+        detail: errorOf(part),
+      },
+    ]
+  if (state === "output-available") return doneStep(output)
+  if (state === "input-streaming" || state === "input-available")
+    return [{ running: true, label: "Changing the theme…", detail: "" }]
+  return []
+}
+
+export const appActionsOf = (message: { parts: readonly unknown[] }) =>
+  message.parts.flatMap(stepOf)

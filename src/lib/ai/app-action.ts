@@ -4,13 +4,13 @@
 import { tool } from "ai"
 import { z } from "zod"
 
-import { THEMES, type AppAction, type Theme } from "@/lib/chat/app-action"
+import { THEMES, type AppAction, type LightOrDark } from "@/lib/chat/app-action"
 
 export const ACTION_LIMIT = 3
 
 export type AppAsk = {
   /** The asking tab's theme as it was sent; null if it didn't say. */
-  theme: Theme | null
+  theme: LightOrDark | null
   /** Sends to the asking socket; false when it is closed. */
   send: (action: AppAction) => boolean
 }
@@ -41,4 +41,23 @@ export const changeSettings = (app: AppAsk) => {
       return { setting: "theme", from, to: theme }
     },
   })
+}
+
+const CLOSED: AppAsk = { theme: null, send: () => false }
+
+const INSTRUCTION =
+  "When the user asks to switch the app's theme to light or dark, do it with changeSettings, then say so in a few words. Never use it for anything the user didn't ask for."
+
+/** Everything a reply needs from the app tools, in one place so a new one is added here only: the tools, the model steps they may add, their instruction lines, and which are still offered after the steps so far. A chat with no `app` (Private) gets none: leaving the page by accident would end it. */
+export function appTools(app: AppAsk | undefined) {
+  return {
+    // Defined for a private chat too, but never active there (`left`), so the model isn't shown it.
+    tools: { changeSettings: changeSettings(app ?? CLOSED) },
+    steps: app === undefined ? 0 : ACTION_LIMIT,
+    instructions: app === undefined ? [] : [INSTRUCTION],
+    left: (used: (name: string) => number) =>
+      app === undefined || used("changeSettings") >= ACTION_LIMIT
+        ? []
+        : ["changeSettings" as const],
+  }
 }

@@ -1,6 +1,11 @@
 import { describe, expect, test } from "vitest"
 
-import { ACTION_LIMIT, changeSettings, type AppAsk } from "@/lib/ai/app-action"
+import {
+  ACTION_LIMIT,
+  appTools,
+  changeSettings,
+  type AppAsk,
+} from "@/lib/ai/app-action"
 import type { AppAction } from "@/lib/chat/app-action"
 
 const toolFor = (app: AppAsk) => {
@@ -66,5 +71,34 @@ describe("changeSettings", () => {
     for (let i = 0; i < ACTION_LIMIT; i++) await run(i % 2 ? "light" : "dark")
     expect(await run("dark")).toHaveProperty("refused")
     expect(sent).toHaveLength(ACTION_LIMIT)
+  })
+})
+
+describe("appTools", () => {
+  const none = () => 0
+  const CLOSED = asking(null, false).app
+
+  test("a saved chat is offered the tool, with its step and instruction", () => {
+    const { app } = asking("light")
+    const offered = appTools(app)
+    expect(Object.keys(offered.tools)).toEqual(["changeSettings"])
+    expect(offered.steps).toBe(ACTION_LIMIT)
+    expect(offered.instructions).toHaveLength(1)
+    expect(offered.left(none)).toEqual(["changeSettings"])
+  })
+
+  test("a private chat is offered nothing, and the tool fails if called", async () => {
+    const offered = appTools(undefined)
+    expect(offered.steps).toBe(0)
+    expect(offered.instructions).toEqual([])
+    expect(offered.left(none)).toEqual([])
+    await expect(toolFor(CLOSED)("dark")).rejects.toThrow(/didn't change/)
+  })
+
+  test("the tool is withdrawn once its limit is used", () => {
+    const { app } = asking("light")
+    const used = (name: string) =>
+      name === "changeSettings" ? ACTION_LIMIT : 0
+    expect(appTools(app).left(used)).toEqual([])
   })
 })

@@ -16,6 +16,7 @@ import { Preferences, usePreference } from "@ui-sdk/react/preferences"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 
 import { nudgeStatusBar } from "@/lib/status-bar"
+import type { LightOrDark } from "@/lib/chat/app-action"
 import { nextTheme, saveTheme, THEME_COLOR, themeCookie } from "@/lib/theme"
 
 const STORAGE_KEY = "theme"
@@ -153,32 +154,28 @@ function schemeShowing() {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
-function flipTheme() {
-  const { resolved, system } = colorScheme.get()
-  colorScheme.set(nextTheme(resolved === "dark" ? "dark" : "light", system))
-}
-
-function useToggleTheme() {
-  return flipTheme
-}
-
 /** The light or dark showing now, for outside React (a send says it, an asked-for switch changes it). */
-function shownTheme(): "light" | "dark" {
+function shownTheme(): LightOrDark {
   return colorScheme.get().resolved === "dark" ? "dark" : "light"
 }
 
-function showTheme(next: "light" | "dark") {
+function flipTheme() {
+  colorScheme.set(nextTheme(shownTheme(), colorScheme.get().system))
+}
+
+/** Flips only when asked for the other one. */
+function showTheme(next: LightOrDark) {
   if (next !== shownTheme()) flipTheme()
 }
 
 /** The light or dark the page shows now, and a setter that flips only when asked for the other one. */
 function useTheme() {
-  const dark = usePreference(colorScheme).resolved === "dark"
-  const toggle = useToggleTheme()
+  const shown =
+    usePreference(colorScheme).resolved === "dark" ? "dark" : "light"
   return [
-    dark ? "dark" : "light",
-    (next: "light" | "dark") => {
-      if (next !== (dark ? "dark" : "light")) toggle()
+    shown,
+    (next: LightOrDark) => {
+      if (next !== shown) flipTheme()
     },
   ] as const
 }
@@ -189,8 +186,7 @@ function useIsDark() {
 
 /** D flips the theme from anywhere signed in. An open menu takes D as type-ahead, so it holds the key. */
 function useThemeShortcut() {
-  const toggle = useToggleTheme()
-  useShortcut("d", toggle, {
+  useShortcut("d", flipTheme, {
     description: "Switch light and dark",
     when: () =>
       document.querySelector('[role="dialog"], [role="menu"]') === null,
@@ -240,5 +236,5 @@ export {
   useIsDark,
   useTheme,
   useThemeShortcut,
-  useToggleTheme,
+  flipTheme,
 }
