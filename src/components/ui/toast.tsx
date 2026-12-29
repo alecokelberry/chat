@@ -1,11 +1,12 @@
 // Toasts, in shadcn's shape (Toaster, Toast, ToastContent, ToastTitle, ToastDescription, ToastAction, toast): Toaster is mounted once by the root document and renders what toast() shows, through ui-sdk's OverlayHost; look in DESIGN.md.
-// We keep OverlayHost over shadcn's bare ToastRegion because it places the stack (at the bottom, never the top: Safari tints its status bar from a dark toast there; above anything marked data-toast-avoid, see lib/toast-lift.ts) and our own `toast-stack` transitions move it, not tw-animate-css.
+// We keep OverlayHost over shadcn's bare ToastRegion because it places the stack (at the bottom, never the top: Safari tints its status bar from a dark toast there; above anything marked data-toast-avoid, see lib/toast-lift.ts) and our own `toast-stack` transitions move it, not tw-animate-css. lib/toast-on-top.ts keeps the region above backdrops ui-sdk doesn't raise it over.
 // Test builds put toast() on window so e2e can show one. Agents see the region while a toast shows (so they can press Undo); empty, it's left out.
 import { OverlayHost } from "@ui-sdk/react/overlays"
 import * as ToastPrimitive from "@ui-sdk/react/toast"
 import { useEffect } from "react"
 import type * as React from "react"
 
+import { keepToastsOnTop } from "@/lib/toast-on-top"
 import { watchToastLift } from "@/lib/toast-lift"
 import { cn } from "@/lib/utils"
 
@@ -81,6 +82,7 @@ function ToastAction({
 
 function Toaster() {
   useEffect(watchToastLift, [])
+  useEffect(() => keepToastsOnTop(toast), [])
   return (
     <OverlayHost
       toast={{
