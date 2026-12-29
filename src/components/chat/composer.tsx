@@ -42,6 +42,7 @@ import {
   textFieldAdapter,
   type TextEditorAdapter,
 } from "@/components/ui/trigger-menu"
+import { usePhone } from "@/lib/media"
 import { keepFocus } from "@/lib/utils"
 import { DEFAULT_MODEL, MODELS, modelOf, type ModelKey } from "@/lib/ai/models"
 import type { AttachmentPart } from "@/lib/chat/attachments"
@@ -107,6 +108,7 @@ export function Composer({
         current?.element === el ? current : textFieldAdapter(el)
       )
   }, [])
+  const phone = usePhone()
   const submitShortcut = useSubmitShortcut()
   const focusAtMount = useRef(focusOnMount)
   useEffect(() => {
@@ -200,14 +202,14 @@ export function Composer({
             onValueChange={setText}
           />
           <div className="flex items-center gap-x-1 max-md:resting-in:contents">
-            <AttachButton
-              controller={attachments.controller}
-              className="max-md:hidden"
-            />
-            <AttachMenu
-              controller={attachments.controller}
-              className="md:hidden max-md:resting-in:order-first"
-            />
+            {phone === true ? (
+              <AttachMenu
+                controller={attachments.controller}
+                className="max-md:resting-in:order-first"
+              />
+            ) : (
+              <AttachButton controller={attachments.controller} />
+            )}
             <ModelPicker
               value={model}
               onValueChange={onModelChange}

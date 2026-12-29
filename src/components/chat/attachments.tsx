@@ -194,10 +194,8 @@ export function AttachmentsInput({
 
 export function AttachButton({
   controller,
-  className,
 }: {
   controller: Attachments["controller"]
-  className?: string
 }) {
   return (
     <Tooltip type="label">
@@ -206,7 +204,6 @@ export function AttachButton({
           <Button
             size="circle"
             aria-label="Attach"
-            className={className}
             onClick={() => controller.open()}
           />
         }
@@ -267,7 +264,7 @@ export function AttachMenu({
         </DropdownMenuContent>
       </DropdownMenu>
       {pickers.map(({ ref, label, accept }) => (
-        // oxlint-disable-next-line ui/no-bare-field -- a hidden picker the menu opens, not a field: the composer's own FileInput is what agents see
+        // oxlint-disable-next-line ui/no-bare-field -- a hidden picker the menu opens, not a field: the composer's own FileInput is what agents see. ui-sdk's FileInput has one picker per input, and a second FileInput per kind shows agents unlabeled inputs
         <input
           key={label}
           ref={ref}
