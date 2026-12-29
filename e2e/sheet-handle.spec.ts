@@ -43,6 +43,51 @@ test.describe("on a phone", () => {
     expect(violations.filter((v) => v.impact === "serious")).toEqual([])
   })
 
+  // Phone sheets float 8px inside the screen's edges with all corners round (`sheet-float`); the page shows in the gap. No safe area in Chromium, so the bottom gap is the 8px.
+  test("a Menu sheet floats 8px inside the edges, and a downward swipe still closes it", async ({
+    page,
+  }) => {
+    await openChatActions(page)
+    const sheet = page.locator('[data-slot="menu-content"]')
+    await expect(sheet).toHaveAttribute("data-presentation", "sheet")
+    await expect
+      .poll(async () => {
+        const box = await sheet.boundingBox()
+        return box && [box.x, box.x + box.width, box.y + box.height]
+      })
+      .toEqual([8, 382, 772])
+    await expect(sheet).toHaveCSS("border-bottom-left-radius", "20px")
+    await expect(sheet).toHaveCSS("box-shadow", "none")
+
+    const client = await page.context().newCDPSession(page)
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd", y?: number) =>
+      client.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: y === undefined ? [] : [{ x: 195, y }],
+      })
+    await touch("touchStart", 560)
+    for (let y = 560; y <= 760; y += 20) await touch("touchMove", y)
+    await touch("touchEnd")
+    await client.detach()
+    await expect(sheet).toHaveCount(0)
+  })
+
+  test("a Dialog sheet floats too", async ({ page }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
+    const dialog = page.getByRole("dialog", { name: "Settings" })
+    await expect(dialog).toHaveAttribute("data-presentation", "sheet")
+    await expect
+      .poll(async () => {
+        const box = await dialog.boundingBox()
+        return box && [box.x, box.x + box.width, box.y + box.height]
+      })
+      .toEqual([8, 382, 772])
+    await expect(dialog).toHaveCSS("border-top-left-radius", "20px")
+    await expect(dialog).toHaveCSS("border-bottom-right-radius", "20px")
+  })
+
   test("the Menu sheet can't be text-selected either", async ({ page }) => {
     await signInAsDev(page)
     const drawer = await openDrawer(page)
