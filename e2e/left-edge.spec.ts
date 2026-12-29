@@ -21,8 +21,8 @@ const textLeft = (target: Locator) =>
 const boxLeft = (target: Locator) =>
   target.evaluate((el) => el.getBoundingClientRect().left)
 
-// The drawer's New Chat is a pill beside the account row, so only the column has it on the line.
-async function expectOneLine(scope: Locator, { newChat = true } = {}) {
+// The drawer's New Chat and avatar are round buttons in its bottom bar, so only the column has them on the line.
+async function expectOneLine(scope: Locator, { column = true } = {}) {
   const row = scope.getByRole("link", { name: "Seeded for an agent" })
   await expect(row).toBeVisible()
   const line = await textLeft(row)
@@ -33,11 +33,13 @@ async function expectOneLine(scope: Locator, { newChat = true } = {}) {
     await textLeft(scope.getByRole("button", { name: "Chats", exact: true }))
   )
   for (const icon of [
-    ...(newChat
-      ? [scope.getByRole("link", { name: "New Chat" }).locator("svg").first()]
+    ...(column
+      ? [
+          scope.getByRole("link", { name: "New Chat" }).locator("svg").first(),
+          scope.locator("[data-slot=avatar]"),
+        ]
       : []),
     scope.getByRole("button", { name: "Files" }).locator("svg").first(),
-    scope.locator("[data-slot=avatar]"),
   ])
     expect(Math.abs((await boxLeft(icon)) - line)).toBeLessThanOrEqual(
       TOLERANCE
@@ -103,13 +105,13 @@ test.describe("at 1440", () => {
 test.describe("at 390", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-  test("the drawer's icons, labels, titles and avatar share the row text line", async ({
+  test("the drawer's icons, labels and titles share the row text line", async ({
     page,
   }: {
     page: Page
   }) => {
     await signInAsDev(page)
     const drawer = await openDrawer(page)
-    await expectOneLine(drawer, { newChat: false })
+    await expectOneLine(drawer, { column: false })
   })
 })
