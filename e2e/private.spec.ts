@@ -223,3 +223,25 @@ test("the composer's Private toggle titles the page and dashes the composer", as
   ).toBeVisible()
   await expect(page.locator("form[data-private=true]")).toBeVisible()
 })
+
+test.describe("on a phone", () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test("Private is a round header button, not in the composer, and flips both ways", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const header = page.getByRole("button", { name: "Private", exact: true })
+    await expect(header).toHaveAttribute("aria-pressed", "false")
+    await expect(page.locator("form").getByText("Private")).toBeHidden()
+    const { width, height } = (await header.boundingBox()) ?? {}
+    expect([width, height]).toEqual([40, 40])
+    await header.tap()
+    await expect(page).toHaveURL(/\/private$/)
+    await expect(header).toHaveAttribute("aria-pressed", "true")
+    await expect(page.locator("form[data-private=true]")).toBeVisible()
+    await header.tap()
+    await expect(page).toHaveURL(/\/$/)
+    await expect(header).toHaveAttribute("aria-pressed", "false")
+  })
+})

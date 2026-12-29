@@ -24,9 +24,11 @@ const items = MODELS.map((model) => ({ value: model.key, label: model.name }))
 export function ModelPicker({
   value,
   onValueChange,
+  className,
 }: {
   value: ModelKey
   onValueChange: (model: ModelKey) => void
+  className?: string
 }) {
   const current = MODELS.find((model) => model.key === value)?.name ?? ""
   return (
@@ -38,7 +40,11 @@ export function ModelPicker({
         if (model !== null) onValueChange(model)
       }}
     >
-      <SelectTrigger aria-label={`Model: ${current}`} onMouseDown={keepFocus}>
+      <SelectTrigger
+        aria-label={`Model: ${current}`}
+        className={className}
+        onMouseDown={keepFocus}
+      >
         <SelectValue />
       </SelectTrigger>
       <SelectContent
