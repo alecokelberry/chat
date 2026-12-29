@@ -910,12 +910,13 @@ test.describe("on a phone", () => {
   test("an agent can open the drawer", async ({ page }) => {
     await signInAsDev(page)
     const result = await page.evaluate(async () => {
-      const { agent } = window
-      const labels = agent
+      const labels = window.agent
         .snapshot()
-        .filter((entry) => entry.offPage !== true && entry.ref !== "more")
+        .filter(
+          (e) => e.offPage !== true && !["more", "closed"].includes(e.ref)
+        )
         .map((entry) => entry.label)
-      const opened = await agent.act({
+      const opened = await window.agent.act({
         steps: [{ ref: "Open sidebar", action: "press", args: [] }],
       })
       return { labels, opened: opened.ok }
