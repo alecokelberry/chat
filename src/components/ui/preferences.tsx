@@ -153,11 +153,22 @@ function schemeShowing() {
   return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
 }
 
+function flipTheme() {
+  const { resolved, system } = colorScheme.get()
+  colorScheme.set(nextTheme(resolved === "dark" ? "dark" : "light", system))
+}
+
 function useToggleTheme() {
-  return () => {
-    const { resolved, system } = colorScheme.get()
-    colorScheme.set(nextTheme(resolved === "dark" ? "dark" : "light", system))
-  }
+  return flipTheme
+}
+
+/** The light or dark showing now, for outside React (a send says it, an asked-for switch changes it). */
+function shownTheme(): "light" | "dark" {
+  return colorScheme.get().resolved === "dark" ? "dark" : "light"
+}
+
+function showTheme(next: "light" | "dark") {
+  if (next !== shownTheme()) flipTheme()
 }
 
 /** The light or dark the page shows now, and a setter that flips only when asked for the other one. */
@@ -223,6 +234,8 @@ export {
   useCoarsePointer,
   useChatsSection,
   THEME_COLOR_SCRIPT,
+  shownTheme,
+  showTheme,
   useCodeWrap,
   useIsDark,
   useTheme,

@@ -14,6 +14,7 @@ import {
   CircleAlertIcon,
   GlobeIcon,
   RefreshCwIcon,
+  SlidersHorizontalIcon,
 } from "lucide-react"
 
 import { PendingReply } from "@/components/chat/pending-reply"
@@ -24,6 +25,7 @@ import { Button } from "@/components/ui/button"
 import { Message, MessageContent } from "@/components/ui/message"
 import { Step } from "@/components/chat/step"
 import { Trace } from "@/components/ui/trace"
+import { appActionsOf, type AppActionStep } from "@/lib/chat/app-action"
 import { attachmentsOf } from "@/lib/chat/documents"
 import { answeredBy, thoughtFor } from "@/lib/chat/reply-metadata"
 import {
@@ -61,11 +63,16 @@ const isWordless = (message: UIMessage) =>
 function isWaiting(message: UIMessage) {
   if (!isWordless(message)) return false
   const searches = searchesOf(message)
-  return !searches.some((search) => search.running)
+  return (
+    !searches.some((search) => search.running) &&
+    !appActionsOf(message).some((action) => action.running)
+  )
 }
 
 const isBlank = (message: UIMessage) =>
-  isWordless(message) && searchesOf(message).length === 0
+  isWordless(message) &&
+  searchesOf(message).length === 0 &&
+  appActionsOf(message).length === 0
 
 // A long chat draws its last few messages first and the older ones right after, in a transition that taps and typing interrupt: the screen is ready sooner, and every turn is still in the page (never virtualized).
 // MessageScroller holds the view at the last question while the older turns arrive above it.
@@ -266,6 +273,7 @@ const ReplyMessage = memo(function ReplyMessage({
   const text = textOf(message)
   const searches = searchesOf(message)
   const sourceCount = sourcesOf(searches).length
+  const actions = appActionsOf(message)
   return (
     <Message>
       <MessageContent>
@@ -275,6 +283,13 @@ const ReplyMessage = memo(function ReplyMessage({
             searches={streaming ? searches : searches.filter(unsourced)}
             running={streaming && searches.some((search) => search.running)}
           />
+          {actions.map((action, i) => (
+            <Acting
+              key={i}
+              action={action}
+              running={streaming && action.running}
+            />
+          ))}
         </Trace>
         {text !== "" && (
           <article aria-label="Reply">
@@ -319,6 +334,25 @@ function Thinking({
       running={running}
     >
       {text}
+    </Step>
+  )
+}
+
+// An app action the model took (the theme switched), or tried to.
+function Acting({
+  action,
+  running,
+}: {
+  action: AppActionStep
+  running: boolean
+}) {
+  return (
+    <Step
+      icon={<SlidersHorizontalIcon />}
+      label={action.running && !running ? "Theme change stopped" : action.label}
+      running={running}
+    >
+      {action.detail}
     </Step>
   )
 }

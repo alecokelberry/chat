@@ -355,7 +355,11 @@ function askedOf(prompt: Prompt) {
     images: prompt.reduce((sum, m) => sum + imagesIn(m), 0),
     told: prompt.map(textOf).join("").split("[image: ").length - 1,
     readNote: readIn(textOf(prompt[at])),
-    calls: { webSearch: called("webSearch"), readPage: called("readPage") },
+    calls: {
+      webSearch: called("webSearch"),
+      readPage: called("readPage"),
+      changeSettings: called("changeSettings"),
+    },
     failed: parts.some(
       (part) =>
         part.type === "tool-result" && part.output.type.startsWith("error")
@@ -410,6 +414,9 @@ function imagesNote(images: number, told: number) {
 const searchesWanted = (message: string) =>
   message.includes("search") ? Number(SEARCHES.exec(message)?.[1] ?? 1) : 0
 
+// "switch to dark mode": the mock asks for the theme once.
+const THEME_ASKED = /\bswitch to (dark|light) mode\b/i
+
 const READ = /\bread (\S+)/
 const READS = /\(read (\d+)\)/
 
@@ -428,6 +435,13 @@ function nextCall(
   tools: Parameters<MockLanguageModelV4["doStream"]>[0]["tools"]
 ) {
   const offered = (name: string) => (tools ?? []).some((t) => t.name === name)
+  const theme = THEME_ASKED.exec(message)?.[1]
+  if (
+    offered("changeSettings") &&
+    theme !== undefined &&
+    calls.changeSettings === 0
+  )
+    return { stream: toolCall("changeSettings", { theme }, 1, 1) }
   if (offered("webSearch") && calls.webSearch < searchesWanted(message))
     return { stream: searchCall(message, calls.webSearch + 1) }
   if (!offered("readPage")) return undefined
@@ -445,7 +459,11 @@ function readsOf(message: string): string[] {
   return asked
 }
 
-function afterTools({ calls, failed }: ReturnType<typeof askedOf>) {
+function afterTools({ calls, failed, message }: ReturnType<typeof askedOf>) {
+  if (calls.changeSettings > 0)
+    return failed
+      ? "I couldn't change the theme."
+      : `Done, the theme is ${THEME_ASKED.exec(message)?.[1]}.`
   if (calls.readPage > 0) return failed ? READ_FAILED_REPLY : READ_REPLY
   if (calls.webSearch > 0) return failed ? SEARCH_FAILED_REPLY : SEARCHED_REPLY
   return undefined
