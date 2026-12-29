@@ -853,7 +853,8 @@ test.describe("on a phone", () => {
     await page.keyboard.press("Enter")
     await expect(row.getByRole("link")).toHaveText(name)
     await expect(drawer).toBeVisible()
-    expect((await row.getByRole("link").boundingBox())?.height).toBe(40)
+    // A drawer row is 44px (DESIGN.md), still one row.
+    expect((await row.getByRole("link").boundingBox())?.height).toBe(44)
     const wide = await page.evaluate(
       () => document.documentElement.scrollWidth > window.innerWidth
     )

@@ -719,6 +719,7 @@ function ChatRow({
       <SidebarMenuItem>
         {/* The row's own look (size, padding, selected fill), so the list doesn't change size when selecting starts. */}
         <label
+          data-sidebar-row=""
           className={cn(
             sidebarMenuButtonVariants({ variant: "chat" }),
             "gap-3 pe-3 has-data-checked:bg-sidebar-accent has-data-checked:text-sidebar-accent-foreground"
