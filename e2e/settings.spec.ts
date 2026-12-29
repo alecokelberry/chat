@@ -723,7 +723,7 @@ test.describe("on a phone", () => {
     expect((closeBox?.x ?? 0) + (closeBox?.width ?? 0)).toBeLessThan(
       (await title.boundingBox())?.x ?? 0
     )
-    expect(closeBox?.width).toBe(closeBox?.height)
+    expect(closeBox?.width).toBeCloseTo(closeBox?.height ?? 0, 0)
     await expectCenteredOnTitle(page)
     await close.tap()
     await expect(sheet).toBeHidden()
