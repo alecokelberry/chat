@@ -195,3 +195,23 @@ test("Undo after deleting one chat from the open drawer restores it and keeps th
   await expect(rows).toHaveCount(before)
   await expect(drawer).toBeVisible()
 })
+
+// A row's menu opens below a high row and above a low one; tapping Select at its on-screen centre ticks that row, not the item beside it (Pin, Rename).
+for (const [where, title] of [
+  ["below", "Seeded pinned"],
+  ["above", "Seeded a month ago"],
+] as const) {
+  test(`Select in a menu that opens ${where} its row ticks only that row`, async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await startSelecting(page, title)
+    await expect(drawer.getByRole("status")).toHaveText("1 selected")
+    await expect(drawer.getByRole("checkbox", { name: title })).toBeChecked()
+    await drawer.getByRole("button", { name: "Selection options" }).click()
+    await page.getByRole("menuitem", { name: "Deselect all" }).click()
+    await expect(drawer.getByRole("status")).toHaveText("0 selected")
+    // Nothing was pinned or renamed on the way: the row is still listed under its name.
+    await expect(drawer.getByRole("checkbox", { name: title })).toBeVisible()
+  })
+}
