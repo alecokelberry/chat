@@ -33,6 +33,7 @@
     "@cloudflare/ai-chat": "^0.12.2",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "@shikijs/langs-precompiled": "4.6.0",
     "@streamdown/math": "^1.0.4",
     "@tanstack/react-router": "^1.170.46",

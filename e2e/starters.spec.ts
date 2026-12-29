@@ -3,7 +3,9 @@ import { expect, send, signInAsDev, test } from "./session"
 // The starters under a new chat's composer: a tap puts the words in the
 // composer without sending, and they can be changed and sent as usual. They
 // go once there's a draft, since the composer grows over their space, and
-// come back when it's cleared.
+// come back when it's cleared. A phone has none (its new chat is the greeting and the composer); these run on a computer.
+
+test.use({ viewport: { width: 1440, height: 900 } })
 
 test("a starter fills the composer, and sends once Send is pressed", async ({
   page,
@@ -56,68 +58,55 @@ test("an agent can see the starters and use one", async ({ page }) => {
   )
 })
 
-// The starters sit above the composer: docked at the bottom on a phone, and on a computer greeting, starters and composer share the middle of the column.
-for (const viewport of [
-  { width: 390, height: 844 },
-  { width: 1440, height: 900 },
-]) {
-  test(`the starters sit above the docked composer at ${viewport.width}`, async ({
-    page,
-  }) => {
-    await page.setViewportSize(viewport)
-    await signInAsDev(page)
-    await expect(page.getByRole("list", { name: "Starters" })).toBeVisible()
-    const form = await page.locator("form").boundingBox()
-    const main = await page.locator("main").boundingBox()
-    expect(form).not.toBeNull()
-    expect(main).not.toBeNull()
-    if (form === null || main === null) return
-    const starters = await page
-      .getByRole("list", { name: "Starters" })
-      .boundingBox()
-    expect(starters).not.toBeNull()
-    if (starters === null) return
-    expect(starters.y + starters.height).toBeLessThanOrEqual(form.y)
-    const greeting = await page.getByRole("heading", { level: 1 }).boundingBox()
-    expect(greeting).not.toBeNull()
-    if (greeting === null) return
-    const below = main.y + main.height - (form.y + form.height)
-    if (viewport.width < 768) expect(below).toBe(24)
-    else {
-      // Centered: the gap above the greeting matches the gap below the composer, and the greeting and starters share a left edge.
-      expect(Math.abs(greeting.y - main.y - below)).toBeLessThanOrEqual(12)
-      expect(Math.abs(greeting.x - starters.x)).toBeLessThanOrEqual(1)
-    }
-  })
-}
+// On a computer greeting, starters and composer share the middle of the column.
+test("the starters sit above the composer and share the greeting's left edge", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const starters = page.getByRole("list", { name: "Starters" })
+  await expect(starters).toBeVisible()
+  const form = await page.locator("form").boundingBox()
+  const main = await page.locator("main").boundingBox()
+  const box = await starters.boundingBox()
+  const greeting = await page.getByRole("heading", { level: 1 }).boundingBox()
+  if (!form || !main || !box || !greeting) throw new Error("missing box")
+  expect(box.y + box.height).toBeLessThanOrEqual(form.y)
+  const below = main.y + main.height - (form.y + form.height)
+  expect(Math.abs(greeting.y - main.y - below)).toBeLessThanOrEqual(12)
+  expect(Math.abs(greeting.x - box.x)).toBeLessThanOrEqual(1)
+})
 
-// On a phone the greeting is centered in the free space between the top and the starters (the starters stay flush above the composer), also with the phone turned.
+// A phone's new chat has no starters and a centered serif greeting under the accent mark, also with the phone turned.
 for (const viewport of [
   { width: 390, height: 844 },
-  { width: 844, height: 390 },
+  { width: 700, height: 390 },
 ]) {
-  test(`the greeting is centered above the starters at ${viewport.width}x${viewport.height}`, async ({
+  test(`a phone has no starters and the greeting is centered at ${viewport.width}x${viewport.height}`, async ({
     page,
   }) => {
     await page.setViewportSize(viewport)
     await signInAsDev(page)
-    const greeting = await page.getByRole("heading", { level: 1 }).boundingBox()
+    await expect(page.getByRole("list", { name: "Starters" })).toBeHidden()
+    const heading = page.getByRole("heading", { level: 1 })
+    expect(
+      await heading.evaluate((el) => getComputedStyle(el).fontFamily)
+    ).toContain("Source Serif 4")
+    const greeting = await heading.boundingBox()
     const form = await page.locator("form").boundingBox()
-    const starters = page.getByRole("list", { name: "Starters" })
     const bar = await page
       .getByRole("button", { name: /sidebar/i })
       .first()
       .boundingBox()
-    expect(greeting).not.toBeNull()
-    expect(form).not.toBeNull()
-    expect(bar).not.toBeNull()
-    if (greeting === null || form === null || bar === null) return
+    if (!greeting || !form || !bar) throw new Error("missing box")
     const top = bar.y + bar.height
-    const startersBox = await starters.boundingBox()
-    const bottom = startersBox?.y ?? form.y
-    const centre = greeting.y + greeting.height / 2
-    expect(Math.abs(centre - (top + bottom) / 2)).toBeLessThanOrEqual(24)
-    expect(greeting.y + greeting.height).toBeLessThanOrEqual(bottom)
+    // The mark and the greeting together sit in the middle of the space between the header and the composer.
+    const mark = await page
+      .locator("main span.text-send svg")
+      .first()
+      .boundingBox()
+    if (!mark) throw new Error("no mark")
+    const block = (mark.y + greeting.y + greeting.height) / 2
+    expect(Math.abs(block - (top + form.y) / 2)).toBeLessThanOrEqual(24)
     const mid = greeting.x + greeting.width / 2
     expect(Math.abs(mid - (form.x + form.width / 2))).toBeLessThanOrEqual(24)
   })
