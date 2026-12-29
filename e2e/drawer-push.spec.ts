@@ -4,6 +4,7 @@ import type { Locator } from "@playwright/test"
 import {
   closeKeyboard,
   expect,
+  expectClearOf,
   expectFillsScreen,
   fakeKeyboard,
   openDrawer,
@@ -12,6 +13,12 @@ import {
 } from "./session"
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+async function boxOf(locator: Locator) {
+  const found = await locator.boundingBox()
+  if (found === null) throw new Error("no box")
+  return found
+}
 
 test("the drawer is 83% wide, the page's color, and pushes the chat aside", async ({
   page,
@@ -59,7 +66,7 @@ test("the bottom bar holds account, Search and New Chat over the home indicator"
   const drawer = await openDrawer(page)
   const account = drawer.getByRole("button", { name: "Dev", exact: true })
   const search = drawer.getByRole("button", { name: "Search", exact: true })
-  const newChat = drawer.getByRole("link", { name: "New Chat", exact: true })
+  const newChat = drawer.getByRole("button", { name: "New Chat", exact: true })
   const box = async (button: Locator) => {
     const found = await button.boundingBox()
     if (found === null) throw new Error("a bar button has no box")
@@ -102,7 +109,53 @@ test("Search opens the Search screen, New Chat a new chat and the account button
   await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0)
 
   // Settings opens over the drawer, which stays open beneath it.
-  await drawer.getByRole("link", { name: "New Chat", exact: true }).tap()
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await page.getByRole("menuitem", { name: "New chat" }).tap()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(drawer).toBeHidden()
+})
+
+test("New Chat opens a small menu with New chat and Private chat, each closing the drawer", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const menu = page.getByRole("menu")
+  const openMenu = async () => {
+    const drawer = await openDrawer(page)
+    await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+    await expect(menu).toBeVisible()
+    return drawer
+  }
+  let drawer = await openMenu()
+  await expect(menu).toHaveAttribute("data-presentation", "popover")
+  // It lands above the button, inside the screen and clear of it.
+  const button = drawer.getByRole("button", { name: "New Chat", exact: true })
+  await expectClearOf(menu, button)
+  const [m, b] = [await boxOf(menu), await boxOf(button)]
+  expect(m.y + m.height).toBeLessThanOrEqual(b.y)
+  expect(m.x).toBeGreaterThanOrEqual(0)
+  expect(m.x + m.width).toBeLessThanOrEqual(390)
+  expect(m.y).toBeGreaterThanOrEqual(0)
+  await expect(menu.getByRole("menuitem")).toHaveText([
+    "New chat",
+    "Private chat",
+  ])
+  await page.keyboard.press("Escape")
+  await expect(menu).toHaveCount(0)
+  await expect(drawer).toBeVisible()
+
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await page.mouse.click(300, 100)
+  await expect(menu).toHaveCount(0)
+
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await menu.getByRole("menuitem", { name: "Private chat" }).tap()
+  await expect(page).toHaveURL(/\/private$/)
+  await expect(drawer).toBeHidden()
+
+  drawer = await openDrawer(page)
+  await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+  await menu.getByRole("menuitem", { name: "New chat" }).tap()
   await expect(page).toHaveURL(/\/$/)
   await expect(drawer).toBeHidden()
 })
