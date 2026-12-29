@@ -4,6 +4,7 @@ import type { Page } from "@playwright/test"
 import {
   expect,
   greeting,
+  openDrawer,
   pick,
   pickModel,
   send,
@@ -14,7 +15,7 @@ import {
 
 // An accessibility scan (axe-core) of the main screens, at 390 in light and
 // 1440 in dark: sign-in, a new chat, a chat with a markdown reply, the
-// model picker, a reply's app action step, the chat list's drawer (at 390), a row's menu,
+// model picker, a reply's app action step, the chat list's drawer (at 390) and its selection mode, a row's menu,
 // attachments (tiles, a question's images and the
 // viewer), Search open with a query (its preview beside, at 1440) and a
 // result's menu, and Settings open at Account and scrolled to Usage. It fails on serious or
@@ -95,6 +96,21 @@ for (const { colorScheme, name, viewport } of pairs) {
       await scan(page)
       await page.keyboard.press("Escape")
       await expect(page.getByRole("menu")).toBeHidden()
+    })
+
+    test("the drawer selecting chats", async ({ page }) => {
+      test.skip(viewport.width >= 600, "selection is the phone drawer's")
+      await signInAsDev(page)
+      const drawer = await openDrawer(page, { touch: false })
+      const row = drawer
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("link", { name: "Seeded pinned" }) })
+      await row
+        .getByRole("button", { name: /^Actions for / })
+        .click({ force: true })
+      await page.getByRole("menuitem", { name: "Select" }).click()
+      await expect(drawer.getByRole("status")).toHaveText("1 selected")
+      await scan(page)
     })
 
     test("a reply's app action step", async ({ page }) => {

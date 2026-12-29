@@ -1,4 +1,4 @@
-// The chat list the signed-in pages share, with optimistic rename, pin and delete (Delete has Undo: docs/decisions.md).
+// The chat list the signed-in pages share, with optimistic rename, pin and delete (Delete, of one chat or several, has Undo: docs/decisions.md).
 // A change stays shown until a load lands after its write finished and has it (src/lib/chat/list-changes.ts), so a write in flight never flicks the row back.
 import {
   createContext,
@@ -31,6 +31,7 @@ type ChatList = {
   rename: (chat: ChatRef, title: string) => void
   pin: (chat: ChatRef, pinned: boolean) => void
   delete: (chat: ChatRef) => void
+  deleteMany: (chats: ChatRef[]) => void
 }
 
 const ChatListContext = createContext<ChatList | null>(null)
@@ -132,6 +133,56 @@ export function ChatListProvider({
       writing.current -= 1
     })
   }
+  // One held delete for one chat or several: they leave the list at once, share one toast, and are sent together when it goes.
+  const remove = (picked: ChatRef[]) => {
+    const ids = picked.map(({ id }) => id)
+    if (ids.length === 0) return
+    const hide = (hidden: boolean) =>
+      setDeleting((all) => {
+        const next = new Set(all)
+        for (const id of ids) {
+          if (hidden) next.add(id)
+          else next.delete(id)
+        }
+        return next
+      })
+    hide(true)
+    ids.forEach(forget)
+    const open = router.state.location.pathname
+    if (ids.some((id) => open === `/c/${id}`))
+      void router.navigate({ to: "/" }).then(focusNewPage)
+    let undone = false
+    ids.forEach((id) => waitingDelete.current.add(id))
+    toast(ids.length === 1 ? "Chat deleted" : `Deleted ${ids.length} chats`, {
+      action: {
+        label: "Undo",
+        onAction: () => {
+          undone = true
+          ids.forEach((id) => waitingDelete.current.delete(id))
+          hide(false)
+        },
+      },
+      onDismiss: () => {
+        if (undone) return
+        const sending = ids.filter((id) => waitingDelete.current.delete(id))
+        if (sending.length === 0) return
+        void (async () => {
+          const results = await Promise.allSettled(
+            sending.map((id) => deleteChat({ data: { id } }))
+          )
+          const failed = results.filter(({ status }) => status === "rejected")
+          if (failed.length > 0)
+            toast.error(
+              failed.length === 1
+                ? "Couldn't delete the chat"
+                : `Couldn't delete ${failed.length} chats`
+            )
+          await router.invalidate()
+          hide(false)
+        })()
+      },
+    })
+  }
   const actions: Omit<ChatList, "chats"> = {
     rename: (chat, title) => {
       const clean = title.trim()
@@ -148,43 +199,8 @@ export function ChatListProvider({
         () => pinChat({ data: { id: chat.id, pinned } }),
         pinned ? "Couldn't pin the chat" : "Couldn't unpin the chat"
       ),
-    delete: ({ id }) => {
-      const hide = (hidden: boolean) =>
-        setDeleting((all) => {
-          const next = new Set(all)
-          if (hidden) next.add(id)
-          else next.delete(id)
-          return next
-        })
-      hide(true)
-      forget(id)
-      if (router.state.location.pathname === `/c/${id}`)
-        void router.navigate({ to: "/" }).then(focusNewPage)
-      let undone = false
-      waitingDelete.current.add(id)
-      toast("Chat deleted", {
-        action: {
-          label: "Undo",
-          onAction: () => {
-            undone = true
-            waitingDelete.current.delete(id)
-            hide(false)
-          },
-        },
-        onDismiss: () => {
-          if (undone || !waitingDelete.current.delete(id)) return
-          void (async () => {
-            try {
-              await deleteChat({ data: { id } })
-            } catch {
-              toast.error("Couldn't delete the chat")
-            }
-            await router.invalidate()
-            hide(false)
-          })()
-        },
-      })
-    },
+    delete: (chat) => remove([chat]),
+    deleteMany: remove,
   }
   const list = { chats, ...actions }
   return (
