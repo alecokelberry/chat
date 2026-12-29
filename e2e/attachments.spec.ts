@@ -479,5 +479,13 @@ test.describe("on a touch phone", () => {
     await expect(viewer.getByRole("img", { name: "small.jpg" })).toBeVisible()
     await expectFillsScreen(viewer)
     expect((await viewer.boundingBox())?.height ?? 0).toBeGreaterThan(200)
+    // Edge to edge, not a floating card: rounded bottom corners would cut into the photo.
+    await expect
+      .poll(async () => {
+        const box = await viewer.boundingBox()
+        return box && [box.x, box.width, box.y + box.height]
+      })
+      .toEqual([0, 390, 844])
+    await expect(viewer).toHaveCSS("border-bottom-left-radius", "0px")
   })
 })
