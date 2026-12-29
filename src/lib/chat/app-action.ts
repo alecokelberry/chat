@@ -15,7 +15,8 @@ export type AppAction = {
 }
 
 export function readAppAction(data: unknown): AppAction | null {
-  if (typeof data !== "string" || !data.startsWith("{")) return null
+  // Every streamed chunk passes here too, so look before parsing.
+  if (typeof data !== "string" || !data.includes('"app-action"')) return null
   let parsed: unknown
   try {
     parsed = JSON.parse(data)

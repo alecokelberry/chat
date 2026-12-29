@@ -14,7 +14,7 @@ import {
 
 // An accessibility scan (axe-core) of the main screens, at 390 in light and
 // 1440 in dark: sign-in, a new chat, a chat with a markdown reply, the
-// model picker, the chat list's drawer (at 390), a row's menu,
+// model picker, a reply's app action step, the chat list's drawer (at 390), a row's menu,
 // attachments (tiles, a question's images and the
 // viewer), Search open with a query (its preview beside, at 1440) and a
 // result's menu, and Settings open at Account and scrolled to Usage. It fails on serious or
@@ -95,6 +95,17 @@ for (const { colorScheme, name, viewport } of pairs) {
       await scan(page)
       await page.keyboard.press("Escape")
       await expect(page.getByRole("menu")).toBeHidden()
+    })
+
+    test("a reply's app action step", async ({ page }) => {
+      await signInAsDev(page)
+      await send(page, "Please switch to dark mode")
+      const step = page.getByRole("button", { name: /^Theme: / })
+      await expect(step).toBeVisible()
+      await scan(page)
+      await step.click()
+      await expect(step).toHaveAttribute("aria-expanded", "true")
+      await scan(page)
     })
 
     test("attachments: tiles, a question's images and the viewer", async ({
