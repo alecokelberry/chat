@@ -300,6 +300,7 @@ function SignOut() {
   return (
     <Button
       variant="danger"
+      size="none"
       className="w-full shrink-0"
       data-agent-confirm={SIGN_OUT_CONFIRM}
       onClick={() =>
