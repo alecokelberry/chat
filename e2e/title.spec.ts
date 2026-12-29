@@ -89,7 +89,7 @@ for (const width of [390, 1440]) {
     // The sidebar button beside it still takes a tap.
     if (width < 768) {
       await page.getByRole("button", { name: "Open sidebar" }).click()
-      await expect(page.getByRole("link", { name: "New Chat" })).toBeVisible()
+      await expect(page.getByRole("button", { name: "New Chat" })).toBeVisible()
     }
   })
 }

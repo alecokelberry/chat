@@ -45,12 +45,14 @@ import {
   DropdownMenu,
   DropdownMenuContextTrigger,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
+import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { useChatsSection, useThemeShortcut } from "@/components/ui/preferences"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -279,24 +281,41 @@ export function ChatSidebar({
   )
 }
 
-/** The round glass New Chat button with the accent plus, for the drawer's bar. */
+/** The round glass New Chat button with the accent plus, for the drawer's bar. It opens a small menu (a popover, not a sheet) of New chat and Private chat; both close the drawer. */
 function NewChatButton({ onClick }: { onClick?: () => void }) {
   return (
-    <NewChatTooltip
-      tooltip={false}
-      render={
-        <Button
-          variant="glass"
-          size="bar"
+    <DropdownMenu presentation="popover">
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="glass"
+            size="bar"
+            aria-label="New Chat"
+            aria-keyshortcuts="Meta+J Control+J"
+          />
+        }
+      >
+        <NewChatGlyph className="size-6" />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="end" className="w-52">
+        <DropdownMenuItem
+          className="min-h-11"
           render={<Link to="/" />}
-          aria-label="New Chat"
-          aria-keyshortcuts="Meta+J Control+J"
           onClick={onClick}
-        />
-      }
-    >
-      <NewChatGlyph className="size-6" />
-    </NewChatTooltip>
+        >
+          <NewChatGlyph aria-hidden />
+          New chat
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          className="min-h-11"
+          render={<Link to="/private" />}
+          onClick={onClick}
+        >
+          <PrivateChatIcon aria-hidden />
+          Private chat
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }
 

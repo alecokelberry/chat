@@ -128,6 +128,23 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expectAgentReady(page, "+ menu")
     })
 
+    test("the drawer's New Chat menu", async ({ page }) => {
+      test.skip(!phone, "only the phone drawer has this menu")
+      await signInAsDev(page)
+      const drawer = await list(page)
+      await drawer
+        .getByRole("button", { name: "New Chat", exact: true })
+        .click()
+      await expect(page.getByRole("menu")).toBeVisible()
+      await expectAgentReady(page, "new chat menu")
+      const entries = await onPage(page)
+      expect(
+        entries.some((entry) =>
+          (entry.buttons ?? []).includes("Private chat")
+        ) || entries.some((entry) => entry.label === "Private chat")
+      ).toBe(true)
+    })
+
     test("Search", async ({ page }) => {
       await signInAsDev(page)
       await page.keyboard.press("ControlOrMeta+k")
