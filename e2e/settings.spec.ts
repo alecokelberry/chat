@@ -753,6 +753,25 @@ test.describe("on a phone", () => {
       .toBe(0)
   })
 
+  test("Settings reopens after closing from a page, as often as it is opened", async ({
+    page,
+  }) => {
+    const drawer = await openSettingsOnPhone(page)
+    const account = drawer.getByRole("button", { name: "Dev", exact: true })
+    for (let turn = 0; turn < 3; turn++) {
+      await row(page, "Usage").tap()
+      await expect(back(page)).toBeVisible()
+      // Out of the page by Escape, then closed by Escape.
+      await page.keyboard.press("Escape")
+      await expect(back(page)).toHaveCount(0)
+      await page.keyboard.press("Escape")
+      await expect(settings(page)).toHaveCount(0)
+      await account.tap()
+      await expect(settings(page)).toBeVisible()
+      await expect(row(page, "Usage")).toBeVisible()
+    }
+  })
+
   test("its title is centered, and Close is a round button at the start that closes it", async ({
     page,
   }) => {
