@@ -2,11 +2,13 @@
 // The composer's Private toggle flips between the two routes; the page owns what a send does (onSend). The draft and model
 // cross the flip in `carried`, since each route mounts its own page.
 import { useEffect, useRef, useState, useSyncExternalStore } from "react"
+import { createPortal } from "react-dom"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
 
 import { Button } from "@/components/ui/button"
 import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { Page } from "@/components/page"
+import { HEADER_END } from "@/components/ui/sidebar"
 import { Toggle } from "@/components/ui/toggle"
 import {
   Composer,
@@ -26,6 +28,9 @@ type Draft = ComposerDraft & { model: ModelKey }
 
 /** The draft on its way from one new chat page to the other as Private flips. */
 let carried: Draft | undefined
+const carry = (draft: Draft | undefined) => {
+  carried = draft
+}
 
 /** "Good evening, Alec": the hour in the zone the cookie holds (known when the server renders it), else "Hi, Alec" until the browser reports its own zone, once. */
 function useGreeting() {
@@ -65,6 +70,13 @@ export function NewChat({
   const [started, setStarted] = useState(false)
   const composer = useRef<ComposerHandle>(null)
   const navigate = useNavigate()
+  function flip(next: boolean) {
+    const current = composer.current?.draft()
+    carry(current && { ...current, model })
+    void navigate({ to: next ? "/private" : "/" })
+  }
+  // On a phone Private is a round button at the header's end (the shell's `header-end` slot) instead of in the composer.
+  const slot = useHeaderEnd()
   return (
     <Page className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area">
       {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard, also a turned phone, where the shell is only the strip above it): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
@@ -111,12 +123,9 @@ export function NewChat({
             <Toggle
               variant="tool"
               aria-label="Private chat"
+              className="max-md:hidden"
               pressed={isPrivate}
-              onPressedChange={(next) => {
-                const current = composer.current?.draft()
-                carried = current && { ...current, model }
-                void navigate({ to: next ? "/private" : "/" })
-              }}
+              onPressedChange={flip}
             >
               <PrivateChatIcon aria-hidden />
               Private
@@ -126,6 +135,28 @@ export function NewChat({
           onSend={(text, files) => onSend(text, files, model)}
         />
       </div>
+      {slot !== null &&
+        createPortal(
+          <Toggle
+            variant="round"
+            aria-label="Private"
+            pressed={isPrivate}
+            onPressedChange={flip}
+          >
+            <PrivateChatIcon aria-hidden />
+          </Toggle>,
+          slot
+        )}
     </Page>
   )
+}
+
+/** The header's end slot (chat-sidebar.tsx), once the page is in the browser. */
+function useHeaderEnd() {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the slot exists only in the browser
+    setSlot(document.getElementById(HEADER_END))
+  }, [])
+  return slot
 }

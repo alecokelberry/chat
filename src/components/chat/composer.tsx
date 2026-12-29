@@ -1,5 +1,6 @@
 // The composer: Enter sends (on touch Return starts a new line and Send sends), Send becomes Stop while a reply streams.
-// `/` at the start opens the model list. Two rows always: the text, then + and the model on the left, Send on the right.
+// `/` at the start opens the model list. Two rows: the text, then + and the model on the left, Send on the right. On a phone an
+// empty, unfocused box rests as one row (+, the text, Send) and grows to the two rows once focused or holding text or files (`resting`, app.css).
 import {
   useCallback,
   useEffect,
@@ -24,6 +25,7 @@ import {
 } from "@/components/ui/tooltip"
 import {
   AttachButton,
+  AttachMenu,
   CantSeeImages,
   AttachmentsInput,
   AttachmentTiles,
@@ -178,7 +180,8 @@ export function Composer({
           ref={setPill}
           data-toast-avoid
           data-private={isPrivate}
-          className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed data-[private=true]:border-muted-foreground keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
+          data-resting={empty ? "" : undefined}
+          className="relative flex flex-col rounded-composer border border-border-strong bg-surface p-3 focus-within:border-input data-[private=true]:border-dashed data-[private=true]:border-muted-foreground max-md:resting:flex-row max-md:resting:items-center max-md:resting:p-2 keyboard:focus-within:ring-2 keyboard:focus-within:ring-ring"
           onSubmit={(event) => {
             event.preventDefault()
             send()
@@ -196,11 +199,22 @@ export function Composer({
             value={text}
             onValueChange={setText}
           />
-          <div className="flex items-center gap-x-1">
-            <AttachButton controller={attachments.controller} />
-            <ModelPicker value={model} onValueChange={onModelChange} />
+          <div className="flex items-center gap-x-1 max-md:resting-in:contents">
+            <AttachButton
+              controller={attachments.controller}
+              className="max-md:hidden"
+            />
+            <AttachMenu
+              controller={attachments.controller}
+              className="md:hidden max-md:resting-in:order-first"
+            />
+            <ModelPicker
+              value={model}
+              onValueChange={onModelChange}
+              className="max-md:resting-in:hidden"
+            />
             {tools}
-            <div className="ms-auto">
+            <div className="ms-auto max-md:resting-in:order-last">
               <SendOrStop
                 busy={busy}
                 ready={ready}

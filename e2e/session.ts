@@ -459,6 +459,9 @@ export async function pick(
 ) {
   const chooser = page.waitForEvent("filechooser")
   await page.getByRole("button", { name: "Attach" }).click()
+  // On a phone + is a menu of Camera, Photos and Files; Files takes any kind.
+  if ((page.viewportSize()?.width ?? 1440) < 768)
+    await page.getByRole("menuitem", { name: "Files" }).click()
   await (await chooser).setFiles(files)
 }
 

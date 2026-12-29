@@ -450,6 +450,28 @@ test.describe("on a touch phone", () => {
     isMobile: true,
   })
 
+  test("+ is a menu of Camera, Photos and Files, each opening its own picker", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const picker = async (name: string) => {
+      const chooser = page.waitForEvent("filechooser")
+      await page.getByRole("button", { name: "Attach" }).tap()
+      await page.getByRole("menuitem", { name }).tap()
+      return chooser
+    }
+    // Each picker asks for its own kind: the camera takes one image, Photos images, Files anything the app reads.
+    const camera = await picker("Camera")
+    expect(camera.isMultiple()).toBe(false)
+    const photos = await picker("Photos")
+    expect(photos.isMultiple()).toBe(true)
+    const files = await picker("Files")
+    await files.setFiles([SMALL])
+    await expect(
+      page.getByRole("list", { name: "Attached files" }).locator("img")
+    ).toHaveCount(1)
+  })
+
   test("a sent photo opens as a sheet with the picture showing", async ({
     page,
   }) => {
