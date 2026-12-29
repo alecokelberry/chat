@@ -281,6 +281,7 @@ export function ChatSidebar({
                   variant="glass"
                   size="bar"
                   aria-label="Delete"
+                  data-agent-confirm="Delete the selected chats"
                   disabled={picked.length === 0}
                   onClick={() => {
                     deleteMany(picked)
@@ -602,12 +603,12 @@ function SelectionHeader({
   const { onChange } = selection
   return (
     <div className="relative z-10 flex h-sidebar-header shrink-0 items-center gap-2 bg-background px-2.5">
-      <h2
+      <div
         role="status"
         className="ms-1 min-w-0 flex-1 truncate ps-3 text-row font-medium text-foreground"
       >
         {count} selected
-      </h2>
+      </div>
       <DropdownMenu presentation="popover">
         <DropdownMenuTrigger
           render={

@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test"
 
 import {
   expect,
+  expectClearOf,
   longPress,
   openDrawer,
   send,
@@ -53,6 +54,14 @@ test("Select in a row's menu ticks that row; rows toggle; Select all and Deselec
   await expect(page).toHaveURL("/")
 
   await drawer.getByRole("button", { name: "Selection options" }).click()
+  // The ⋯ menu opens below its button, on the screen and clear of the Delete button.
+  const options = page.getByRole("menu")
+  await expect(options).toBeVisible()
+  await expectClearOf(options, drawer.getByRole("button", { name: "Delete" }))
+  const box = await options.boundingBox()
+  expect((box?.x ?? -1) >= 0 && (box?.x ?? 0) + (box?.width ?? 0) <= 390).toBe(
+    true
+  )
   await page.getByRole("menuitem", { name: "Select all", exact: true }).click()
   const all = await drawer.getByRole("checkbox").count()
   await expect(count).toHaveText(`${all} selected`)

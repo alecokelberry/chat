@@ -138,6 +138,23 @@ for (const { colorScheme, name, viewport } of pairs) {
       ).toBe(true)
     })
 
+    test("the drawer's selection mode and its menu", async ({ page }) => {
+      test.skip(!phone, "only the phone drawer selects chats")
+      await signInAsDev(page)
+      const drawer = await list(page)
+      const row = drawer
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("link", { name: "Seeded pinned" }) })
+      await row.hover()
+      await row.getByRole("button", { name: /^Actions for / }).click()
+      await page.getByRole("menuitem", { name: "Select" }).click()
+      await expect(drawer.getByRole("status")).toHaveText("1 selected")
+      await expectAgentReady(page, "selection mode", ["Delete"])
+      await drawer.getByRole("button", { name: "Selection options" }).click()
+      await expect(page.getByRole("menu")).toBeVisible()
+      await expectAgentReady(page, "selection menu")
+    })
+
     test("Search", async ({ page }) => {
       await signInAsDev(page)
       await page.keyboard.press("ControlOrMeta+k")
