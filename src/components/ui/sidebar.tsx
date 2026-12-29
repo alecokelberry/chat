@@ -225,7 +225,7 @@ function SidebarDrawerContent({
       <DrawerBackdrop data-clear className="fixed inset-0 z-40" />
       <DrawerContent
         className={cn(
-          "flex h-full w-drawer flex-col bg-background pt-safe text-sidebar-foreground outline-hidden after:absolute after:inset-y-0 after:right-full after:w-24 after:bg-background [&_[data-slot=sidebar-menu-button]]:h-row-phone [&_[data-slot=sidebar-menu-button]]:text-row",
+          "flex h-full w-drawer flex-col bg-background pt-safe text-sidebar-foreground outline-hidden after:absolute after:inset-y-0 after:right-full after:w-24 after:bg-background [&_[data-sidebar-row]]:h-row-phone [&_[data-sidebar-row]]:text-row",
           className
         )}
         {...props}
@@ -392,6 +392,7 @@ function SidebarRowEdit({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="sidebar-row-edit"
+      data-sidebar-row=""
       className={cn(
         "flex h-10 w-full items-center gap-2 rounded-item bg-sidebar-accent ps-3 pe-2 text-sidebar-accent-foreground",
         className
@@ -428,6 +429,8 @@ function SidebarMenuButton({
   return (
     <ButtonPrimitive
       data-slot="sidebar-menu-button"
+      // ui-sdk's button writes its own data-slot over the one above, so the drawer's 17px, 44px rows hang on this.
+      data-sidebar-row=""
       className={cn(sidebarMenuButtonVariants({ variant }), className)}
       {...props}
     />
