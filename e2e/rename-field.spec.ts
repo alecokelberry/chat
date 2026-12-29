@@ -44,8 +44,13 @@ test("renaming a low row with the keyboard up keeps it and its ✕ ✓ reachable
   await signInAsDev(page)
   const drawer = await openDrawer(page)
   const last = drawer.getByRole("link", { name: "Seeded a month ago" })
-  // Dev's list grows across tests, so this row may be scrolled out of sight: scrolled in, it sits at the list's bottom edge, the worst place for the keyboard.
-  await last.scrollIntoViewIfNeeded()
+  // Dev's list grows across tests: scrolled to its end this row sits at the bottom (clear of the bar), the worst place for the keyboard.
+  await last.evaluate((el) => {
+    let parent = el.parentElement
+    while (parent !== null && parent.scrollHeight <= parent.clientHeight)
+      parent = parent.parentElement
+    parent?.scrollTo(0, parent.scrollHeight)
+  })
   let top = -1
   await expect
     .poll(async () => {
