@@ -2,10 +2,16 @@
 // on a phone a list (profile card, a row per group, Sign out) whose rows open that group's page, sliding in from the side, in a sheet.
 // Its look is ui/settings-layout.tsx and ui/usage.tsx; settings-dialog.tsx loads it as its own chunk.
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react"
-import { ChevronLeftIcon } from "lucide-react"
+import {
+  ChartNoAxesColumnIcon,
+  ChevronLeftIcon,
+  LogOutIcon,
+  PaletteIcon,
+} from "lucide-react"
 import { useRouter } from "@tanstack/react-router"
 
 import type { Account } from "@/components/chat/account-row"
+import { ChatIcon } from "@/components/ui/chat-icons"
 import { AccentPicker } from "@/components/ui/accent-picker"
 import { Avatar, AvatarFallback } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -141,6 +147,16 @@ function PhoneSettings({
 }) {
   const [page, setPage] = useState<SectionId | null>(first ?? null)
   const [theme] = useTheme()
+  const rows = useRef<Partial<Record<SectionId, HTMLButtonElement | null>>>({})
+  const lastPage = useRef(first ?? null)
+  if (page !== null) lastPage.current = page
+  // A finger can only tap what holds still, so Back doesn't slide with its page: it is one button over the pages, there at once.
+  const back = () => setPage(null)
+  // Focus goes back to the row that opened the page, whose own controls are going out of view.
+  useEffect(() => {
+    if (page === null && lastPage.current !== null)
+      rows.current[lastPage.current]?.focus()
+  }, [page])
   // Back, and Escape below, step out of a page before the sheet closes.
   useBackCloses(open && page !== null, () => setPage(null))
   return (
@@ -152,9 +168,20 @@ function PhoneSettings({
           return
         event.preventDefault()
         event.stopPropagation()
-        setPage(null)
+        back()
       }}
     >
+      {page !== null && (
+        <Button
+          variant="glass"
+          size="glass"
+          aria-label="Back"
+          className="absolute safe-start-3 top-2 z-20"
+          onClick={back}
+        >
+          <ChevronLeftIcon className="size-icon rtl:rotate-180" aria-hidden />
+        </Button>
+      )}
       <div
         className={cn(
           "flex min-h-0 flex-1 flex-col transition-pane",
@@ -175,6 +202,10 @@ function PhoneSettings({
                 <SettingsLink
                   key={section.id}
                   name={section.label}
+                  ref={(node) => {
+                    rows.current[section.id] = node
+                  }}
+                  icon={ICONS[section.id]}
                   value={
                     section.id === "appearance" ? THEME_NAMES[theme] : undefined
                   }
@@ -191,7 +222,6 @@ function PhoneSettings({
           key={section.id}
           title={section.label}
           open={page === section.id}
-          onBack={() => setPage(null)}
         >
           {PAGES[section.id](pages)}
         </SettingsPage>
@@ -200,17 +230,21 @@ function PhoneSettings({
   )
 }
 
+const ICONS = {
+  appearance: PaletteIcon,
+  chats: ChatIcon,
+  usage: ChartNoAxesColumnIcon,
+} as const
+
 const THEME_NAMES = { light: "Light", dark: "Dark" } as const
 
 function SettingsPage({
   title,
   open,
-  onBack,
   children,
 }: {
   title: string
   open: boolean
-  onBack: () => void
   children: React.ReactNode
 }) {
   const heading = useId()
@@ -222,15 +256,6 @@ function SettingsPage({
         open ? "translate-x-0" : "invisible translate-x-full"
       )}
     >
-      <Button
-        variant="glass"
-        size="glass"
-        aria-label="Back"
-        className="absolute safe-start-3 top-2 z-10"
-        onClick={onBack}
-      >
-        <ChevronLeftIcon className="size-icon rtl:rotate-180" aria-hidden />
-      </Button>
       <SettingsHeader>
         <div className="flex h-14 shrink-0 items-center justify-center">
           <h2 id={heading} className="text-base font-medium">
@@ -274,13 +299,14 @@ function SignOut() {
   const signOut = useSignOut()
   return (
     <Button
-      variant="fill"
-      className="h-12 w-full shrink-0"
+      variant="danger"
+      className="w-full shrink-0"
       data-agent-confirm={SIGN_OUT_CONFIRM}
       onClick={() =>
         void signOut().catch(() => toast.error("Couldn't sign out"))
       }
     >
+      <LogOutIcon data-icon="inline-start" aria-hidden />
       Sign out
     </Button>
   )

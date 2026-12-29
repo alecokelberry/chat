@@ -699,11 +699,53 @@ test.describe("on a phone", () => {
     await expect(sheet).toBeHidden()
   })
 
-  test("closing from a page leaves no history entry behind", async ({
+  test("a page slides in and out by translate, rather than appearing at once", async ({
+    page,
+  }) => {
+    await openSettingsOnPhone(page)
+    await page.evaluate(() => {
+      const runs: string[] = []
+      Object.assign(window, { slides: runs })
+      document.addEventListener("transitionrun", (event) => {
+        if (event.propertyName === "translate") runs.push(event.propertyName)
+      })
+    })
+    const slides = () =>
+      page.evaluate(() =>
+        "slides" in window && Array.isArray(window.slides)
+          ? window.slides.length
+          : 0
+      )
+    await row(page, "Appearance").tap()
+    await expect.poll(slides).toBeGreaterThan(0)
+    const opened = await slides()
+    await back(page).tap()
+    await expect.poll(slides).toBeGreaterThan(opened)
+  })
+
+  test("a quick Back, even while the page is still sliding in, returns to the list", async ({
+    page,
+  }) => {
+    await openSettingsOnPhone(page)
+    const sheet = settings(page)
+    for (let turn = 0; turn < 4; turn++) {
+      await row(page, "Chats").tap()
+      // Where the button is right now, as a finger aims at it: no waiting for the slide to settle.
+      await expect(back(page)).toBeVisible()
+      await back(page).tap({ force: true })
+      await expect(row(page, "Chats")).toBeVisible()
+      await expect(back(page)).toHaveCount(0)
+      await expect(sheet).toBeVisible()
+    }
+  })
+
+  test("closing after a page leaves no history entry behind", async ({
     page,
   }) => {
     await openSettingsOnPhone(page)
     await row(page, "Chats").tap()
+    await back(page).tap()
+    await expect(back(page)).toHaveCount(0)
     await settings(page).getByRole("button", { name: "Close" }).tap()
     await expect(settings(page)).toHaveCount(0)
     await expect

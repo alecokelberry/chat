@@ -661,9 +661,9 @@
   transition-duration: var(--duration-sidebar);
 }
 
-/* A Settings page sliding over the list: transform moves it; visibility drops it from the tab order and the screen reader once it has slid away (and returns at once when it slides in). */
+/* A Settings page sliding over the list: `translate` (Tailwind v4's translate-x-* set it, not `transform`) moves it; visibility drops it from the tab order and the screen reader once it has slid away (and returns at once when it slides in). */
 @utility transition-pane {
-  transition-property: transform, visibility;
+  transition-property: translate, visibility;
   transition-timing-function: var(--ease-standard);
   transition-duration: var(--duration-pane);
   @media (prefers-reduced-motion: reduce) {

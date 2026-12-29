@@ -134,14 +134,16 @@ function SettingsRow({
   )
 }
 
-/** A row of the phone's list that opens a group's page: its name, the group's current value, a chevron. */
+/** A row of the phone's list that opens a group's page: an icon, its name, the group's current value, a chevron. */
 function SettingsLink({
   name,
+  icon: Icon,
   value,
   className,
   ...props
 }: Omit<React.ComponentProps<"button">, "children"> & {
   name: React.ReactNode
+  icon?: React.ElementType
   value?: React.ReactNode
 }) {
   return (
@@ -154,6 +156,12 @@ function SettingsLink({
       )}
       {...props}
     >
+      {Icon !== undefined && (
+        <Icon
+          className="size-icon shrink-0 text-muted-foreground"
+          aria-hidden
+        />
+      )}
       <span className="min-w-0 flex-1 truncate">{name}</span>
       {value !== undefined && (
         <span className="shrink-0 text-muted-foreground">{value}</span>

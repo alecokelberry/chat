@@ -165,6 +165,9 @@ for (const { colorScheme, name, viewport } of pairs) {
         if ((await back.count()) > 0) {
           await back.click()
           await expect(back).toHaveCount(0)
+          await expect(
+            settings.getByRole("button", { name: "Sign out" })
+          ).toBeVisible()
         }
       }
     })
