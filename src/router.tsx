@@ -4,6 +4,7 @@ import { createRouter as createTanStackRouter } from "@tanstack/react-router"
 import { getGlobalStartContext } from "@tanstack/react-start"
 
 import { ErrorPage } from "@/components/error-page"
+import { depthOf } from "@/lib/back-closes"
 import { listenForStaleCode } from "@/lib/stale-code"
 import { routeTree } from "./routeTree.gen"
 
@@ -26,7 +27,10 @@ export function getRouter() {
   listenForStaleCode()
   const router = createTanStackRouter({
     routeTree,
-    scrollRestoration: true,
+    // Not onto an entry a dialog added (src/lib/back-closes.ts): the page behind hasn't moved, and the router would set an
+    // element it saw scroll before back to where it was, by its place in the page. A reopened phone sheet's scroller is
+    // at the old one's place, so it went back to 0 as the sheet slid up and the sheet ended below the screen.
+    scrollRestoration: ({ location }) => depthOf(location.state) === 0,
     defaultPreload: "intent",
     defaultPreloadStaleTime: 0,
     defaultErrorComponent: ErrorPage,

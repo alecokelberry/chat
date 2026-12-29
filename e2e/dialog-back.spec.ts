@@ -5,6 +5,7 @@ import {
   expect,
   findWords,
   hydrated,
+  openDrawer,
   openFiles,
   madeUpWord,
   overlaysGone,
@@ -135,6 +136,31 @@ test.describe("Back with a dialog open", () => {
     await page.goBack()
     await expect(settings).toHaveCount(0)
     await expect(page).toHaveURL(/\/$/)
+  })
+})
+
+// The router set back any element it had seen scroll, by its place in the page: a reopened phone sheet's scroller went
+// back to 0 as the sheet slid up, so Settings ended below the screen with the page behind still dimmed.
+test.describe("a phone sheet closed and opened again", () => {
+  test.use({
+    viewport: { width: 390, height: 780 },
+    hasTouch: true,
+    isMobile: true,
+  })
+
+  test("slides all the way up", async ({ page }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    const settings = page.getByRole("dialog", { name: "Settings" })
+    for (let open = 1; open <= 2; open++) {
+      await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
+      await expect
+        .poll(() => settings.evaluate((el) => el.getBoundingClientRect().top))
+        .toBeLessThan(200)
+      await settings.getByRole("button", { name: "Close" }).tap()
+      await expect(settings).toHaveCount(0)
+      await overlaysGone(page)
+    }
   })
 })
 
