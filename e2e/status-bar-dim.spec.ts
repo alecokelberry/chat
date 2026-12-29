@@ -4,9 +4,6 @@ import { expect, openDrawer, send, signInAsDev, test } from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 
 const LIGHT = "rgb(249, 248, 247)"
-// The open drawer's fill (--popover): the bar is one color across the width, so it takes the drawer's, not a strip of the page's above it.
-const DRAWER = "rgb(254, 254, 252)"
-
 const red = (color: string) => Number(/rgb\((\d+)/.exec(color)?.[1])
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
@@ -22,7 +19,11 @@ test("the drawer pushes the page aside with no dim, so the status bar takes the 
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
 
   const drawer = await openDrawer(page)
-  await expect.poll(() => statusBar(page)).toBe(DRAWER)
+  // The bar is one color across the width, so it takes the drawer's real fill, whatever that token is.
+  const fill = await drawer.evaluate(
+    (el) => getComputedStyle(el).backgroundColor
+  )
+  await expect.poll(() => statusBar(page)).toBe(fill)
 
   await page.getByRole("button", { name: "Search" }).last().tap()
   await expect(page.locator('[data-slot="dialog-content"]')).toBeVisible()
@@ -32,6 +33,25 @@ test("the drawer pushes the page aside with no dim, so the status bar takes the 
   await page.keyboard.press("Escape")
   await expect(drawer).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
+})
+
+test.describe("in dark", () => {
+  test.use({ colorScheme: "dark" })
+
+  test("the status bar takes the drawer's real fill in dark too", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, "standalone", { value: true })
+    })
+    await watchStatusBar(page)
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    const fill = await drawer.evaluate(
+      (el) => getComputedStyle(el).backgroundColor
+    )
+    await expect.poll(() => statusBar(page)).toBe(fill)
+  })
 })
 
 test("a computer's browser is left alone", async ({ page }) => {
