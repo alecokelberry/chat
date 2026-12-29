@@ -1,23 +1,10 @@
 // The composer's attachments and a question's images and documents (rules: src/lib/chat/attachments.ts).
 // Files come from the picker, paste or a page-wide drop and show as tiles until ready; a toast says why one is turned away.
 import { useEffect, useRef, useState } from "react"
-import {
-  CameraIcon,
-  FileIcon,
-  ImageIcon,
-  ImageOffIcon,
-  PlusIcon,
-  XIcon,
-} from "lucide-react"
+import { ImageOffIcon, PlusIcon, XIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { DocumentAttachment } from "@/components/ui/attachment"
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
 import {
   createFileInputController,
   FileInput,
@@ -44,7 +31,6 @@ import {
   MAX_FILE_BYTES,
   MAX_FILES,
 } from "@/lib/chat/attachments"
-import { keepFocus } from "@/lib/utils"
 import {
   documentKind,
   type Attachment,
@@ -194,8 +180,10 @@ export function AttachmentsInput({
 
 export function AttachButton({
   controller,
+  className,
 }: {
   controller: Attachments["controller"]
+  className?: string
 }) {
   return (
     <Tooltip type="label">
@@ -204,6 +192,7 @@ export function AttachButton({
           <Button
             size="circle"
             aria-label="Attach"
+            className={className}
             onClick={() => controller.open()}
           />
         }
@@ -212,77 +201,6 @@ export function AttachButton({
       </TooltipTrigger>
       <TooltipContent>Attach</TooltipContent>
     </Tooltip>
-  )
-}
-
-/** The phone's + : a small menu of Camera, Photos and Files, each opening its own system picker at once. Each picker is a
- *  hidden input of its own (the file input's one picker can't ask for the camera or only photos); what it returns goes
- *  through the same checks as a drop. A computer keeps AttachButton, which opens the one picker with no menu. */
-export function AttachMenu({
-  controller,
-  className,
-}: {
-  controller: Attachments["controller"]
-  className?: string
-}) {
-  const camera = useRef<HTMLInputElement>(null)
-  const photos = useRef<HTMLInputElement>(null)
-  const files = useRef<HTMLInputElement>(null)
-  const pickers = [
-    { ref: camera, label: "Camera", icon: CameraIcon, accept: "image/*" },
-    { ref: photos, label: "Photos", icon: ImageIcon, accept: "image/*" },
-    { ref: files, label: "Files", icon: FileIcon, accept: ACCEPT.join(",") },
-  ]
-  return (
-    <>
-      <DropdownMenu presentation="popover">
-        <DropdownMenuTrigger
-          render={
-            <Button
-              size="circle"
-              aria-label="Attach"
-              className={className}
-              onMouseDown={keepFocus}
-            />
-          }
-        >
-          <PlusIcon className="size-icon" />
-        </DropdownMenuTrigger>
-        {/* sideOffset clears the composer's own padding (13px at most), since + sits inside the form, not at its edge. */}
-        <DropdownMenuContent
-          side="top"
-          align="start"
-          sideOffset={16}
-          className="data-[presentation=popover]:w-44"
-        >
-          {pickers.map(({ ref, label, icon: Icon }) => (
-            <DropdownMenuItem key={label} onClick={() => ref.current?.click()}>
-              <Icon aria-hidden />
-              {label}
-            </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      {pickers.map(({ ref, label, accept }) => (
-        // oxlint-disable-next-line ui/no-bare-field -- a hidden picker the menu opens, not a field: the composer's own FileInput is what agents see. ui-sdk's FileInput has one picker per input, and a second FileInput per kind shows agents unlabeled inputs
-        <input
-          key={label}
-          ref={ref}
-          type="file"
-          hidden
-          tabIndex={-1}
-          accept={accept}
-          capture={label === "Camera" ? "environment" : undefined}
-          multiple={label !== "Camera"}
-          onChange={(event) => {
-            const input = event.currentTarget
-            if (input.files !== null && input.files.length > 0)
-              controller.addFiles(input.files)
-            input.value = ""
-          }}
-        />
-      ))}
-    </>
   )
 }
 

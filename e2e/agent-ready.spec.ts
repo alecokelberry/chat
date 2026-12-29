@@ -120,14 +120,6 @@ for (const { colorScheme, name, viewport } of pairs) {
       await deleteForGood(page, path)
     })
 
-    test("the + menu on a phone", async ({ page }) => {
-      test.skip(!phone, "a computer's + opens the picker with no menu")
-      await signInAsDev(page)
-      await page.getByRole("button", { name: "Attach" }).click()
-      await expect(page.getByRole("menuitem", { name: "Camera" })).toBeVisible()
-      await expectAgentReady(page, "+ menu")
-    })
-
     test("the drawer's New Chat menu", async ({ page }) => {
       test.skip(!phone, "only the phone drawer has this menu")
       await signInAsDev(page)
