@@ -19,6 +19,19 @@ import {
   unique,
 } from "./session"
 
+/** Files' Search and Filter show once the account holds a file. */
+async function sendAFile(page: Page) {
+  await pick(page, [
+    {
+      name: `Canyon-${unique("f").slice(2)}.jpg`,
+      mimeType: "image/jpeg",
+      buffer: readFileSync("e2e/fixtures/small.jpg"),
+    },
+  ])
+  await send(page, unique("Photo"))
+  await expect(replies(page)).toHaveText([/Done\./])
+}
+
 async function boxOf(target: Locator) {
   const box = await target.boundingBox()
   if (box === null) throw new Error("no box")
@@ -64,7 +77,7 @@ test.describe("at 390", () => {
     page,
   }) => {
     await signInAsDev(page)
-    await hydrated(page)
+    await sendAFile(page)
     await page.getByRole("tab", { name: "Files", exact: true }).tap()
     const files = filesDialog(page)
     await expect(files).toBeVisible()
@@ -102,7 +115,6 @@ test.describe("at 390", () => {
 
   test("the filter picks what Files shows", async ({ page }) => {
     await signInAsDev(page)
-    // The tools show once there is a file to work on.
     await pick(page, [
       {
         name: `Canyon-${unique("f").slice(2)}.jpg`,
@@ -124,15 +136,7 @@ test.describe("at 390", () => {
 
   test("closing Search clears the name it filtered by", async ({ page }) => {
     await signInAsDev(page)
-    await pick(page, [
-      {
-        name: `Canyon-${unique("f").slice(2)}.jpg`,
-        mimeType: "image/jpeg",
-        buffer: readFileSync("e2e/fixtures/small.jpg"),
-      },
-    ])
-    await send(page, unique("Photo"))
-    await expect(replies(page)).toHaveText([/Done\./])
+    await sendAFile(page)
     await page.getByRole("tab", { name: "Files", exact: true }).tap()
     const files = filesDialog(page)
     await files.getByRole("button", { name: "Search" }).tap()
