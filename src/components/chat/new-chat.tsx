@@ -79,7 +79,7 @@ export function NewChat({
   const slot = useHeaderEnd()
   return (
     <Page className="flex min-h-0 flex-1 flex-col overflow-y-auto safe-area">
-      {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard, also a turned phone, where the shell is only the strip above it): the starters go first, then this area scrolls, so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
+      {/* On a computer it is as tall as its content and the auto margins above and below centre it with the composer. Gives way when space is short (a phone's keyboard, also a turned phone, where the shell is only the strip above it): on a computer the starters go first, then this area scrolls (a phone has no starters, so it scrolls at once), so the composer below never leaves the screen. mt-auto, not justify-end, so a scrolled area keeps its top reachable. */}
       <div className="mx-auto flex min-h-0 w-full max-w-composer flex-1 flex-col overflow-y-auto px-2 max-md:size-container sm:px-0 md:mt-auto md:flex-none md:overflow-visible md:pt-0 fitted:size-container fitted:mt-0 fitted:flex-1 fitted:overflow-y-auto">
         <div className="max-md:my-auto max-md:text-center md:contents">
           <span className="mx-auto mb-3 block w-fit text-send md:hidden">
