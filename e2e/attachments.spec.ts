@@ -3,14 +3,18 @@ import { readFileSync } from "node:fs"
 import type { Page } from "@playwright/test"
 
 import {
+  closeKeyboard,
   expect,
+  expectClearOf,
   expectFillsScreen,
+  fakeKeyboard,
   overlaysGone,
   pick,
   pickModel,
   questions,
   replies,
   send,
+  settled,
   sidebar,
   signInAsDev,
   test,
@@ -470,6 +474,44 @@ test.describe("on a touch phone", () => {
     await expect(
       page.getByRole("list", { name: "Attached files" }).locator("img")
     ).toHaveCount(1)
+  })
+
+  test("the + menu opens above the composer, inside the screen, at rest and with the keyboard up", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const attach = page.getByRole("button", { name: "Attach" })
+    const menu = page.getByRole("menu")
+    const form = page.locator("form")
+    const expectPlaced = async () => {
+      await expect(menu).toBeVisible()
+      await settled(page)
+      await expectClearOf(menu, form)
+      const box = (await menu.boundingBox()) ?? {
+        x: -1,
+        y: -1,
+        width: 0,
+        height: 0,
+      }
+      expect(box.x).toBeGreaterThanOrEqual(0)
+      expect(box.y).toBeGreaterThanOrEqual(0)
+      expect(box.x + box.width).toBeLessThanOrEqual(390)
+    }
+    // At rest, from the one-row composer.
+    await attach.tap()
+    await expectPlaced()
+    await page.keyboard.press("Escape")
+    await expect(menu).toBeHidden()
+    // With the keyboard up the composer is on its two rows, a short window above it.
+    await page.getByRole("textbox", { name: "Message" }).tap()
+    await fakeKeyboard(page, 500)
+    await attach.tap()
+    await expectPlaced()
+    await page.keyboard.press("Escape")
+    await closeKeyboard(page)
+    await page.getByRole("textbox", { name: "Message" }).blur()
+    await attach.tap()
+    await expectPlaced()
   })
 
   test("a sent photo opens as a sheet with the picture showing", async ({

@@ -251,7 +251,13 @@ export function AttachMenu({
         >
           <PlusIcon className="size-icon" />
         </DropdownMenuTrigger>
-        <DropdownMenuContent side="top" align="start" className="w-44">
+        {/* sideOffset clears the composer's own padding (13px at most), since + sits inside the form, not at its edge. */}
+        <DropdownMenuContent
+          side="top"
+          align="start"
+          sideOffset={16}
+          className="data-[presentation=popover]:w-44"
+        >
           {pickers.map(({ ref, label, icon: Icon }) => (
             <DropdownMenuItem key={label} onClick={() => ref.current?.click()}>
               <Icon aria-hidden />
