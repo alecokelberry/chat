@@ -105,6 +105,20 @@ export default function LibraryFiles({
     const picked = oneOf(LIBRARY_TABS, value)
     if (picked !== undefined) onTab(picked)
   }
+  const results = (
+    <div className="pb-3">
+      <div className="pb-safe">
+        <Results
+          key={JSON.stringify(query)}
+          query={query}
+          indexed={indexed}
+          catching={catching}
+          onBare={setEmpty}
+          onLeave={onLeave}
+        />
+      </div>
+    </div>
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       {phone ? (
@@ -177,20 +191,7 @@ export default function LibraryFiles({
       )}
       {phone ? (
         // The filter menu picks the tab, so there is no list of tabs and no panel to name.
-        <div className="min-h-0 flex-1 overflow-y-auto">
-          <div className="pb-3">
-            <div className="pb-safe">
-              <Results
-                key={JSON.stringify(query)}
-                query={query}
-                indexed={indexed}
-                catching={catching}
-                onBare={setEmpty}
-                onLeave={onLeave}
-              />
-            </div>
-          </div>
-        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto">{results}</div>
       ) : (
         <Tabs value={tab} onValueChange={pickTab} className="min-h-0 flex-1">
           {!bare && (
