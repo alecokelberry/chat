@@ -79,6 +79,8 @@ test.describe("on a phone", () => {
     page,
   }) => {
     await signInAsDev(page)
+    // The pill waits out of sight until the composer is focused or holds something.
+    await page.getByRole("textbox", { name: "Message" }).tap()
     await picker(page).tap()
     const list = page.locator('[data-slot="select-content"]')
     await expect(list).toHaveAttribute("data-presentation", "popover")
