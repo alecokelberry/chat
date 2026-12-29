@@ -65,6 +65,7 @@
 // the send to the last word, or to Stop or a failure, and how long the
 // model thought, from its first thought to the end of its last (or to
 // Stop), so the chat shows them after a reload too.
+import { getCurrentAgent } from "agents"
 import type { Connection, ConnectionContext } from "agents"
 import {
   AIChatAgent,
@@ -81,6 +82,7 @@ import { SESSION_HEADER, sessionLive } from "@/lib/auth/session-live"
 import { afterReply, questionTitle, upToReply } from "@/lib/chat/after-reply"
 import { recordUsage } from "@/lib/chat/usage"
 import { CHAT_DELETED, CHATS_CHANGED } from "@/lib/chat/events"
+import { themeSent, type AppAction } from "@/lib/chat/app-action"
 import { attachmentOf } from "@/lib/chat/documents"
 import { isPrivateChat, ownerOf } from "@/lib/chat/id"
 import { syncChatIndex } from "@/lib/chat/message-index"
@@ -368,7 +370,8 @@ export class ChatAgent extends AIChatAgent<Env> {
           })
         )
       },
-      this.name
+      this.name,
+      this.isPrivate ? undefined : this.appAsk(options?.body)
     )
     let thinking: number | undefined
     return result.toUIMessageStreamResponse({
@@ -387,6 +390,19 @@ export class ChatAgent extends AIChatAgent<Env> {
         return undefined
       },
     })
+  }
+
+  /** What a reply's app actions need: the asking tab's theme and a way to message that socket alone, read as the turn starts. Another tab on the chat hears nothing. */
+  private appAsk(body: unknown) {
+    const { connection } = getCurrentAgent()
+    return {
+      theme: themeSent(body),
+      send: (action: AppAction) => {
+        if (connection?.readyState !== WebSocket.OPEN) return false
+        connection.send(JSON.stringify(action))
+        return true
+      },
+    }
   }
 
   override async onChatResponse(result: ChatResponseResult) {

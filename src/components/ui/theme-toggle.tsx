@@ -3,17 +3,16 @@
 import { Toggle } from "@ui-sdk/react/toggle"
 
 import { buttonVariants } from "@/components/ui/button"
-import { useIsDark, useToggleTheme } from "@/components/ui/preferences"
+import { useIsDark, flipTheme } from "@/components/ui/preferences"
 import { ThemeIcon } from "@/components/ui/theme-icon"
 
 function ThemeToggle() {
   const dark = useIsDark()
-  const toggle = useToggleTheme()
   return (
     <Toggle
       aria-label="Dark theme"
       pressed={dark}
-      onPressedChange={toggle}
+      onPressedChange={flipTheme}
       className={buttonVariants({
         variant: "ghost",
         size: "circle",

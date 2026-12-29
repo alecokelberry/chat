@@ -59,7 +59,7 @@ import { ChatIcon } from "@/components/ui/chat-icons"
 import { Button } from "@/components/ui/button"
 import { Kbd, KbdKeys } from "@/components/ui/kbd"
 import { DropdownMenu } from "@/components/ui/dropdown-menu"
-import { useToggleTheme } from "@/components/ui/preferences"
+import { flipTheme } from "@/components/ui/preferences"
 import { findInMessages, indexOlderChats, QUERY_MAX } from "@/lib/chat/list"
 import { sortChats } from "@/lib/chat/groups"
 import { marksOf } from "@/lib/chat/match-marks"
@@ -259,7 +259,6 @@ function SearchChats({
   const [renaming, setRenaming] = useState<string | null>(null)
   const renamed = chats.find((chat) => chat.id === renaming)
   const phone = usePhone()
-  const toggleTheme = useToggleTheme()
   const leaveTo = useLeaveTo()
   // Search only searches on a phone; a computer keeps four shortcuts.
   const actionItems: CommandDataItem[] =
@@ -267,7 +266,7 @@ function SearchChats({
   function runAction(value: string) {
     switch (value) {
       case "action:theme":
-        return toggleTheme()
+        return flipTheme()
       case "action:sidebar":
         return tools.toggleSidebar()
     }
