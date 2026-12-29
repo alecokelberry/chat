@@ -158,7 +158,7 @@ test.describe("on a phone", () => {
     )
     const toast = await edges(region(page).getByRole("listitem").last())
     const newChat = await drawer
-      .getByRole("link", { name: "New chat" })
+      .getByRole("button", { name: "New Chat" })
       .boundingBox()
     expect(toast !== null && newChat !== null).toBe(true)
     if (toast !== null && newChat !== null)
