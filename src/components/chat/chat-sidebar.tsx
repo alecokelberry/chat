@@ -14,7 +14,7 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router"
-import { CheckIcon, EllipsisIcon, FilesIcon, Trash2Icon } from "lucide-react"
+import { EllipsisIcon, FilesIcon, Trash2Icon } from "lucide-react"
 
 import type { FilesSeed } from "@/lib/chat/library-items"
 import {
@@ -25,6 +25,10 @@ import {
 import type { DialogController } from "@/components/ui/dialog"
 import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
+import {
+  SelectionHeader,
+  type Selection,
+} from "@/components/chat/selection-header"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
   createFilesController,
@@ -146,6 +150,7 @@ export function ChatSidebar({
   const [opened, setOpened] = useState(false)
   // The drawer's selection mode: null is off, a set is the ticked chats. A closed drawer is never selecting.
   const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   const picked = pickedChats(chats, selected)
   const close = () => {
     setOpen(false)
@@ -251,25 +256,31 @@ export function ChatSidebar({
         </SidebarDrawerOutlet>
         {phone === true && (
           <SidebarDrawerContent title="Chats">
-            {selected === null && (
-              <>
-                <div aria-hidden className="h-sidebar-header shrink-0" />
-                <div className="relative z-10 flex flex-col gap-1 bg-background px-2.5 pb-1">
-                  <FilesRow
-                    files={files}
-                    open={filesOpen}
-                    tooltip={false}
-                    onClick={close}
-                  />
-                </div>
-              </>
-            )}
+            {/* The same space whether selecting or not, so the list never moves: selection's header sits over the spacer through a portal (SelectionHeader), and the Files row only hides. */}
+            <div className="relative shrink-0">
+              <div aria-hidden className="h-sidebar-header" />
+              <div ref={setSlot} className="absolute inset-x-0 top-0 z-20" />
+              <div
+                className={cn(
+                  "relative z-10 flex flex-col gap-1 bg-background px-2.5 pb-1",
+                  selected !== null && "invisible"
+                )}
+                inert={selected !== null}
+              >
+                <FilesRow
+                  files={files}
+                  open={filesOpen}
+                  tooltip={false}
+                  onClick={close}
+                />
+              </div>
+            </div>
             <ChatList
               chats={chats}
               limit={opened ? undefined : FIRST_SCREEN}
               onPick={close}
               clearBar
-              selection={{ selected, onChange: setSelected }}
+              selection={{ selected, onChange: setSelected, slot }}
             />
             <SidebarBar
               className={selected === null ? undefined : "justify-center"}
@@ -586,11 +597,6 @@ function useChatsOpen(selection: Selection | undefined) {
   ] as const
 }
 
-type Selection = {
-  selected: ReadonlySet<string> | null
-  onChange: (next: ReadonlySet<string> | null) => void
-}
-
 /** What a row needs from the selection: ticked or not and how to flip it while selecting, and "Select" in its menu while not. */
 function rowSelection(selection: Selection | undefined, id: string) {
   if (selection === undefined) return {}
@@ -602,65 +608,6 @@ function rowSelection(selection: Selection | undefined, id: string) {
       toggle: () => onChange(toggleId(selected, id)),
     },
   }
-}
-
-/** The drawer's top in selection mode: "N selected" (announced as it changes), a round ⋯ (Select all ticks the rows on screen, Deselect all) and a round ✓ that leaves selection. It takes the place of the spacer above the list, and is nothing when not selecting. */
-function SelectionHeader({
-  selection,
-  count,
-  onScreen,
-}: {
-  selection: Selection | undefined
-  count: number
-  onScreen: string[]
-}) {
-  if (selection === undefined || selection.selected === null) return null
-  const { onChange } = selection
-  return (
-    <div className="relative z-10 flex h-sidebar-header shrink-0 items-center gap-2 bg-background px-2.5">
-      <div
-        role="status"
-        className="ms-1 min-w-0 flex-1 truncate ps-3 text-row font-medium text-foreground"
-      >
-        {count} selected
-      </div>
-      <DropdownMenu presentation="popover">
-        <DropdownMenuTrigger
-          render={
-            <Button
-              variant="glass"
-              size="glass"
-              aria-label="Selection options"
-            />
-          }
-        >
-          <EllipsisIcon aria-hidden />
-        </DropdownMenuTrigger>
-        <DropdownMenuContent side="bottom" align="end" className="w-52">
-          <DropdownMenuItem
-            className="min-h-11"
-            onSelect={() => onChange(new Set(onScreen))}
-          >
-            Select all
-          </DropdownMenuItem>
-          <DropdownMenuItem
-            className="min-h-11"
-            onSelect={() => onChange(new Set())}
-          >
-            Deselect all
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <Button
-        variant="glass"
-        size="glass"
-        aria-label="Done"
-        onClick={() => onChange(null)}
-      >
-        <CheckIcon aria-hidden />
-      </Button>
-    </div>
-  )
 }
 
 function ChatGroup({

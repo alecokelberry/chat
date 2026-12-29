@@ -228,3 +228,28 @@ for (const [where, title] of [
     await expect(drawer.getByRole("checkbox", { name: title })).toBeVisible()
   })
 }
+
+// Starting and ending selection swaps the Files row for the header, which must not move the list: not at the top, and not scrolled to the end (where the last row would end up under the bar).
+for (const [where, title, atEnd] of [
+  ["at the top", "Seeded pinned", false],
+  ["scrolled to the end", "Seeded a month ago", true],
+] as const) {
+  test(`rows stay put when selection starts and ends, ${where}`, async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    const row = drawer.getByRole("link", { name: title }).first()
+    await restRow(row, atEnd)
+    const before = (await row.boundingBox())?.y
+    await longPress(page, row)
+    const menu = page.getByRole("menu")
+    await tapInSheet(menu, menu.getByRole("menuitem", { name: "Select" }))
+    const ticked = drawer.getByRole("checkbox", { name: title })
+    await expect(ticked).toBeChecked()
+    const label = ticked.locator("xpath=ancestor::label")
+    await expect.poll(async () => (await label.boundingBox())?.y).toBe(before)
+    await drawer.getByRole("button", { name: "Done" }).click()
+    await expect.poll(async () => (await row.boundingBox())?.y).toBe(before)
+  })
+}
