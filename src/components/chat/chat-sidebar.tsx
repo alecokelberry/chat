@@ -88,6 +88,7 @@ import { chatIntent } from "@/lib/chat/messages-cache"
 import type { Customize } from "@/lib/ai/style"
 import { textDirection } from "@/lib/direction"
 import { usePhone } from "@/lib/media"
+import { TabBar } from "@/components/ui/tab-bar"
 import { saveSidebarCollapsed } from "@/lib/sidebar"
 import type { ChatSummary } from "@/lib/chat/store"
 
@@ -235,18 +236,19 @@ export function ChatSidebar({
             <div id={HEADER_END} className="pointer-events-auto ms-auto" />
           </header>
           {children}
+          {phone === true && (
+            <TabBar
+              value={filesOpen ? "files" : "chat"}
+              onValueChange={(next) => {
+                if (next === "files") void files.open()
+                else void files.close()
+              }}
+            />
+          )}
         </SidebarDrawerOutlet>
         {phone === true && (
           <SidebarDrawerContent title="Chats">
             <div aria-hidden className="h-sidebar-header shrink-0" />
-            <div className="relative z-10 flex flex-col gap-1 bg-background px-2.5 pb-1">
-              <FilesRow
-                files={files}
-                open={filesOpen}
-                tooltip={false}
-                onClick={close}
-              />
-            </div>
             <ChatList
               chats={chats}
               limit={opened ? undefined : FIRST_SCREEN}
@@ -337,12 +339,10 @@ function FilesRow({
   files,
   open,
   tooltip,
-  onClick,
 }: {
   files: DialogController
   open: boolean
   tooltip: boolean
-  onClick?: () => void
 }) {
   return (
     <Tooltip disabled={!tooltip}>
@@ -352,10 +352,7 @@ function FilesRow({
             variant="nav"
             aria-current={open ? "true" : undefined}
             onPointerEnter={preloadFiles}
-            onClick={() => {
-              onClick?.()
-              void files.open()
-            }}
+            onClick={() => void files.open()}
           />
         }
       >

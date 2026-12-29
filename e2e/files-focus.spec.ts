@@ -12,7 +12,7 @@ import {
   unique,
 } from "./session"
 
-// Files opened on a touch screen leaves focus off "Search files", so the keyboard stays down (#648). Chromium behaves the same with or without the fix (the bug is iOS's guess at how Files was opened after the keyboard's Done button), so this guards the rule; the iPhone Simulator checks the fix.
+// Files opened on a touch screen leaves focus off "Search files", so the keyboard stays down (#648). On a phone the field now waits behind the Search button, which also ends the bug's cause; this guards the rule, and the iPhone Simulator checks it.
 test.use({
   hasTouch: true,
   isMobile: true,
@@ -36,16 +36,22 @@ test("Files doesn't take focus into its search field on a touch screen", async (
   ).toHaveCount(1)
   await send(page, unique("Photo"))
   await expect(replies(page)).toHaveText([/Done\.$/])
-  await page.locator("#sidebar-trigger").tap()
   // Opened by a key, which ui-sdk answers by focusing the first field: the case it also gave after the keyboard's Done button.
-  await page
-    .getByRole("button", { name: "Files", exact: true })
-    .and(page.locator(":visible"))
-    .focus()
+  await page.getByRole("tab", { name: "Files", exact: true }).focus()
   await page.keyboard.press("Enter")
   await expect(filesDialog(page)).toBeVisible()
-  const search = page.getByRole("searchbox", { name: "Search files" })
-  await expect(search).toBeVisible()
+  // The name field waits behind the Search button, so nothing can take focus as Files opens.
+  await expect(page.getByRole("button", { name: "Search" })).toBeVisible()
   await settled(page)
-  await expect(search).not.toBeFocused()
+  await expect(
+    page.getByRole("searchbox", { name: "Search files" })
+  ).toHaveCount(0)
+  expect(await page.evaluate(() => document.activeElement?.tagName)).not.toBe(
+    "INPUT"
+  )
+  // A tap on Search shows the field and focuses it.
+  await page.getByRole("button", { name: "Search" }).tap()
+  await expect(
+    page.getByRole("searchbox", { name: "Search files" })
+  ).toBeFocused()
 })

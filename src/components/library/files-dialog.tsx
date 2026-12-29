@@ -1,5 +1,6 @@
 // Files on its own: the drawer's and sidebar's "Files" row opens it in the same dialog shell Search uses (a whole-screen sheet on a phone).
 // Files (library-files.tsx) loads when the pointer nears the row or the dialog first opens; the tab and name start fresh each open, or from a /library link's seed.
+// On a phone the tab bar sits under the screen too (a second one, in the sheet, since the page's is inert behind it): Chat closes Files.
 // FilesBoundary catches that chunk failing to load (a tab left open across a deploy) and says so in the dialog instead of replacing the app.
 import { Component, lazy, Suspense, useState, type ReactNode } from "react"
 
@@ -10,6 +11,7 @@ import {
   DialogTitle,
   type DialogController,
 } from "@/components/ui/dialog"
+import { TabBar, type AppTab } from "@/components/ui/tab-bar"
 import type { FilesSeed, LibraryTab } from "@/lib/chat/library-items"
 import { useBackCloses } from "@/lib/back-closes"
 import { usePhone, useTouch } from "@/lib/media"
@@ -64,6 +66,8 @@ export function FilesDialog({
   // On touch the dialog itself takes focus, never Search files: ui-sdk guesses touch from the last press, and after iOS's keyboard Done button it guessed wrong and the keyboard rose (#648).
   const touch = useTouch()
   const [shown, setShown] = useState(false)
+  // Tapping Chat slides the pill over first, then the screen goes.
+  const [tab, setTab] = useState<AppTab>("files")
   // Each open starts fresh.
   const [opens, setOpens] = useState(0)
   useBackCloses(shown, () => controller.close())
@@ -73,7 +77,10 @@ export function FilesDialog({
       onOpenChange={(open) => {
         setShown(open)
         onOpenChange(open)
-        if (open) setOpens((count) => count + 1)
+        if (open) {
+          setOpens((count) => count + 1)
+          setTab("files")
+        }
       }}
       onOpenChangeComplete={(open) => {
         if (!open) onSeedUsed?.()
@@ -91,6 +98,15 @@ export function FilesDialog({
             key={`${opens}:${seed === undefined}`}
             seed={seed}
             close={() => controller.close()}
+          />
+        )}
+        {phone === true && (
+          <TabBar
+            value={tab}
+            onValueChange={(next) => {
+              setTab(next)
+              if (next === "chat") controller.close()
+            }}
           />
         )}
       </DialogContent>

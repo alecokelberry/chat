@@ -60,11 +60,7 @@ test.describe("portrait after landscape", () => {
   test("Files fills the screen when no field has focus", async ({ page }) => {
     await signInAsDev(page)
     await hydrated(page)
-    await page.locator("#sidebar-trigger").tap()
-    await page
-      .getByRole("button", { name: "Files", exact: true })
-      .and(page.locator(":visible"))
-      .tap()
+    await page.getByRole("tab", { name: "Files", exact: true }).tap()
     const dialog = filesDialog(page)
     await expect(dialog).toBeVisible()
     await fakeKeyboard(page, 340)

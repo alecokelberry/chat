@@ -499,15 +499,16 @@ export async function deleteChatAt(page: Page, path: string) {
 export const filesDialog = (page: Page) =>
   page.getByRole("dialog", { name: "Files" })
 
-/** Opens Files from the sidebar's "Files" row (a phone opens the drawer first) and returns the dialog. */
+/** Opens Files from the sidebar's "Files" row, or on a phone from the tab bar's Files tab, and returns the dialog. */
 export async function openFiles(page: Page) {
   await hydrated(page)
-  const trigger = page.locator("#sidebar-trigger")
-  if (await trigger.isVisible()) await trigger.click()
-  await page
-    .getByRole("button", { name: "Files", exact: true })
-    .and(page.locator(":visible"))
-    .click()
+  const tab = page.getByRole("tab", { name: "Files", exact: true })
+  if (await tab.isVisible()) await tab.click()
+  else
+    await page
+      .getByRole("button", { name: "Files", exact: true })
+      .and(page.locator(":visible"))
+      .click()
   const dialog = filesDialog(page)
   await expect(dialog).toBeVisible()
   return dialog
