@@ -235,7 +235,7 @@ function SidebarBar({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-bar"
       data-toast-avoid
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center gap-2.5 bg-linear-to-b from-transparent to-background to-55% px-4 pt-10 pb-bar *:pointer-events-auto",
+        "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center gap-2.5 bg-linear-to-b from-transparent to-background to-55% px-4 pt-10 pb-bar *:pointer-events-auto",
         className
       )}
       {...props}
