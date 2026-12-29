@@ -804,7 +804,8 @@ test.describe("on a phone", () => {
     await expect.poll(async () => (await drawer.boundingBox())?.x).toBe(0)
     await expect(drawer.locator("a[aria-current=page]")).toHaveText(TITLE)
     // Picking New Chat goes there and closes the drawer.
-    await drawer.getByRole("link", { name: "New Chat", exact: true }).tap()
+    await drawer.getByRole("button", { name: "New Chat", exact: true }).tap()
+    await page.getByRole("menuitem", { name: "New chat" }).tap()
     await expect(page).toHaveURL(/\/$/)
     await expect(drawer).toBeHidden()
   })
