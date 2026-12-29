@@ -1,5 +1,6 @@
 import {
   expect,
+  fakeKeyboard,
   longPress,
   openDrawer,
   send,
@@ -34,4 +35,43 @@ test("a long title opens with the end of it showing", async ({ page }) => {
       el.scrollLeft + el.clientWidth >= el.scrollWidth - 1
   )
   expect(atEnd).toBe(true)
+})
+
+// #700: with the keyboard up the drawer is as short as the visual viewport; the row being renamed must stay on screen above the bottom bar, with ✕ and ✓ under a finger's reach (not under the bar, which would take the tap and blur-save the name).
+test("renaming a low row with the keyboard up keeps it and its ✕ ✓ reachable", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await openDrawer(page)
+  const last = drawer.getByRole("link", { name: "Seeded a month ago" })
+  await longPress(page, last)
+  await page.getByRole("menuitem", { name: "Rename" }).tap()
+  const field = page.getByRole("textbox", { name: "Chat title" })
+  await field.waitFor()
+  const keyboard = 420
+  await fakeKeyboard(page, keyboard)
+  const buttons = [
+    drawer.getByRole("button", { name: "Cancel" }),
+    drawer.getByRole("button", { name: "Save" }),
+  ]
+  for (const button of [field, ...buttons]) {
+    await expect(button).toBeVisible()
+    await expect
+      .poll(async () => {
+        const box = await button.boundingBox()
+        if (box === null) return false
+        const x = box.x + box.width / 2
+        const y = box.y + box.height / 2
+        // On screen above the keyboard, and what a tap there lands on is the control itself.
+        if (y > keyboard) return false
+        return button.evaluate(
+          (el, { px, py }) => {
+            const hit = document.elementFromPoint(px, py)
+            return hit !== null && (el === hit || el.contains(hit))
+          },
+          { px: x, py: y }
+        )
+      })
+      .toBe(true)
+  }
 })
