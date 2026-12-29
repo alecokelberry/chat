@@ -429,7 +429,6 @@ function SidebarMenuButton({
   return (
     <ButtonPrimitive
       data-slot="sidebar-menu-button"
-      // ui-sdk's button writes its own data-slot over the one above, so the drawer's 17px, 44px rows hang on this.
       data-sidebar-row=""
       className={cn(sidebarMenuButtonVariants({ variant }), className)}
       {...props}
