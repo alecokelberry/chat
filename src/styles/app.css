@@ -490,6 +490,20 @@
     0 48rem 0 var(--color-popover);
 }
 
+/* A phone sheet floats 8px inside the screen's sides and above its bottom edge (plus the home indicator's room), all corners round, over the page. ui-sdk places a sheet by its top, so a negative top margin lifts it. The page shows in the gap, so there is no bleed to carry. */
+@utility sheet-float {
+  --sheet-gap: calc(0.5rem + env(safe-area-inset-bottom));
+  width: auto;
+  margin-inline: 0.5rem;
+  margin-top: calc(-1 * var(--sheet-gap));
+  max-height: calc(var(--available-height, 100dvh) - var(--sheet-gap));
+  box-shadow: none;
+  @media (orientation: landscape) {
+    margin-left: max(0.5rem, env(safe-area-inset-left));
+    margin-right: max(0.5rem, env(safe-area-inset-right));
+  }
+}
+
 /* A computer dialog's sides clear the Dynamic Island when a phone is held sideways. */
 @utility dialog-inset {
   left: max(--spacing(4), env(safe-area-inset-left));
@@ -524,10 +538,9 @@
 /* Nearly full height; its sides clear the Dynamic Island when a phone is held sideways. */
 @utility sheet-tall {
   height: calc(
-    var(--available-height, 100dvh) - env(safe-area-inset-top) - 1rem
+    var(--available-height, 100dvh) - env(safe-area-inset-top) - 1rem -
+      var(--sheet-gap, 0px)
   );
-  padding-right: env(safe-area-inset-right);
-  padding-left: env(safe-area-inset-left);
 }
 
 /* Search's phone sheet: a whole screen, in the page's color, dimming nothing. */
@@ -544,7 +557,7 @@
 
 @utility sheet-fit {
   max-height: min(
-    var(--available-height, 100dvh),
+    var(--available-height, 100dvh) - var(--sheet-gap, 0px),
     var(--spacing-dialog-height)
   );
 }

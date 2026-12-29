@@ -1,5 +1,5 @@
 // Dialog: ui-sdk's dialog as a raised panel, a sheet from the bottom on a touch phone. It appears at once (keyboard actions never animate, DESIGN.md › Motion); only the scrim fades.
-// The sheet's fill is carried below its edge (sheet-bleed) and moves only by ui-sdk's own translate.
+// A phone sheet floats 8px inside the screen's edges (sheet-float) and moves only by ui-sdk's own translate; `full` (the image viewer) stays edge to edge with its fill carried below (sheet-bleed).
 // `screen` makes the phone's sheet a whole screen instead (no handle, corners or dim, since no page shows behind it; Search): data-screen tells the status bar not to dim.
 import type * as React from "react"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
@@ -62,6 +62,13 @@ const sheetSize = (fit: boolean, screen: boolean) =>
       ? "data-[presentation=sheet]:sheet-screen"
       : "data-[presentation=sheet]:sheet-tall"
 
+const sheetShape = (full: boolean, screen: boolean) =>
+  screen
+    ? null
+    : full
+      ? "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-overlay data-[presentation=sheet]:border-b-0 data-[presentation=sheet]:pt-2 data-[presentation=sheet]:sheet-bleed"
+      : "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:sheet-float data-[presentation=sheet]:rounded-overlay data-[presentation=sheet]:pt-2"
+
 function DialogContent({
   className,
   children,
@@ -89,9 +96,7 @@ function DialogContent({
           sheetSize(fit, screen),
           wide &&
             "md:data-[presentation=dialog]:h-dialog-height md:data-[presentation=dialog]:max-w-dialog-wide",
-          screen
-            ? null
-            : "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-overlay data-[presentation=sheet]:border-b-0 data-[presentation=sheet]:pt-2 data-[presentation=sheet]:sheet-bleed",
+          sheetShape(full, screen),
           className
         )}
         data-screen={screen ? "" : undefined}
