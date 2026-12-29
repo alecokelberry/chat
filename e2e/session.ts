@@ -299,6 +299,25 @@ export async function expectFillsScreen(locator: Locator) {
 }
 
 /** Taps `item` once the sheet has finished sliding up: Playwright's own tap scrolls first, which the sheet reads as a swipe. */
+/** Scrolls the drawer list to its end (rows there clear the bottom bar, which `scrollIntoViewIfNeeded` would leave them under) when `atEnd`, then waits for `row` to stop moving, so a long press lands on it. */
+export async function restRow(row: Locator, atEnd: boolean) {
+  if (atEnd)
+    await row.evaluate((el) => {
+      let parent = el.parentElement
+      while (parent !== null && parent.scrollHeight <= parent.clientHeight)
+        parent = parent.parentElement
+      parent?.scrollTo(0, parent.scrollHeight)
+    })
+  let top = -1
+  await expect
+    .poll(async () => {
+      const before = top
+      top = (await row.boundingBox())?.y ?? -2
+      return top === before
+    })
+    .toBe(true)
+}
+
 export async function tapInSheet(sheet: Locator, item: Locator) {
   await expect
     .poll(() =>

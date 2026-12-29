@@ -6,6 +6,7 @@ import {
   expectClearOf,
   longPress,
   openDrawer,
+  restRow,
   send,
   signInAsDev,
   tapInSheet,
@@ -28,9 +29,16 @@ async function twoChats(page: Page) {
 }
 
 /** Opens the drawer and starts selecting from the first row named `title`. */
-async function startSelecting(page: Page, title: string, open?: Locator) {
+async function startSelecting(
+  page: Page,
+  title: string,
+  open?: Locator,
+  atEnd = false
+) {
   const drawer = open ?? (await openDrawer(page))
-  await longPress(page, drawer.getByRole("link", { name: title }).first())
+  const row = drawer.getByRole("link", { name: title }).first()
+  await restRow(row, atEnd)
+  await longPress(page, row)
   const menu = page.getByRole("menu")
   await tapInSheet(menu, menu.getByRole("menuitem", { name: "Select" }))
   return drawer
@@ -205,7 +213,12 @@ for (const [where, title] of [
     page,
   }) => {
     await signInAsDev(page)
-    const drawer = await startSelecting(page, title)
+    const drawer = await startSelecting(
+      page,
+      title,
+      undefined,
+      where === "above"
+    )
     await expect(drawer.getByRole("status")).toHaveText("1 selected")
     await expect(drawer.getByRole("checkbox", { name: title })).toBeChecked()
     await drawer.getByRole("button", { name: "Selection options" }).click()
