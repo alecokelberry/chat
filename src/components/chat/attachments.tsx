@@ -31,6 +31,7 @@ import {
   MAX_FILE_BYTES,
   MAX_FILES,
 } from "@/lib/chat/attachments"
+import { keepFocus } from "@/lib/utils"
 import {
   documentKind,
   type Attachment,
@@ -193,6 +194,8 @@ export function AttachButton({
             size="circle"
             aria-label="Attach"
             className={className}
+            // Pressing + leaves focus in the text: blurring it drops the phone's one-row rest layout and + moves away before the click lands.
+            onMouseDown={keepFocus}
             onClick={() => controller.open()}
           />
         }

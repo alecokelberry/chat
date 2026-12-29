@@ -450,6 +450,21 @@ test.describe("on a touch phone", () => {
     isMobile: true,
   })
 
+  test("+ with the box focused keeps its focus and opens the picker", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const field = page.getByRole("textbox", { name: "Message" })
+    await field.tap()
+    const form = page.locator("form")
+    const height = (await form.boundingBox())?.height
+    const chooser = page.waitForEvent("filechooser")
+    await page.getByRole("button", { name: "Attach" }).tap()
+    await chooser
+    await expect(field).toBeFocused()
+    expect((await form.boundingBox())?.height).toBe(height)
+  })
+
   test("a sent photo opens as a sheet with the picture showing", async ({
     page,
   }) => {
