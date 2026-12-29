@@ -118,6 +118,8 @@ export default function LibraryFiles({
                   aria-label="Search"
                   aria-pressed={searching}
                   onClick={() => {
+                    // Closing the field also drops its text, so the list never stays filtered by a name that can't be seen.
+                    if (searching) onName("")
                     setSearching(!searching)
                     setTapped(true)
                   }}

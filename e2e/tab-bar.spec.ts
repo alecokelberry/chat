@@ -122,6 +122,29 @@ test.describe("at 390", () => {
     ).toHaveAttribute("aria-checked", "true")
   })
 
+  test("closing Search clears the name it filtered by", async ({ page }) => {
+    await signInAsDev(page)
+    await pick(page, [
+      {
+        name: `Canyon-${unique("f").slice(2)}.jpg`,
+        mimeType: "image/jpeg",
+        buffer: readFileSync("e2e/fixtures/small.jpg"),
+      },
+    ])
+    await send(page, unique("Photo"))
+    await expect(replies(page)).toHaveText([/Done\./])
+    await page.getByRole("tab", { name: "Files", exact: true }).tap()
+    const files = filesDialog(page)
+    await files.getByRole("button", { name: "Search" }).tap()
+    await files
+      .getByRole("searchbox", { name: "Search files" })
+      .fill("zzz-none")
+    await expect(files).toContainText("No file name holds")
+    await files.getByRole("button", { name: "Search" }).tap()
+    await expect(files.getByRole("searchbox")).toHaveCount(0)
+    await expect(files.getByRole("listitem").first()).toBeVisible()
+  })
+
   test("a tap pops the tab's name up, and it goes after about a second", async ({
     page,
   }) => {
