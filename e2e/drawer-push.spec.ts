@@ -4,6 +4,7 @@ import type { Locator } from "@playwright/test"
 import {
   closeKeyboard,
   expect,
+  expectClearOf,
   expectFillsScreen,
   fakeKeyboard,
   openDrawer,
@@ -12,6 +13,12 @@ import {
 } from "./session"
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+async function boxOf(locator: Locator) {
+  const found = await locator.boundingBox()
+  if (found === null) throw new Error("no box")
+  return found
+}
 
 test("the drawer is 83% wide, the page's color, and pushes the chat aside", async ({
   page,
@@ -121,6 +128,14 @@ test("New Chat opens a small menu with New chat and Private chat, each closing t
   }
   let drawer = await openMenu()
   await expect(menu).toHaveAttribute("data-presentation", "popover")
+  // It lands above the button, inside the screen and clear of it.
+  const button = drawer.getByRole("button", { name: "New Chat", exact: true })
+  await expectClearOf(menu, button)
+  const [m, b] = [await boxOf(menu), await boxOf(button)]
+  expect(m.y + m.height).toBeLessThanOrEqual(b.y)
+  expect(m.x).toBeGreaterThanOrEqual(0)
+  expect(m.x + m.width).toBeLessThanOrEqual(390)
+  expect(m.y).toBeGreaterThanOrEqual(0)
   await expect(menu.getByRole("menuitem")).toHaveText([
     "New chat",
     "Private chat",
