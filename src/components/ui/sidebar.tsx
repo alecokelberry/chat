@@ -232,7 +232,7 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
 function SidebarBar({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      data-slot="sidebar-footer"
+      data-slot="sidebar-bar"
       data-toast-avoid
       className={cn(
         "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-center gap-2.5 bg-linear-to-b from-transparent to-background to-55% px-4 pt-10 pb-bar *:pointer-events-auto",

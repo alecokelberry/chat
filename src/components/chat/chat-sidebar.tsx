@@ -288,6 +288,7 @@ function NewChatButton({ onClick }: { onClick?: () => void }) {
           size="bar"
           render={<Link to="/" />}
           aria-label="New Chat"
+          aria-keyshortcuts="Meta+J Control+J"
           onClick={onClick}
         />
       }

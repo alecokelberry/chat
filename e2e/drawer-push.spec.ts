@@ -72,10 +72,11 @@ test("the bottom bar holds account, Search and New Chat over the home indicator"
     expect(b.height).toBe(48)
     expect(b.y + b.height).toBeGreaterThan(844 - 24)
   }
+  await expect(newChat).toHaveAttribute("aria-keyshortcuts", /Control\+J/)
   expect(a.width).toBe(48)
   expect(n.width).toBe(48)
   // The list scrolls clear of the bar.
-  const bar = await drawer.locator("[data-slot=sidebar-footer]").boundingBox()
+  const bar = await drawer.locator("[data-slot=sidebar-bar]").boundingBox()
   const padding = await drawer
     .getByRole("group", { name: "Chat list" })
     .locator("[data-slot=scroll-area-content] > div")
