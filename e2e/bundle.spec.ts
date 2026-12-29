@@ -40,11 +40,11 @@ const KB = 1024
 // Trace for a reply's steps (#441): a saved chat 696 to 697 (measured 696.01, 8 bytes over; the step moved from one file to Trace, Collapsible and step).
 // The Budget page's removal (Dec 23) brought them down: sign-in 277, a new chat 401, a saved chat 693 (measured 274.5, 397.4 and 689.0).
 // Dec 26, tightened after the code highlighter moved to a Worker and the redesign was undone: sign-in 274, a new chat 399, a saved chat 665 (measured 269.7, 394.8 and 660.0).
-// Dec 29, selecting chats in the phone drawer (#686): a new chat 399 to 401 (measured 399.5: the round Checkbox, the selection header and its menu, which the drawer holds from the first load).
+// Dec 29, selecting chats in the phone drawer (#686): a new chat 399 to 401 and a saved chat 665 to 667 (measured 399.5 and 665.7: the round Checkbox, the selection header and its menu, which the drawer holds from the first load).
 const budgets = {
   "sign-in": 274,
   "a new chat": 401,
-  "a saved chat": 665,
+  "a saved chat": 667,
 }
 
 /** Strings only the sign-in code's scripts hold, one per package the client
