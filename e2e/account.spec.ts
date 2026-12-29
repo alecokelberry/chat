@@ -31,6 +31,15 @@ const theme = (page: Page, name: "Light" | "Dark") =>
   settings(page)
     .getByRole("radiogroup", { name: "Theme" })
     .getByRole("radio", { name })
+/** On a phone, Theme is on Appearance's page: its row opens it. */
+const openAppearance = async (page: Page) => {
+  await settings(page)
+    .getByRole("button", { name: /^Appearance/ })
+    .tap()
+  await expect(
+    settings(page).getByRole("button", { name: "Back" })
+  ).toBeVisible()
+}
 const darkTheme = (page: Page) => theme(page, "Dark")
 const lightTheme = (page: Page) => theme(page, "Light")
 const LIGHT = "rgb(249, 248, 247)"
@@ -329,6 +338,7 @@ test.describe("on a phone", () => {
         )
       )
       .toBe("1")
+    await openAppearance(page)
     await darkTheme(page).scrollIntoViewIfNeeded()
     const box = await darkTheme(page).boundingBox()
     if (box === null) throw new Error("Theme has no box")
@@ -351,6 +361,11 @@ test.describe("on a phone", () => {
 
     // Closing both keeps it; D back to light (the
     // device's, so it follows the device again), with nothing open, too.
+    // Escape steps out of Appearance's page first.
+    await page.keyboard.press("Escape")
+    await expect(
+      settings(page).getByRole("button", { name: "Back" })
+    ).toHaveCount(0)
     await page.keyboard.press("Escape")
     await expect(settings(page)).toBeHidden()
     await page.keyboard.press("Escape")
@@ -445,6 +460,7 @@ test.describe("on a phone", () => {
         )
       )
       .toBe("1")
+    await openAppearance(page)
     await dark.scrollIntoViewIfNeeded()
     const box = await dark.boundingBox()
     if (box === null) throw new Error("Theme has no box")
@@ -486,6 +502,11 @@ test.describe("on a phone", () => {
     await expect
       .poll(async () => red(await statusBar(page)))
       .toBeGreaterThan(DARK_RED)
+    // Escape steps out of Appearance's page first.
+    await page.keyboard.press("Escape")
+    await expect(
+      settings(page).getByRole("button", { name: "Back" })
+    ).toHaveCount(0)
     await page.keyboard.press("Escape")
     await expect(settings(page)).toBeHidden()
     await page.keyboard.press("Escape")
