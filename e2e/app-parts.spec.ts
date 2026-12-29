@@ -156,15 +156,21 @@ test.describe("on a phone", () => {
         action: { label: "Undo", onAction: () => undefined },
       })
     )
-    const toast = await edges(region(page).getByRole("listitem").last())
+    const last = region(page).getByRole("listitem").last()
     const newChat = await drawer
       .getByRole("button", { name: "New Chat" })
       .boundingBox()
-    expect(toast !== null && newChat !== null).toBe(true)
-    if (toast !== null && newChat !== null)
-      expect(
-        toast.top >= newChat.y + newChat.height || toast.bottom <= newChat.y
-      ).toBe(true)
+    expect(newChat).not.toBeNull()
+    // The toast lifts clear of the bar as it settles, so poll rather than measure its first frame.
+    await expect
+      .poll(async () => {
+        const toast = await edges(last)
+        if (toast === null || newChat === null) return false
+        return (
+          toast.top >= newChat.y + newChat.height || toast.bottom <= newChat.y
+        )
+      })
+      .toBe(true)
   })
 })
 
