@@ -17,7 +17,7 @@ function ImageViewer({
         if (!open) onClose()
       }}
     >
-      <DialogContent fit className="px-safe">
+      <DialogContent fit edge className="px-safe">
         <DialogTitle className="shrink-0 truncate px-5 pt-4 pb-3 text-base font-medium">
           {image?.name}
         </DialogTitle>

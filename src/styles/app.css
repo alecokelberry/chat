@@ -490,9 +490,9 @@
     0 48rem 0 var(--color-popover);
 }
 
-/* A phone sheet floats 8px inside the screen's sides and above its bottom edge (plus the home indicator's room), all corners round, over the page. ui-sdk places a sheet by its top, so a negative top margin lifts it. The page shows in the gap, so there is no bleed to carry. */
+/* A phone sheet floats 8px inside the screen's sides and bottom edge, all corners round (its content clears the home indicator by its own padding, as Claude's sheet does), over the page. ui-sdk places a sheet by its top, so a negative top margin lifts it. The page shows in the gap, so there is no bleed to carry. */
 @utility sheet-float {
-  --sheet-gap: calc(0.5rem + env(safe-area-inset-bottom));
+  --sheet-gap: 0.5rem;
   width: auto;
   margin-inline: 0.5rem;
   margin-top: calc(-1 * var(--sheet-gap));

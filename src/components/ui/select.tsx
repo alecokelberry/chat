@@ -56,7 +56,7 @@ function SelectContent({
       className={cn(
         "overflow-x-hidden overflow-y-auto overscroll-contain border border-border-strong bg-popover p-2 text-popover-foreground outline-hidden",
         "data-[presentation=popover]:fixed data-[presentation=popover]:max-h-(--available-height) data-[presentation=popover]:w-60 data-[presentation=popover]:popup-motion data-[presentation=popover]:rounded-overlay data-[presentation=popover]:shadow-popover",
-        "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:sheet-float data-[presentation=sheet]:rounded-overlay data-[presentation=sheet]:pt-2 data-[presentation=sheet]:pb-3 data-[presentation=sheet]:select-none data-[presentation=sheet]:no-touch-callout",
+        "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:sheet-float data-[presentation=sheet]:rounded-overlay data-[presentation=sheet]:pt-2 data-[presentation=sheet]:safe-area-bottom data-[presentation=sheet]:select-none data-[presentation=sheet]:no-touch-callout",
         className
       )}
       {...props}
