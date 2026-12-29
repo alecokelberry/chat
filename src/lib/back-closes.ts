@@ -6,7 +6,8 @@
 import { useEffect, useRef } from "react"
 import { useRouter } from "@tanstack/react-router"
 
-const depthOf = (state: unknown) =>
+/** How many dialogs the history entry with this state was added for: 0 for a page. */
+export const depthOf = (state: unknown) =>
   typeof state === "object" &&
   state !== null &&
   "overlays" in state &&
