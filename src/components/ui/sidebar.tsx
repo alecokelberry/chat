@@ -180,7 +180,11 @@ function SidebarDrawerOutlet({
 }: Omit<React.ComponentProps<typeof DrawerOutlet>, "keyframes">) {
   return (
     <DrawerOutlet
-      keyframes={{ translate: ["0px", "var(--spacing-drawer)"] }}
+      keyframes={{
+        translate: ["0px", "var(--spacing-drawer)"],
+        borderStartStartRadius: ["0px", "3rem"],
+        borderEndStartRadius: ["0px", "3rem"],
+      }}
       className={cn("drawer-pushed", className)}
       {...props}
     />
@@ -201,7 +205,7 @@ function SidebarDrawerContent({
       <DrawerBackdrop data-clear className="fixed inset-0 z-40" />
       <DrawerContent
         className={cn(
-          "flex h-full w-drawer flex-col bg-popover pt-safe pb-safe text-sidebar-foreground shadow-dialog outline-hidden after:absolute after:inset-y-0 after:right-full after:w-24 after:bg-popover",
+          "flex h-full w-drawer flex-col bg-background pt-safe text-sidebar-foreground outline-hidden after:absolute after:inset-y-0 after:right-full after:w-24 after:bg-background [&_[data-slot=sidebar-menu-button]]:h-row-phone [&_[data-slot=sidebar-menu-button]]:text-row",
           className
         )}
         {...props}
@@ -219,6 +223,21 @@ function SidebarFooter({ className, ...props }: React.ComponentProps<"div">) {
       data-slot="sidebar-footer"
       data-toast-avoid
       className={cn("mt-auto shrink-0 px-2.5 pb-2", className)}
+      {...props}
+    />
+  )
+}
+
+/** The phone drawer's bottom bar: its buttons float over a fade of the list, above the home indicator. Only the buttons take touches, so the list scrolls under the fade. */
+function SidebarBar({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="sidebar-bar"
+      data-toast-avoid
+      className={cn(
+        "pointer-events-none absolute inset-x-0 bottom-0 z-10 flex items-center gap-2.5 bg-linear-to-b from-transparent to-background to-55% px-4 pt-10 pb-bar *:pointer-events-auto",
+        className
+      )}
       {...props}
     />
   )
@@ -401,6 +420,7 @@ export {
   SidebarDrawerContent,
   SidebarDrawerOutlet,
   SidebarDrawerTrigger,
+  SidebarBar,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupAction,

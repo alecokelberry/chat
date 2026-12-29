@@ -9,6 +9,9 @@ import {
   type DialogController,
 } from "@/components/ui/dialog"
 import type { PanelTools } from "@/components/chat/search-actions"
+import { SearchIcon } from "lucide-react"
+
+import { Button } from "@/components/ui/button"
 import { SidebarSearchTrigger } from "@/components/ui/sidebar"
 
 const SEARCH_SHORTCUT = "mod+k"
@@ -85,6 +88,33 @@ export function SearchButton({
       }}
       {...props}
     />
+  )
+}
+
+/** The phone drawer's Search: a glass field-shaped button (not a text field, so no keyboard opens) that opens the Search screen. */
+export function SearchField({
+  controller,
+  onClick,
+}: {
+  controller: DialogController
+  onClick?: () => void
+}) {
+  return (
+    <Button
+      data-slot="search-field"
+      variant="field"
+      size="field"
+      aria-label="Search"
+      aria-haspopup="dialog"
+      onPointerDown={() => void loadList()}
+      onClick={() => {
+        onClick?.()
+        openSearch(controller)
+      }}
+    >
+      <SearchIcon aria-hidden />
+      <span>Search</span>
+    </Button>
   )
 }
 

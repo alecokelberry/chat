@@ -17,7 +17,11 @@ import {
 import { EllipsisIcon, FilesIcon } from "lucide-react"
 
 import type { FilesSeed } from "@/lib/chat/library-items"
-import { AccountRow, type Account } from "@/components/chat/account-row"
+import {
+  AccountButton,
+  AccountRow,
+  type Account,
+} from "@/components/chat/account-row"
 import type { DialogController } from "@/components/ui/dialog"
 import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
@@ -31,6 +35,7 @@ import {
   createSearchController,
   SearchButton,
   SearchDialog,
+  SearchField,
 } from "@/components/chat/search"
 import {
   createSettingsController,
@@ -45,6 +50,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Button } from "@/components/ui/button"
 import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { useChatsSection, useThemeShortcut } from "@/components/ui/preferences"
 import { ScrollArea } from "@/components/ui/scroll-area"
@@ -55,6 +61,7 @@ import {
   SidebarDrawerContent,
   SidebarDrawerOutlet,
   SidebarDrawerTrigger,
+  SidebarBar,
   SidebarFooter,
   SidebarGroup,
   SidebarGroupAction,
@@ -227,14 +234,8 @@ export function ChatSidebar({
         </SidebarDrawerOutlet>
         {phone === true && (
           <SidebarDrawerContent title="Chats">
-            <div className="flex h-sidebar-header shrink-0 items-center justify-end px-3">
-              <SearchButton
-                controller={search}
-                tooltip={false}
-                onClick={close}
-              />
-            </div>
-            <div className="relative z-10 flex flex-col gap-1 bg-popover px-2.5 pb-1">
+            <div aria-hidden className="h-sidebar-header shrink-0" />
+            <div className="relative z-10 flex flex-col gap-1 bg-background px-2.5 pb-1">
               <FilesRow
                 files={files}
                 open={filesOpen}
@@ -246,19 +247,13 @@ export function ChatSidebar({
               chats={chats}
               limit={opened ? undefined : FIRST_SCREEN}
               onPick={close}
+              clearBar
             />
-            <SidebarFooter>
-              <div className="flex items-center gap-2">
-                <div className="min-w-0 flex-1">
-                  <AccountRow account={account} settings={settings} />
-                </div>
-                <NewChatLink
-                  onClick={close}
-                  tooltip={false}
-                  className="w-auto shrink-0"
-                />
-              </div>
-            </SidebarFooter>
+            <SidebarBar>
+              <AccountButton account={account} settings={settings} />
+              <SearchField controller={search} onClick={close} />
+              <NewChatButton onClick={close} />
+            </SidebarBar>
           </SidebarDrawerContent>
         )}
       </SidebarDrawer>
@@ -282,27 +277,33 @@ export function ChatSidebar({
   )
 }
 
-function NewChatLink({
-  onClick,
-  tooltip = true,
-  className,
-}: {
-  onClick?: () => void
-  tooltip?: boolean
-  className?: string
-}) {
+/** The round glass New Chat button with the accent plus, for the drawer's bar. */
+function NewChatButton({ onClick }: { onClick?: () => void }) {
   return (
     <NewChatTooltip
-      tooltip={tooltip}
-      side="right"
+      tooltip={false}
       render={
-        <SidebarMenuButton
-          variant="raised"
+        <Button
+          variant="glass"
+          size="bar"
           render={<Link to="/" />}
+          aria-label="New Chat"
+          aria-keyshortcuts="Meta+J Control+J"
           onClick={onClick}
-          className={className}
         />
       }
+    >
+      <NewChatGlyph className="size-6" />
+    </NewChatTooltip>
+  )
+}
+
+function NewChatLink() {
+  return (
+    <NewChatTooltip
+      tooltip
+      side="right"
+      render={<SidebarMenuButton variant="raised" render={<Link to="/" />} />}
     >
       <NewChatGlyph />
       <span>New Chat</span>
@@ -371,10 +372,12 @@ function ChatList({
   chats,
   limit,
   onPick,
+  clearBar = false,
 }: {
   chats: ChatSummary[]
   limit?: number
   onPick?: () => void
+  clearBar?: boolean
 }) {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [all, setAll] = useState(false)
@@ -430,7 +433,9 @@ function ChatList({
     >
       <div
         ref={list}
-        className="pt-list-overlap pb-2"
+        className={
+          clearBar ? "pt-list-overlap pb-drawer-bar" : "pt-list-overlap pb-2"
+        }
         onPointerDownCapture={() => {
           pressedWhileRenaming.current = renaming !== null
         }}

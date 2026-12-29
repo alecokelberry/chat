@@ -1,8 +1,9 @@
-// The phone drawer: about 83% of the screen, the chat pushed aside (not dimmed), New Chat at the bottom beside the account button.
+// The phone drawer: about 83% of the screen, the page's own color, the chat pushed aside as a rounded card (not dimmed), and a bottom bar of account, Search and New Chat.
+import type { Locator } from "@playwright/test"
+
 import {
   closeKeyboard,
   expect,
-  expectClearOf,
   expectFillsScreen,
   fakeKeyboard,
   openDrawer,
@@ -12,7 +13,7 @@ import {
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-test("the drawer is 83% wide, pushes the chat aside and keeps New Chat at the bottom", async ({
+test("the drawer is 83% wide, the page's color, and pushes the chat aside", async ({
   page,
 }) => {
   await signInAsDev(page)
@@ -26,17 +27,84 @@ test("the drawer is 83% wide, pushes the chat aside and keeps New Chat at the bo
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     390
   )
+  const color = (selector: string) =>
+    page.evaluate(
+      (css) => getComputedStyle(document.querySelector(css) ?? document.body),
+      selector
+    )
+  const fill = (await color("[data-slot=drawer-content]")).backgroundColor
+  expect(fill).toBe((await color("body")).backgroundColor)
+  expect((await color("[data-slot=drawer-content]")).boxShadow).toBe("none")
+})
 
-  const newChatLink = drawer.getByRole("link", {
-    name: "New Chat",
-    exact: true,
-  })
-  const accountButton = drawer.getByRole("button", { name: "Dev", exact: true })
-  await expectClearOf(accountButton, newChatLink)
-  const newChat = await newChatLink.boundingBox()
-  const account = await accountButton.boundingBox()
-  expect(newChat?.y ?? 0).toBeGreaterThan(844 - 120)
-  expect(account?.x ?? 999).toBeLessThan(newChat?.x ?? 0)
+test("the pushed chat is a rounded card with a hairline edge only while the drawer is open", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const outlet = page.locator("[data-slot=drawer-outlet]")
+  const look = () =>
+    outlet.evaluate((el) => ({
+      radius: getComputedStyle(el).borderTopLeftRadius,
+      hairline: getComputedStyle(el, "::after").opacity,
+    }))
+  expect(await look()).toEqual({ radius: "0px", hairline: "0" })
+  await openDrawer(page)
+  await expect.poll(look).toEqual({ radius: "48px", hairline: "1" })
+})
+
+test("the bottom bar holds account, Search and New Chat over the home indicator", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await openDrawer(page)
+  const account = drawer.getByRole("button", { name: "Dev", exact: true })
+  const search = drawer.getByRole("button", { name: "Search", exact: true })
+  const newChat = drawer.getByRole("link", { name: "New Chat", exact: true })
+  const box = async (button: Locator) => {
+    const found = await button.boundingBox()
+    if (found === null) throw new Error("a bar button has no box")
+    return found
+  }
+  const [a, s, n] = [await box(account), await box(search), await box(newChat)]
+  expect(a.x + a.width).toBeLessThan(s.x)
+  expect(s.x + s.width).toBeLessThan(n.x)
+  for (const b of [a, s, n]) {
+    expect(b.height).toBe(48)
+    expect(b.y + b.height).toBeGreaterThan(844 - 24)
+  }
+  await expect(newChat).toHaveAttribute("aria-keyshortcuts", /Control\+J/)
+  expect(a.width).toBe(48)
+  expect(n.width).toBe(48)
+  // The list scrolls clear of the bar.
+  const bar = await drawer.locator("[data-slot=sidebar-bar]").boundingBox()
+  const padding = await drawer
+    .getByRole("group", { name: "Chat list" })
+    .locator("[data-slot=scroll-area-content] > div")
+    .evaluate((el) => parseFloat(getComputedStyle(el).paddingBottom))
+  expect(padding).toBeGreaterThanOrEqual(844 - (bar?.y ?? 0) - 40)
+})
+
+test("Search opens the Search screen, New Chat a new chat and the account button Settings", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  let drawer = await openDrawer(page)
+  await expect(drawer.getByRole("button", { name: "Search" })).toHaveCount(1)
+  await drawer.getByRole("button", { name: "Search", exact: true }).tap()
+  await expect(page.getByRole("dialog", { name: "Search" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog", { name: "Search" })).toHaveCount(0)
+
+  drawer = await openDrawer(page)
+  await drawer.getByRole("button", { name: "Dev", exact: true }).tap()
+  await expect(page.getByRole("dialog", { name: "Settings" })).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(page.getByRole("dialog", { name: "Settings" })).toHaveCount(0)
+
+  // Settings opens over the drawer, which stays open beneath it.
+  await drawer.getByRole("link", { name: "New Chat", exact: true }).tap()
+  await expect(page).toHaveURL(/\/$/)
+  await expect(drawer).toBeHidden()
 })
 
 // iOS 26 can leave the visual viewport short with no keyboard up (seen on an iPhone: the drawer ended 60% of the way down).

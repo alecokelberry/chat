@@ -64,6 +64,9 @@
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
   --text-sm--letter-spacing: 0.0071em;
+  --text-row: 1.0625rem;
+  --text-row--line-height: 1.5rem;
+  --text-row--letter-spacing: -0.0043em;
   --text-base: 0.9375rem;
   --text-base--line-height: 1.5rem;
   --text-base--letter-spacing: 0.0027em;
@@ -154,6 +157,10 @@
   --spacing-sidebar-rail: calc(56px + env(safe-area-inset-left));
   --spacing-sidebar-row: calc(254px - 21px);
   --spacing-sidebar-header: 56px;
+  --spacing-row-phone: 44px;
+  --spacing-bar: calc(0.625rem + env(safe-area-inset-bottom));
+  /* What the drawer's bottom bar covers of the list: its 48px buttons, 10px below, the home indicator, and room above. */
+  --spacing-drawer-bar: calc(4.75rem + env(safe-area-inset-bottom));
   --spacing-list-overlap: 20px;
   --spacing-header: var(--header-height);
   --spacing-header-full: calc(var(--header-height) + env(safe-area-inset-top));
@@ -677,8 +684,23 @@
   }
 }
 
-/* The page the phone drawer pushes aside. With Reduce Motion the drawer fades, so the page takes its place at once instead of sliding with the drawer's progress: !important is what outranks the outlet's own animation. */
+/* The page the phone drawer pushes aside. It becomes a rounded card with a hairline edge: the radius runs in the outlet's own keyframes, and the hairline's opacity follows --drawer-progress, so both follow the finger and nothing of ours animates. With Reduce Motion the drawer fades, so the page takes its place at once instead of sliding with the drawer's progress: !important is what outranks the outlet's own animation. */
 @utility drawer-pushed {
+  @media (width < 40rem) {
+    overflow: clip;
+    /* ui-sdk's progress variable doesn't inherit into ::after, so it is copied here. */
+    --drawer-hairline: var(--drawer-progress, 0);
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      border-radius: inherit;
+      box-shadow: inset 0 0 0 1px var(--color-border-strong);
+      opacity: var(--drawer-hairline);
+    }
+  }
   @media (prefers-reduced-motion: reduce) {
     translate: none !important;
     &[data-open] {

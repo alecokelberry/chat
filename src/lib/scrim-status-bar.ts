@@ -41,7 +41,7 @@ function drawerFill() {
         el.querySelector('[data-slot="drawer-content"]') !== null)
   )
   if (!open) return undefined
-  const { r, g, b } = resolved("--popover")
+  const { r, g, b } = resolved("--background")
   return `rgb(${r} ${g} ${b})`
 }
 

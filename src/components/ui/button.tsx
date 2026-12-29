@@ -8,6 +8,9 @@ import { cn } from "@/lib/utils"
 const INK =
   "bg-primary text-primary-foreground hover:bg-primary-hover active:bg-primary-active"
 
+const GLASS =
+  "border-border-strong bg-popover/60 shadow-tooltip backdrop-blur-lg backdrop-saturate-150 hover:bg-popover/80 active:bg-popover reduced-transparency:bg-popover reduced-transparency:backdrop-filter-none"
+
 const buttonVariants = cva(
   "group/button relative inline-flex shrink-0 press items-center justify-center gap-2 rounded-full border border-transparent bg-clip-padding text-base font-medium whitespace-nowrap outline-hidden select-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
@@ -29,14 +32,16 @@ const buttonVariants = cva(
         tile: "aspect-square w-full flex-col gap-1 overflow-hidden rounded-xl border-border bg-muted p-2 text-center font-normal whitespace-normal text-foreground hover:bg-secondary-hover active:bg-secondary-active [&_svg:not([class*='size-'])]:size-6 [&>img]:absolute [&>img]:inset-0 [&>img]:size-full [&>img]:object-cover",
         overlay:
           "bg-popover/80 text-foreground group-focus-within/file:opacity-100 group-hover/file:opacity-100 hover:bg-popover data-open:opacity-100 pointer-fine:opacity-0",
-        glass:
-          "border-border-strong bg-popover/60 text-foreground shadow-tooltip backdrop-blur-lg backdrop-saturate-150 hover:bg-popover/80 active:bg-popover reduced-transparency:bg-popover reduced-transparency:backdrop-filter-none",
+        glass: `${GLASS} text-foreground`,
+        field: `${GLASS} text-row font-normal text-muted-foreground`,
       },
       size: {
         default: "h-9 px-3 py-2 pointer-coarse:h-10",
         circle: "size-8 after:absolute after:-inset-1",
         glass:
           "size-10 after:absolute after:-inset-1 [&_svg:not([class*='size-'])]:size-icon",
+        field: "h-12 min-w-0 flex-1 justify-start gap-2 px-4",
+        bar: "size-12 after:absolute after:-inset-0.5 [&_svg:not([class*='size-'])]:size-icon",
         sm: "h-8 gap-1.5 px-2.5 text-sm has-data-[icon=inline-end]:pe-2 has-data-[icon=inline-start]:ps-2",
         action:
           "size-5 after:absolute after:-inset-2 pointer-coarse:after:-inset-2.5 [&_svg:not([class*='size-'])]:size-3.5",

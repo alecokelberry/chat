@@ -89,6 +89,10 @@ test("a private chat isn't offered the tool", async ({ page }) => {
   await signInAsDev(page)
   await page.getByRole("button", { name: "Private chat" }).click()
   await expect(page).toHaveURL(/\/private$/)
+  // The private screen is ready once its toggle shows pressed; a send before that is dropped (as private.spec waits).
+  await expect(
+    page.getByRole("button", { name: "Private chat" })
+  ).toHaveAttribute("aria-pressed", "true")
   await send(page, "Please switch to dark mode")
   await expect(replies(page)).toContainText("Done.")
   await expect(stepTheme(page, /^Theme/)).toHaveCount(0)
