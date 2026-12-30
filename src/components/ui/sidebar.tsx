@@ -437,6 +437,7 @@ function SidebarMenuButton({
 }
 
 export {
+  sidebarMenuButtonVariants,
   Sidebar,
   SidebarDrawer,
   SidebarDrawerContent,

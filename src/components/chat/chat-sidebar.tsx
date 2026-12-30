@@ -14,7 +14,7 @@ import {
   useNavigate,
   useSearch,
 } from "@tanstack/react-router"
-import { EllipsisIcon, FilesIcon } from "lucide-react"
+import { EllipsisIcon, FilesIcon, Trash2Icon } from "lucide-react"
 
 import type { FilesSeed } from "@/lib/chat/library-items"
 import {
@@ -25,6 +25,10 @@ import {
 import type { DialogController } from "@/components/ui/dialog"
 import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
+import {
+  SelectionHeader,
+  type Selection,
+} from "@/components/chat/selection-header"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
   createFilesController,
@@ -52,6 +56,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { PrivateChatIcon } from "@/components/ui/chat-icons"
 import { NewChatGlyph } from "@/components/ui/new-chat-glyph"
 import { useChatsSection, useThemeShortcut } from "@/components/ui/preferences"
@@ -73,6 +78,7 @@ import {
   SidebarMenuAction,
   SidebarMenuButton,
   SidebarMenuItem,
+  sidebarMenuButtonVariants,
   SidebarRowEdit,
   SidebarTrigger,
   useNewChatShortcut,
@@ -85,8 +91,10 @@ import {
 } from "@/components/ui/tooltip"
 import { groupChats, isChatSort, sortChats } from "@/lib/chat/groups"
 import { chatIntent } from "@/lib/chat/messages-cache"
+import { pickedChats, toggleId } from "@/lib/chat/selection"
 import type { Customize } from "@/lib/ai/style"
 import { textDirection } from "@/lib/direction"
+import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/media"
 import { saveSidebarCollapsed } from "@/lib/sidebar"
 import type { ChatSummary } from "@/lib/chat/store"
@@ -137,12 +145,19 @@ export function ChatSidebar({
   const navigate = useNavigate()
   useNewChatShortcut(() => void navigate({ to: "/" }))
   useThemeShortcut()
-  const { chats } = useChatList()
+  const { chats, deleteMany } = useChatList()
   const [open, setOpen] = useState(false)
   const [opened, setOpened] = useState(false)
-  const close = () => setOpen(false)
+  // The drawer's selection mode: null is off, a set is the ticked chats. A closed drawer is never selecting.
+  const [selected, setSelected] = useState<ReadonlySet<string> | null>(null)
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+  const picked = pickedChats(chats, selected)
+  const close = () => {
+    setOpen(false)
+    setSelected(null)
+  }
   // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
-  if (phone === false && open) setOpen(false)
+  if (phone === false && open) close()
   const [search] = useState(createSearchController)
   const [files] = useState(createFilesController)
   const [filesOpen, setFilesOpen] = useState(false)
@@ -220,7 +235,10 @@ export function ChatSidebar({
               null
           )
             details.cancel()
-          else setOpen(next)
+          else {
+            setOpen(next)
+            if (!next) setSelected(null)
+          }
         }}
         onOpenChangeComplete={setOpened}
       >
@@ -238,25 +256,56 @@ export function ChatSidebar({
         </SidebarDrawerOutlet>
         {phone === true && (
           <SidebarDrawerContent title="Chats">
-            <div aria-hidden className="h-sidebar-header shrink-0" />
-            <div className="relative z-10 flex flex-col gap-1 bg-background px-2.5 pb-1">
-              <FilesRow
-                files={files}
-                open={filesOpen}
-                tooltip={false}
-                onClick={close}
-              />
+            {/* The same space whether selecting or not, so the list never moves: selection's header sits over the spacer through a portal (SelectionHeader), and the Files row only hides. */}
+            <div className="relative shrink-0 bg-background">
+              <div aria-hidden className="h-sidebar-header" />
+              <div ref={setSlot} className="absolute inset-x-0 top-0 z-20" />
+              <div
+                className={cn(
+                  "relative z-10 flex flex-col gap-1 bg-background px-2.5 pb-1",
+                  selected !== null && "invisible"
+                )}
+                inert={selected !== null}
+              >
+                <FilesRow
+                  files={files}
+                  open={filesOpen}
+                  tooltip={false}
+                  onClick={close}
+                />
+              </div>
             </div>
             <ChatList
               chats={chats}
               limit={opened ? undefined : FIRST_SCREEN}
               onPick={close}
               clearBar
+              selection={{ selected, onChange: setSelected, slot }}
             />
-            <SidebarBar>
-              <AccountButton account={account} settings={settings} />
-              <SearchField controller={search} onClick={close} />
-              <NewChatButton onClick={close} />
+            <SidebarBar
+              className={selected === null ? undefined : "justify-center"}
+            >
+              {selected === null ? (
+                <>
+                  <AccountButton account={account} settings={settings} />
+                  <SearchField controller={search} onClick={close} />
+                  <NewChatButton onClick={close} />
+                </>
+              ) : (
+                <Button
+                  variant="glass"
+                  size="bar"
+                  aria-label="Delete"
+                  data-agent-confirm="Delete the selected chats"
+                  disabled={picked.length === 0}
+                  onClick={() => {
+                    deleteMany(picked)
+                    setSelected(null)
+                  }}
+                >
+                  <Trash2Icon aria-hidden className="text-destructive" />
+                </Button>
+              )}
             </SidebarBar>
           </SidebarDrawerContent>
         )}
@@ -394,15 +443,19 @@ function ChatList({
   limit,
   onPick,
   clearBar = false,
+  selection,
 }: {
   chats: ChatSummary[]
   limit?: number
   onPick?: () => void
   clearBar?: boolean
+  /** The phone drawer's selection mode (src/lib/chat/selection.ts); left out on a computer. */
+  selection?: Selection
 }) {
   const [renaming, setRenaming] = useState<string | null>(null)
   const [all, setAll] = useState(false)
-  const { open, setOpen, sort, setSort } = useChatsSection()
+  const { sort, setSort } = useChatsSection()
+  const [open, setOpen] = useChatsOpen(selection)
   const sorted = sortChats(chats, sort)
   const pinCount = sorted.filter((chat) => chat.pinned).length
   const more = !all && sorted.length - pinCount > SHOW_FIRST
@@ -442,84 +495,119 @@ function ChatList({
         onRename={setRenaming}
         onRenamed={stopRenaming}
         onPick={onPick}
+        {...rowSelection(selection, chat.id)}
       />
     ))
+  // What a "Select all" ticks: the rows on screen (pinned, and the rest unless Chats is folded), not chats nobody sees.
+  const onScreen = [...pinned, ...(open ? dated : [])].flatMap(
+    (group) => group.chats
+  )
   return (
-    <ScrollArea
-      // A role, so its name is allowed (axe: aria-prohibited-attr).
-      role="group"
-      aria-label="Chat list"
-      fade
-      className="-mt-list-overlap flex-1 fade-size-long group-data-[collapsible=icon]/sidebar:hidden"
-    >
-      <div
-        ref={list}
-        className={
-          clearBar ? "pt-list-overlap pb-drawer-bar" : "pt-list-overlap pb-2"
-        }
-        onPointerDownCapture={() => {
-          pressedWhileRenaming.current = renaming !== null
-        }}
-        onClickCapture={(event) => {
-          if (!pressedWhileRenaming.current) return
-          pressedWhileRenaming.current = false
-          if (event.target instanceof Element && event.target.closest("a"))
-            event.preventDefault()
-        }}
+    <>
+      <SelectionHeader
+        selection={selection}
+        count={pickedChats(chats, selection?.selected ?? null).length}
+        onScreen={onScreen.map(({ id }) => id)}
+      />
+      <ScrollArea
+        // A role, so its name is allowed (axe: aria-prohibited-attr).
+        role="group"
+        aria-label="Chat list"
+        fade
+        className="-mt-list-overlap flex-1 fade-size-long group-data-[collapsible=icon]/sidebar:hidden"
       >
-        {pinned.map((group) => (
-          <ChatGroup key={group.label} label={group.label}>
-            {rows(group.chats)}
-          </ChatGroup>
-        ))}
-        <SidebarGroupCollapsible
-          label="Chats"
-          open={open}
-          onOpenChange={setOpen}
-          actions={
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={<SidebarGroupAction aria-label="Chats options" />}
-              >
-                <EllipsisIcon aria-hidden />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuRadioGroup
-                  value={sort}
-                  onValueChange={(value) => {
-                    if (isChatSort(value)) setSort(value)
-                  }}
-                >
-                  <DropdownMenuLabel>Sort chats by</DropdownMenuLabel>
-                  <DropdownMenuRadioItem value="updatedAt" closeOnSelect>
-                    Last activity
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="createdAt" closeOnSelect>
-                    Date created
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+        <div
+          ref={list}
+          className={
+            clearBar ? "pt-list-overlap pb-drawer-bar" : "pt-list-overlap pb-2"
           }
+          onPointerDownCapture={() => {
+            pressedWhileRenaming.current = renaming !== null
+          }}
+          onClickCapture={(event) => {
+            if (!pressedWhileRenaming.current) return
+            pressedWhileRenaming.current = false
+            if (event.target instanceof Element && event.target.closest("a"))
+              event.preventDefault()
+          }}
         >
-          {dated.map((group) => (
+          {pinned.map((group) => (
             <ChatGroup key={group.label} label={group.label}>
               {rows(group.chats)}
             </ChatGroup>
           ))}
-          {more && (
-            <div className="px-1.5 py-0.5">
-              <div className="mx-1">
-                <SidebarMenuButton variant="more" onClick={showMore}>
-                  Show more
-                </SidebarMenuButton>
+          <SidebarGroupCollapsible
+            label="Chats"
+            open={open}
+            onOpenChange={setOpen}
+            actions={
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  render={<SidebarGroupAction aria-label="Chats options" />}
+                >
+                  <EllipsisIcon aria-hidden />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuRadioGroup
+                    value={sort}
+                    onValueChange={(value) => {
+                      if (isChatSort(value)) setSort(value)
+                    }}
+                  >
+                    <DropdownMenuLabel>Sort chats by</DropdownMenuLabel>
+                    <DropdownMenuRadioItem value="updatedAt" closeOnSelect>
+                      Last activity
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="createdAt" closeOnSelect>
+                      Date created
+                    </DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            }
+          >
+            {dated.map((group) => (
+              <ChatGroup key={group.label} label={group.label}>
+                {rows(group.chats)}
+              </ChatGroup>
+            ))}
+            {more && (
+              <div className="px-1.5 py-0.5">
+                <div className="mx-1">
+                  <SidebarMenuButton variant="more" onClick={showMore}>
+                    Show more
+                  </SidebarMenuButton>
+                </div>
               </div>
-            </div>
-          )}
-        </SidebarGroupCollapsible>
-      </div>
-    </ScrollArea>
+            )}
+          </SidebarGroupCollapsible>
+        </div>
+      </ScrollArea>
+    </>
   )
+}
+
+/** The Chats section's open state. Selecting keeps it open: a folded row can't stay ticked unseen, so what is ticked is always what Delete removes. */
+function useChatsOpen(selection: Selection | undefined) {
+  const { open, setOpen } = useChatsSection()
+  const selecting = (selection?.selected ?? null) !== null
+  return [
+    open || selecting,
+    (next: boolean) => !selecting && setOpen(next),
+  ] as const
+}
+
+/** What a row needs from the selection: ticked or not and how to flip it while selecting, and "Select" in its menu while not. */
+function rowSelection(selection: Selection | undefined, id: string) {
+  if (selection === undefined) return {}
+  const { selected, onChange } = selection
+  if (selected === null) return { onSelectChats: () => onChange(new Set([id])) }
+  return {
+    selecting: {
+      checked: selected.has(id),
+      toggle: () => onChange(toggleId(selected, id)),
+    },
+  }
 }
 
 function ChatGroup({
@@ -544,11 +632,16 @@ function ChatRow({
   onRename,
   onRenamed,
   onPick,
+  selecting,
+  onSelectChats,
 }: ChatRef & {
   renaming: boolean
   onRename: (id: string) => void
   onRenamed: () => void
   onPick?: () => void
+  /** In selection mode: whether this row is ticked and how to flip it. */
+  selecting?: { checked: boolean; toggle: () => void }
+  onSelectChats?: () => void
 }) {
   const chat = { id, title, pinned }
   const action = useRef<HTMLButtonElement>(null)
@@ -568,6 +661,25 @@ function ChatRow({
     if (Date.now() < movedRow.until) focusTarget()?.focus()
     movedRow = null
   }, [id])
+  if (selecting)
+    return (
+      <SidebarMenuItem>
+        {/* The row's own look (size, padding, selected fill), so the list doesn't change size when selecting starts. */}
+        <label
+          data-sidebar-row=""
+          className={cn(
+            sidebarMenuButtonVariants({ variant: "chat" }),
+            "gap-3 pe-3 has-data-checked:bg-sidebar-accent has-data-checked:text-sidebar-accent-foreground"
+          )}
+        >
+          <span dir={textDirection(name)}>{name}</span>
+          <Checkbox
+            checked={selecting.checked}
+            onCheckedChange={selecting.toggle}
+          />
+        </label>
+      </SidebarMenuItem>
+    )
   if (renaming)
     return (
       <SidebarMenuItem>
@@ -609,6 +721,7 @@ function ChatRow({
           className="data-[presentation=popover]:w-sidebar-row"
           alignOffset={ROW_ACTION_INSET}
           onRename={() => onRename(id)}
+          onSelectChats={onSelectChats}
           onPin={() => {
             movedRow = { id, until: Date.now() + 3000 }
           }}

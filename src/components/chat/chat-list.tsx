@@ -1,4 +1,4 @@
-// The chat list the signed-in pages share, with optimistic rename, pin and delete (Delete has Undo: docs/decisions.md).
+// The chat list the signed-in pages share, with optimistic rename, pin and delete (Delete, of one chat or several, has Undo: docs/decisions.md).
 // A change stays shown until a load lands after its write finished and has it (src/lib/chat/list-changes.ts), so a write in flight never flicks the row back.
 import {
   createContext,
@@ -31,6 +31,7 @@ type ChatList = {
   rename: (chat: ChatRef, title: string) => void
   pin: (chat: ChatRef, pinned: boolean) => void
   delete: (chat: ChatRef) => void
+  deleteMany: (chats: ChatRef[]) => void
 }
 
 const ChatListContext = createContext<ChatList | null>(null)
@@ -59,6 +60,9 @@ function focusNewPage() {
   )
     document.getElementById("main")?.focus()
 }
+
+/** How long the toast with Undo stays: the only way back from a delete, and 5 s let a tap that just missed open the chat under it. Plain toasts keep ui-sdk's 5 s. */
+const UNDO_FOR = 10_000
 
 export function ChatListProvider({
   chats: loaded,
@@ -90,9 +94,9 @@ export function ChatListProvider({
     const pending = timers.current
     return () => pending.forEach(clearTimeout)
   }, [])
-  // Deletes waiting on their toast. Closing or reloading the page ends
-  // the wait, so each is sent then, with keepalive so it outlives the page.
+  // Deletes waiting on their toast. The page closing or going to the background ends the wait, so each is sent then, with keepalive so it outlives the page, and their Undo toasts close (Undo would no longer work). iOS kills a backgrounded app without a pagehide, so visibilitychange to hidden is the signal there.
   const waitingDelete = useRef(new Set<string>())
+  const undoToasts = useRef(new Set<string>())
   useEffect(() => {
     const send = () => {
       for (const id of waitingDelete.current)
@@ -101,9 +105,18 @@ export function ChatListProvider({
           fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
         }).catch(() => undefined)
       waitingDelete.current.clear()
+      for (const id of undoToasts.current) toast.dismiss(id)
+      undoToasts.current.clear()
+    }
+    const hide = () => {
+      if (document.visibilityState === "hidden") send()
     }
     addEventListener("pagehide", send)
-    return () => removeEventListener("pagehide", send)
+    document.addEventListener("visibilitychange", hide)
+    return () => {
+      removeEventListener("pagehide", send)
+      document.removeEventListener("visibilitychange", hide)
+    }
   }, [])
   const change = async (
     next: Patch,
@@ -132,6 +145,62 @@ export function ChatListProvider({
       writing.current -= 1
     })
   }
+  // One held delete for one chat or several: they leave the list at once, share one toast, and are sent together when it goes.
+  const remove = (picked: ChatRef[]) => {
+    const ids = picked.map(({ id }) => id)
+    if (ids.length === 0) return
+    const hide = (hidden: boolean) =>
+      setDeleting((all) => {
+        const next = new Set(all)
+        for (const id of ids) {
+          if (hidden) next.add(id)
+          else next.delete(id)
+        }
+        return next
+      })
+    hide(true)
+    ids.forEach(forget)
+    const open = router.state.location.pathname
+    if (ids.some((id) => open === `/c/${id}`))
+      void router.navigate({ to: "/" }).then(focusNewPage)
+    let undone = false
+    ids.forEach((id) => waitingDelete.current.add(id))
+    const toastId = toast(
+      ids.length === 1 ? "Chat deleted" : `Deleted ${ids.length} chats`,
+      {
+        duration: UNDO_FOR,
+        action: {
+          label: "Undo",
+          onAction: () => {
+            undone = true
+            ids.forEach((id) => waitingDelete.current.delete(id))
+            hide(false)
+          },
+        },
+        onDismiss: () => {
+          undoToasts.current.delete(toastId)
+          if (undone) return
+          const sending = ids.filter((id) => waitingDelete.current.delete(id))
+          if (sending.length === 0) return
+          void (async () => {
+            const results = await Promise.allSettled(
+              sending.map((id) => deleteChat({ data: { id } }))
+            )
+            const failed = results.filter(({ status }) => status === "rejected")
+            if (failed.length > 0)
+              toast.error(
+                failed.length === 1
+                  ? "Couldn't delete the chat"
+                  : `Couldn't delete ${failed.length} chats`
+              )
+            await router.invalidate()
+            hide(false)
+          })()
+        },
+      }
+    )
+    undoToasts.current.add(toastId)
+  }
   const actions: Omit<ChatList, "chats"> = {
     rename: (chat, title) => {
       const clean = title.trim()
@@ -148,43 +217,8 @@ export function ChatListProvider({
         () => pinChat({ data: { id: chat.id, pinned } }),
         pinned ? "Couldn't pin the chat" : "Couldn't unpin the chat"
       ),
-    delete: ({ id }) => {
-      const hide = (hidden: boolean) =>
-        setDeleting((all) => {
-          const next = new Set(all)
-          if (hidden) next.add(id)
-          else next.delete(id)
-          return next
-        })
-      hide(true)
-      forget(id)
-      if (router.state.location.pathname === `/c/${id}`)
-        void router.navigate({ to: "/" }).then(focusNewPage)
-      let undone = false
-      waitingDelete.current.add(id)
-      toast("Chat deleted", {
-        action: {
-          label: "Undo",
-          onAction: () => {
-            undone = true
-            waitingDelete.current.delete(id)
-            hide(false)
-          },
-        },
-        onDismiss: () => {
-          if (undone || !waitingDelete.current.delete(id)) return
-          void (async () => {
-            try {
-              await deleteChat({ data: { id } })
-            } catch {
-              toast.error("Couldn't delete the chat")
-            }
-            await router.invalidate()
-            hide(false)
-          })()
-        },
-      })
-    },
+    delete: (chat) => remove([chat]),
+    deleteMany: remove,
   }
   const list = { chats, ...actions }
   return (

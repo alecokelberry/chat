@@ -3,6 +3,7 @@
 import { useEffect, useRef, type RefObject } from "react"
 import { Link } from "@tanstack/react-router"
 import {
+  CircleCheckIcon,
   ExternalLinkIcon,
   PencilIcon,
   PinIcon,
@@ -26,6 +27,7 @@ export function ChatMenuContent({
   chat,
   onRename,
   onPin,
+  onSelectChats,
   align = "end",
   deletedFocus = () => document.getElementById("main"),
   container,
@@ -35,6 +37,8 @@ export function ChatMenuContent({
   chat: ChatRef
   onRename: () => void
   onPin?: () => void
+  /** Given only in the phone drawer: adds "Select", which starts selecting chats with this one ticked. */
+  onSelectChats?: () => void
   align?: "start" | "center" | "end"
   deletedFocus?: () => HTMLElement | null
   container?: Element | null
@@ -66,6 +70,12 @@ export function ChatMenuContent({
           <PencilIcon aria-hidden />
           Rename
         </DropdownMenuItem>
+        {onSelectChats && (
+          <DropdownMenuItem onSelect={onSelectChats}>
+            <CircleCheckIcon aria-hidden />
+            Select
+          </DropdownMenuItem>
+        )}
       </DropdownMenuGroup>
       <OpenInNewTab id={chat.id} />
       <DropdownMenuSeparator />
