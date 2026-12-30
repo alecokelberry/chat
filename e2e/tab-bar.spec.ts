@@ -1,12 +1,10 @@
-// The phone's tab bar: Chat and Files under the composer. Files is a full screen with a large title and round Search and filter buttons, the bar under it; Chat or Back returns.
+// The phone's tab bar: Chat and Files under the composer. One bar serves the whole shell: Files is a screen above the page with a large title and round Search and Filter buttons, the bar never moves; Chat or Back returns.
 import { readFileSync } from "node:fs"
 
 import type { Locator, Page } from "@playwright/test"
 
 import {
-  closeKeyboard,
   expect,
-  fakeKeyboard,
   filesDialog,
   hydrated,
   openDrawer,
@@ -19,6 +17,14 @@ import {
   unique,
 } from "./session"
 
+/** Sending leaves the composer focused, which hides the bar (a keyboard is up): let go of it. */
+async function letGo(page: Page) {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement)
+      document.activeElement.blur()
+  })
+}
+
 /** Files' Search and Filter show once the account holds a file. */
 async function sendAFile(page: Page) {
   await pick(page, [
@@ -30,6 +36,7 @@ async function sendAFile(page: Page) {
   ])
   await send(page, unique("Photo"))
   await expect(replies(page)).toHaveText([/Done\./])
+  await letGo(page)
 }
 
 async function boxOf(target: Locator) {
@@ -58,9 +65,6 @@ async function expectBarUnder(page: Page) {
 test.describe("at 390", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 
-  const bar = (page: Page) =>
-    page.getByRole("tablist", { name: "Chat or Files" })
-
   test("sits under the composer on a new chat and a saved one, and the drawer has no Files row", async ({
     page,
   }) => {
@@ -68,37 +72,80 @@ test.describe("at 390", () => {
     await hydrated(page)
     await expectBarUnder(page)
     await send(page, unique("Tab bar"))
+    await letGo(page)
     await expectBarUnder(page)
     const drawer = await openDrawer(page)
     await expect(drawer.getByRole("button", { name: "Files" })).toHaveCount(0)
   })
 
-  test("Files opens full screen under a large title with the bar below, and Chat closes it", async ({
+  test("Files is a screen above the one bar, which never moves, and Chat closes it", async ({
     page,
   }) => {
     await signInAsDev(page)
     await sendAFile(page)
+    const bars = page.getByRole("tablist", { name: "Chat or Files" })
+    const rest = await boxOf(bars)
     await page.getByRole("tab", { name: "Files", exact: true }).tap()
     const files = filesDialog(page)
     await expect(files).toBeVisible()
     await expect(files.locator("[data-slot=files-title]")).toBeVisible()
     await expect(files.getByRole("button", { name: "Search" })).toBeVisible()
     await expect(files.getByRole("button", { name: "Filter" })).toBeVisible()
-    const screen = await files.boundingBox()
-    expect(screen?.width).toBe(390)
-    const inside = files.getByRole("tablist", { name: "Chat or Files" })
-    await expect(inside).toBeVisible()
-    await expect(inside.getByRole("tab", { name: "Files" })).toHaveAttribute(
+    // Whole width, down to the bar; the page behind is out of reach.
+    const screen = await boxOf(files)
+    expect(screen.width).toBe(390)
+    expect(screen.y + screen.height).toBeLessThanOrEqual(rest.y + 1)
+    await expect(bars).toHaveCount(1)
+    expect(await boxOf(bars)).toEqual(rest)
+    await expect(page.getByRole("tab", { name: "Files" })).toHaveAttribute(
       "aria-selected",
       "true"
     )
-    await inside.getByRole("tab", { name: "Chat" }).tap()
+    // The page behind is inert: no focus, no taps, out of a screen reader's reach.
+    await expect(
+      page.locator("[inert]").getByRole("button", { name: "Open sidebar" })
+    ).toHaveCount(1)
+    await page.getByRole("tab", { name: "Chat" }).tap()
     await expect(files).toHaveCount(0)
     await overlaysGone(page)
+    expect(await boxOf(bars)).toEqual(rest)
     await expect(page.getByRole("tab", { name: "Chat" })).toHaveAttribute(
       "aria-selected",
       "true"
     )
+  })
+
+  test("tabs tapped in quick turns all count", async ({ page }) => {
+    await signInAsDev(page)
+    await hydrated(page)
+    const files = page.getByRole("tab", { name: "Files", exact: true })
+    const chat = page.getByRole("tab", { name: "Chat", exact: true })
+    for (let turn = 0; turn < 3; turn++) {
+      await files.tap()
+      await chat.tap()
+    }
+    await files.tap()
+    await expect(filesDialog(page)).toBeVisible()
+    await chat.tap()
+    await expect(filesDialog(page)).toHaveCount(0)
+    await overlaysGone(page)
+  })
+
+  test("a private chat and its draft survive a trip to Files", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    await page.goto("/private")
+    await hydrated(page)
+    const box = page.getByRole("textbox", { name: "Message" })
+    await box.fill("a draft to keep")
+    await letGo(page)
+    await page.getByRole("tab", { name: "Files", exact: true }).tap()
+    await expect(filesDialog(page)).toBeVisible()
+    await page.getByRole("tab", { name: "Chat" }).tap()
+    await expect(filesDialog(page)).toHaveCount(0)
+    await expect(page).toHaveURL(/\/private/)
+    await expect(box).toHaveValue("a draft to keep")
   })
 
   test("Back closes Files and leaves no history entry", async ({ page }) => {
@@ -115,15 +162,7 @@ test.describe("at 390", () => {
 
   test("the filter picks what Files shows", async ({ page }) => {
     await signInAsDev(page)
-    await pick(page, [
-      {
-        name: `Canyon-${unique("f").slice(2)}.jpg`,
-        mimeType: "image/jpeg",
-        buffer: readFileSync("e2e/fixtures/small.jpg"),
-      },
-    ])
-    await send(page, unique("Photo"))
-    await expect(replies(page)).toHaveText([/Done\.$/])
+    await sendAFile(page)
     await page.getByRole("tab", { name: "Files", exact: true }).tap()
     const files = filesDialog(page)
     await files.getByRole("button", { name: "Filter" }).tap()
@@ -174,14 +213,18 @@ test.describe("at 390", () => {
     await expect(pill).toHaveCSS("transition-property", "none")
   })
 
-  test("is hidden while the keyboard is open", async ({ page }) => {
+  test("is hidden while a field has focus, and back when it lets go", async ({
+    page,
+  }) => {
     await signInAsDev(page)
     await hydrated(page)
-    await expect(bar(page)).toBeVisible()
-    await fakeKeyboard(page, 450)
-    await expect(bar(page)).toBeHidden()
-    await closeKeyboard(page)
-    await expect(bar(page)).toBeVisible()
+    const bars = page.getByRole("tablist", { name: "Chat or Files" })
+    await expect(bars).toBeVisible()
+    const box = page.getByRole("textbox", { name: "Message" })
+    await box.focus()
+    await expect(bars).toBeHidden()
+    await box.blur()
+    await expect(bars).toBeVisible()
   })
 })
 

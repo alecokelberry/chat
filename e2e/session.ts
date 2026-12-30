@@ -495,9 +495,11 @@ export async function deleteChatAt(page: Page, path: string) {
   await page.getByRole("menu").getByRole("menuitem", { name: "Delete" }).click()
 }
 
-/** Search's dialog. */
+/** Files: a computer's dialog, or a phone's screen in the shell (a region). */
 export const filesDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Files" })
+  page
+    .getByRole("dialog", { name: "Files" })
+    .or(page.getByRole("region", { name: "Files" }))
 
 /** Opens Files from the sidebar's "Files" row, or on a phone from the tab bar's Files tab, and returns the dialog. */
 export async function openFiles(page: Page) {
@@ -514,9 +516,9 @@ export async function openFiles(page: Page) {
   return dialog
 }
 
-/** The full-screen dialog (image viewer or reader) opened over Search. */
+/** The full-screen dialog (image viewer or reader) opened over Files. */
 export const viewerOf = (page: Page) =>
-  page.getByRole("dialog").and(page.locator("[data-nested]"))
+  page.getByRole("dialog").and(page.locator("[data-viewer]"))
 
 /** Waits for a closed dialog's history entry to go (Back after Escape would otherwise race a navigation). */
 export async function overlaysGone(page: Page) {

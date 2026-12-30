@@ -1,6 +1,6 @@
-// Files, opened alone from the sidebar's Files row: every image and document attached to a question, newest first, images as a grid
-// under "Images" and documents as a list under "Documents". The Files dialog (files-dialog.tsx) holds the tab and name.
-// Pages load as the list's end scrolls into view. The dialog loads this apart, when Files opens.
+// Files, opened alone from the sidebar's Files row or a phone's Files tab: every image and document attached to a question, newest first, images as a grid
+// under "Images" and documents as a list under "Documents". files-dialog.tsx (a computer's dialog, a phone's screen) holds the tab and name.
+// Pages load as the list's end scrolls into view. It loads apart, when Files opens.
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearch } from "@tanstack/react-router"
 import {

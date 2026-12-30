@@ -8,15 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import {
-  Link,
-  ScriptOnce,
-  useNavigate,
-  useSearch,
-} from "@tanstack/react-router"
+import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon, FilesIcon } from "lucide-react"
 
-import type { FilesSeed } from "@/lib/chat/library-items"
 import {
   AccountButton,
   AccountRow,
@@ -27,10 +21,11 @@ import { useHoldGuard } from "@/lib/hold-guard"
 import { ChatMenuContent, RenameField } from "@/components/chat/chat-actions"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
-  createFilesController,
   FilesDialog,
+  FilesScreen,
   preloadFiles,
 } from "@/components/library/files-dialog"
+import { useFiles } from "@/components/library/use-files"
 import {
   createSearchController,
   SearchButton,
@@ -145,22 +140,8 @@ export function ChatSidebar({
   // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
   if (phone === false && open) setOpen(false)
   const [search] = useState(createSearchController)
-  const [files] = useState(createFilesController)
-  const [filesOpen, setFilesOpen] = useState(false)
-  // A /library link arrives as ?find=files&tab=&q=: open Files with them, then clear the address.
-  const { find, tab, q } = useSearch({ from: "/_app" })
-  const [seed, setSeed] = useState<FilesSeed>()
-  useEffect(() => {
-    if (find !== "files") return
-    // oxlint-disable-next-line react/set-state-in-effect -- the link is read once, then leaves the address
-    setSeed({ tab, q })
-    void files.open()
-    void navigate({
-      to: ".",
-      search: (prev) => ({ data: prev.data }),
-      replace: true,
-    })
-  }, [find, tab, q, files, navigate])
+  const { files, filesOpen, screen, setScreen, seed, setSeed, setDialogOpen } =
+    useFiles(phone)
   const [settings] = useState(createSettingsController)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -226,23 +207,32 @@ export function ChatSidebar({
         onOpenChangeComplete={setOpened}
       >
         <SidebarDrawerOutlet className="relative flex min-w-0 flex-1 flex-col">
-          <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
-            <ScriptOnce>{EARLY_TAP}</ScriptOnce>
-            <SidebarDrawerTrigger
-              id={TRIGGER_ID}
-              ref={trigger}
-              className="pointer-events-auto"
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div inert={screen} className="flex min-h-0 flex-1 flex-col">
+              <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
+                <ScriptOnce>{EARLY_TAP}</ScriptOnce>
+                <SidebarDrawerTrigger
+                  id={TRIGGER_ID}
+                  ref={trigger}
+                  className="pointer-events-auto"
+                />
+                <div id={HEADER_END} className="pointer-events-auto ms-auto" />
+              </header>
+              {children}
+            </div>
+            <FilesScreen
+              open={screen}
+              seed={seed}
+              close={() => {
+                setScreen(false)
+                setSeed(undefined)
+              }}
             />
-            <div id={HEADER_END} className="pointer-events-auto ms-auto" />
-          </header>
-          {children}
+          </div>
           {phone === true && (
             <TabBar
-              value={filesOpen ? "files" : "chat"}
-              onValueChange={(next) => {
-                if (next === "files") void files.open()
-                else void files.close()
-              }}
+              value={screen ? "files" : "chat"}
+              onValueChange={(next) => setScreen(next === "files")}
             />
           )}
         </SidebarDrawerOutlet>
@@ -270,9 +260,10 @@ export function ChatSidebar({
       />
       <FilesDialog
         controller={files}
-        onOpenChange={setFilesOpen}
+        onOpenChange={setDialogOpen}
         seed={seed}
         onSeedUsed={() => setSeed(undefined)}
+        hidden={phone !== false}
       />
       <SettingsDialog
         controller={settings}

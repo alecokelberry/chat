@@ -64,7 +64,11 @@ test.describe("portrait after landscape", () => {
     const dialog = filesDialog(page)
     await expect(dialog).toBeVisible()
     await fakeKeyboard(page, 340)
-    await expectFillsScreen(dialog)
+    // The tab bar sits at the window's bottom edge, under Files.
+    await expectFillsScreen(
+      page.getByRole("tablist", { name: "Chat or Files" }).locator("..")
+    )
+    await expect(dialog).toBeVisible()
     await expect
       .poll(() =>
         page.evaluate(() =>

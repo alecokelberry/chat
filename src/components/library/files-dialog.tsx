@@ -1,4 +1,4 @@
-// Files on its own: the drawer's and sidebar's "Files" row opens it in the same dialog shell Search uses (a whole-screen sheet on a phone).
+// Files on its own. A computer's sidebar "Files" row opens it in the same dialog shell Search uses; a phone's Files tab shows it as a screen in the shell (FilesScreen), above the page and under the one tab bar, so switching tabs moves nothing.
 // Files (library-files.tsx) loads when the pointer nears the row or the dialog first opens; the tab and name start fresh each open, or from a /library link's seed.
 // On a phone the tab bar sits under the screen too (a second one, in the sheet, since the page's is inert behind it): Chat closes Files.
 // FilesBoundary catches that chunk failing to load (a tab left open across a deploy) and says so in the dialog instead of replacing the app.
@@ -11,10 +11,9 @@ import {
   DialogTitle,
   type DialogController,
 } from "@/components/ui/dialog"
-import { TabBar, type AppTab } from "@/components/ui/tab-bar"
 import type { FilesSeed, LibraryTab } from "@/lib/chat/library-items"
 import { useBackCloses } from "@/lib/back-closes"
-import { usePhone, useTouch } from "@/lib/media"
+import { useTouch } from "@/lib/media"
 
 export const createFilesController = (): DialogController =>
   createDialogController()
@@ -55,32 +54,30 @@ export function FilesDialog({
   onOpenChange,
   seed,
   onSeedUsed,
+  hidden = false,
 }: {
   controller: DialogController
   onOpenChange: (open: boolean) => void
   /** Opens with this tab and name, as a /library link asks. */
   seed?: FilesSeed
   onSeedUsed?: () => void
+  /** A phone shows Files as a screen (FilesScreen) instead. */
+  hidden?: boolean
 }) {
-  const phone = usePhone()
   // On touch the dialog itself takes focus, never Search files: ui-sdk guesses touch from the last press, and after iOS's keyboard Done button it guessed wrong and the keyboard rose (#648).
   const touch = useTouch()
   const [shown, setShown] = useState(false)
-  // Tapping Chat slides the pill over first, then the screen goes.
-  const [tab, setTab] = useState<AppTab>("files")
   // Each open starts fresh.
   const [opens, setOpens] = useState(0)
   useBackCloses(shown, () => controller.close())
+  if (hidden) return null
   return (
     <Dialog
       controller={controller}
       onOpenChange={(open) => {
         setShown(open)
         onOpenChange(open)
-        if (open) {
-          setOpens((count) => count + 1)
-          setTab("files")
-        }
+        if (open) setOpens((count) => count + 1)
       }}
       onOpenChangeComplete={(open) => {
         if (!open) onSeedUsed?.()
@@ -90,7 +87,6 @@ export function FilesDialog({
         wide
         screen
         initialFocus={touch === true ? "content" : "auto"}
-        finalFocus={phone === true ? "#sidebar-trigger" : undefined}
       >
         <DialogTitle className="sr-only">Files</DialogTitle>
         {shown && (
@@ -98,15 +94,6 @@ export function FilesDialog({
             key={`${opens}:${seed === undefined}`}
             seed={seed}
             close={() => controller.close()}
-          />
-        )}
-        {phone === true && (
-          <TabBar
-            value={tab}
-            onValueChange={(next) => {
-              setTab(next)
-              if (next === "chat") controller.close()
-            }}
           />
         )}
       </DialogContent>
@@ -129,5 +116,30 @@ function FilesBody({ seed, close }: { seed?: FilesSeed; close: () => void }) {
         />
       </Suspense>
     </FilesBoundary>
+  )
+}
+
+/** A phone's Files: a screen over the page inside the shell, mounted only while open (so each open starts fresh), with Back closing it. The page under it is inert; the one tab bar stays below. */
+export function FilesScreen({
+  open,
+  seed,
+  close,
+}: {
+  open: boolean
+  seed?: FilesSeed
+  close: () => void
+}) {
+  return open ? <Screen seed={seed} close={close} /> : null
+}
+
+function Screen({ seed, close }: { seed?: FilesSeed; close: () => void }) {
+  useBackCloses(true, close)
+  return (
+    <section
+      aria-label="Files"
+      className="absolute inset-0 z-20 flex flex-col bg-background pt-safe px-safe"
+    >
+      <FilesBody seed={seed} close={close} />
+    </section>
   )
 }

@@ -37,6 +37,7 @@ test("Files doesn't take focus into its search field on a touch screen", async (
   await send(page, unique("Photo"))
   await expect(replies(page)).toHaveText([/Done\.$/])
   // Opened by a key, which ui-sdk answers by focusing the first field: the case it also gave after the keyboard's Done button.
+  await page.getByRole("textbox", { name: "Message" }).blur()
   await page.getByRole("tab", { name: "Files", exact: true }).focus()
   await page.keyboard.press("Enter")
   await expect(filesDialog(page)).toBeVisible()

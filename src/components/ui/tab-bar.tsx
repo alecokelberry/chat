@@ -1,6 +1,6 @@
 // TabBar: the phone's Chat and Files tabs under the composer, two round icon tabs over ui-sdk's Tabs (no panels: choosing one opens its screen).
 // A pill (TabsIndicator) slides to the current tab by translate alone; a tap also pops the tab's name up for about a second, since the icons carry no text.
-// Hidden while the keyboard is open (ui-sdk's data-keyboard on <html>), and padded above the home indicator.
+// One bar for the whole shell, never moved by a screen: Files is a screen above the page, not a sheet over the bar. Hidden while a text field has focus on a touch screen (its keyboard is rising or up: focus changes at once, ui-sdk's data-keyboard lags the keyboard closing by ~0.3 s and made the bar pop in after the composer settled), and padded above the home indicator.
 import { useEffect, useRef, useState } from "react"
 import {
   Tabs,
@@ -45,7 +45,7 @@ export function TabBar({
       data-slot="tab-bar"
       data-toast-avoid
       className={cn(
-        "flex shrink-0 justify-center bg-background px-4 pt-1 pb-bar [:root[data-keyboard]_&]:hidden",
+        "flex shrink-0 justify-center bg-background px-4 pt-1 pb-bar typing:hidden",
         className
       )}
     >

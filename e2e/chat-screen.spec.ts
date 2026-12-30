@@ -60,10 +60,11 @@ test.describe("on a phone", () => {
       const form = await page.locator("form").boundingBox()
       return (form?.y ?? 0) + (form?.height ?? 0)
     }
+    // Typing hides the tab bar, so the composer settles at the bottom; growing must not move it from there.
+    const field = page.getByRole("textbox", { name: "Message" })
+    await field.focus()
     const before = await bottom()
-    await page
-      .getByRole("textbox", { name: "Message" })
-      .fill("one\ntwo\nthree\nfour")
+    await field.fill("one\ntwo\nthree\nfour")
     expect(await bottom()).toBe(before)
   })
 
@@ -83,6 +84,11 @@ test.describe("on a phone", () => {
       return y + height
     }
     const docked = await bottom()
+    const bar = (
+      await box(
+        page.getByRole("tablist", { name: "Chat or Files" }).locator("..")
+      )
+    ).height
 
     // At rest: + , the text and Send share one row, and the model waits out of sight.
     await expect(model).toBeHidden()
@@ -110,7 +116,8 @@ test.describe("on a phone", () => {
     await rows()
     const fullHeight = (await box(form)).height
     expect(fullHeight).toBe(90)
-    expect(await bottom()).toBe(docked)
+    // The tab bar steps aside as the field takes focus, so the composer drops into its place.
+    expect(await bottom()).toBe(docked + bar)
     await field.fill("What's the difference between these two pictures?")
     await rows()
     expect((await box(form)).height).toBeGreaterThanOrEqual(fullHeight)
@@ -259,13 +266,16 @@ test.describe("on a phone", () => {
       const form = el.closest("form") ?? el
       const bottom = () => form.getBoundingClientRect().bottom
       const before = bottom()
+      const bar = document.querySelector("[role=tablist]")?.parentElement
+      const barHeight = bar?.getBoundingClientRect().height ?? 0
       el.focus()
       const during = el.getBoundingClientRect().bottom
       await new Promise(requestAnimationFrame)
-      return { before, during, after: bottom() }
+      return { before, during, after: bottom() - barHeight }
     })
     expect(before).toBeGreaterThan(0)
     expect(during).toBeLessThan(0)
+    // The tab bar steps aside while the field has focus, so the form lands one bar lower.
     expect(after).toBe(before)
   })
 

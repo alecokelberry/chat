@@ -229,7 +229,9 @@ for (const { colorScheme, name, viewport } of pairs) {
       await expect(viewerOf(page)).toBeVisible()
       await expectAgentReady(page, "files viewer")
       await page.keyboard.press("Escape")
-      await page.keyboard.press("Escape")
+      // A phone's Files is a screen: its Chat tab leaves it, and Escape is for a computer's dialog.
+      if (phone) await page.getByRole("tab", { name: "Chat" }).click()
+      else await page.keyboard.press("Escape")
       await expect(search).toBeHidden()
       await deleteForGood(page, path)
     })
