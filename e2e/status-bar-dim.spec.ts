@@ -1,6 +1,19 @@
 // On iOS the status bar is painted from the page's top edge, not from our scrims, so it stayed light while a sheet or the drawer dimmed everything below it.
 // watchScrim (src/lib/scrim-status-bar.ts) colors it with the scrim once the sheet or drawer has settled, and back when it's gone. e2e/status-bar.ts models how iOS reads the bar.
-import { expect, openDrawer, send, signInAsDev, test } from "./session"
+import { readFileSync } from "node:fs"
+
+import {
+  expect,
+  openDrawer,
+  openFiles,
+  pick,
+  replies,
+  send,
+  settled,
+  signInAsDev,
+  test,
+  unique,
+} from "./session"
 import { statusBar, watchStatusBar } from "./status-bar"
 
 const LIGHT = "rgb(249, 248, 247)"
@@ -33,6 +46,38 @@ test("the drawer pushes the page aside with no dim, so the status bar takes the 
   await page.keyboard.press("Escape")
   await expect(drawer).toBeHidden()
   await expect.poll(() => statusBar(page)).toBe(LIGHT)
+})
+
+// The library's viewer is a plain full-screen dialog whose own scrim lies under it: nothing of the page shows, so the bar and Safari's toolbar keep the page color (the dimmed band above it, found in the Simulator).
+test("a photo opened from Files leaves the status bar in the page color", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { value: true })
+  })
+  await watchStatusBar(page)
+  await signInAsDev(page, "299")
+  await pick(page, [
+    {
+      name: `Canyon-${unique("f").slice(2)}.jpg`,
+      mimeType: "image/jpeg",
+      buffer: readFileSync("e2e/fixtures/small.jpg"),
+    },
+  ])
+  await send(page, unique("Photo"))
+  await expect(replies(page)).toHaveText([/Done\.$/])
+  await page.evaluate(
+    () =>
+      document.activeElement instanceof HTMLElement &&
+      document.activeElement.blur()
+  )
+  const files = await openFiles(page)
+  await files.locator("img").first().tap()
+  await expect(page.locator("[data-viewer]")).toBeVisible()
+  // The dim, if there is one, lands once the open has settled: the bar being light before that proves nothing.
+  await settled(page)
+  await page.evaluate(() => new Promise((done) => setTimeout(done, 600)))
+  expect(await statusBar(page)).toBe(LIGHT)
 })
 
 test.describe("in dark", () => {

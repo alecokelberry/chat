@@ -1,9 +1,14 @@
-// Files, opened alone from the sidebar's Files row: every image and document attached to a question, newest first, images as a grid
-// under "Images" and documents as a list under "Documents". The Files dialog (files-dialog.tsx) holds the tab and name.
-// Pages load as the list's end scrolls into view. The dialog loads this apart, when Files opens.
+// Files, opened alone from the sidebar's Files row or a phone's Files tab: every image and document attached to a question, newest first, images as a grid
+// under "Images" and documents as a list under "Documents". files-dialog.tsx (a computer's dialog, a phone's screen) holds the tab and name.
+// Pages load as the list's end scrolls into view. It loads apart, when Files opens.
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { useSearch } from "@tanstack/react-router"
-import { FileTextIcon, ImageOffIcon, SearchIcon } from "lucide-react"
+import {
+  FileTextIcon,
+  ImageOffIcon,
+  ListFilterIcon,
+  SearchIcon,
+} from "lucide-react"
 
 import { useChatList } from "@/components/chat/chat-list"
 import {
@@ -14,6 +19,13 @@ import {
 import { Button } from "@/components/ui/button"
 import { AttachmentName } from "@/components/ui/attachment"
 import { DialogClose } from "@/components/ui/dialog"
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu"
 import { searchFill } from "@/components/ui/field-box"
 import { Input } from "@/components/ui/input"
 import { Spinner } from "@/components/ui/spinner"
@@ -31,6 +43,7 @@ import {
 import { getLibrary, indexOlderChats, NAME_MAX } from "@/lib/chat/list"
 import { relativeTime } from "@/lib/chat/relative-time"
 import { previewLibrary } from "@/lib/dev/worst-case"
+import { usePhone } from "@/lib/media"
 import { cn } from "@/lib/utils"
 
 type Query = Omit<LibraryQuery, "cursor">
@@ -84,47 +97,130 @@ export default function LibraryFiles({
   }, [])
   const bare = empty && catching === "done"
   const query: Query = { tab, name }
+  const phone = usePhone() === true
+  // A phone's Search button opens the name field under the title; a name already typed keeps it there.
+  const [searching, setSearching] = useState(name !== "")
+  const [tapped, setTapped] = useState(false)
+  const pickTab = (value: string | null) => {
+    const picked = oneOf(LIBRARY_TABS, value)
+    if (picked !== undefined) onTab(picked)
+  }
+  const results = (
+    <div className="pb-3">
+      <div className="pb-safe">
+        <Results
+          key={JSON.stringify(query)}
+          query={query}
+          indexed={indexed}
+          catching={catching}
+          onBare={setEmpty}
+          onLeave={onLeave}
+        />
+      </div>
+    </div>
+  )
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 px-3 pt-3 pb-2">
-        {!bare && <NameSearch name={name} onChange={onName} />}
-        {/* A computer has Escape. */}
-        <DialogClose glass className="ms-auto pointer-fine:hidden" />
-      </div>
-      <Tabs
-        value={tab}
-        onValueChange={(value) => {
-          const picked = oneOf(LIBRARY_TABS, value)
-          if (picked !== undefined) onTab(picked)
-        }}
-        className="min-h-0 flex-1"
-      >
-        {!bare && (
-          <div className="px-3 pb-2">
-            <TabsList aria-label="Show">
-              {LIBRARY_TABS.map((key) => (
-                <TabsTrigger key={key} value={key}>
-                  {TABS[key].label}
-                </TabsTrigger>
-              ))}
-            </TabsList>
+      {phone ? (
+        <>
+          <div className="flex items-center justify-end gap-2 px-3 pt-3">
+            {!bare && (
+              <>
+                <Button
+                  variant="glass"
+                  size="glass"
+                  aria-label="Search"
+                  aria-pressed={searching}
+                  onClick={() => {
+                    // Closing the field also drops its text, so the list never stays filtered by a name that can't be seen.
+                    if (searching) onName("")
+                    setSearching(!searching)
+                    setTapped(true)
+                  }}
+                >
+                  <SearchIcon aria-hidden />
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger
+                    render={
+                      <Button
+                        variant="glass"
+                        size="glass"
+                        aria-label="Filter"
+                      />
+                    }
+                  >
+                    <ListFilterIcon aria-hidden />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuRadioGroup value={tab} onValueChange={pickTab}>
+                      {LIBRARY_TABS.map((key) => (
+                        <DropdownMenuRadioItem
+                          key={key}
+                          value={key}
+                          closeOnSelect
+                        >
+                          {TABS[key].label}
+                        </DropdownMenuRadioItem>
+                      ))}
+                    </DropdownMenuRadioGroup>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            )}
           </div>
-        )}
-        <TabsContent value={tab} className="min-h-0 flex-1 overflow-y-auto">
-          <div className="pb-3">
-            <div className="pb-safe">
-              <Results
-                key={JSON.stringify(query)}
-                query={query}
-                indexed={indexed}
-                catching={catching}
-                onBare={setEmpty}
-                onLeave={onLeave}
-              />
+          <p
+            aria-hidden
+            className="px-3 pt-2 pb-3 text-3xl font-medium"
+            data-slot="files-title"
+          >
+            Files
+          </p>
+          {!bare && searching && (
+            <div className="flex px-3 pb-2">
+              <NameSearch name={name} onChange={onName} focus={tapped} />
             </div>
-          </div>
-        </TabsContent>
-      </Tabs>
+          )}
+        </>
+      ) : (
+        <div className="flex items-center gap-2 px-3 pt-3 pb-2">
+          {!bare && <NameSearch name={name} onChange={onName} />}
+          {/* A computer has Escape. */}
+          <DialogClose glass className="ms-auto pointer-fine:hidden" />
+        </div>
+      )}
+      {phone ? (
+        // The filter menu picks the tab, so there is no list of tabs and no panel to name.
+        <div className="min-h-0 flex-1 overflow-y-auto">{results}</div>
+      ) : (
+        <Tabs value={tab} onValueChange={pickTab} className="min-h-0 flex-1">
+          {!bare && (
+            <div className="px-3 pb-2">
+              <TabsList aria-label="Show">
+                {LIBRARY_TABS.map((key) => (
+                  <TabsTrigger key={key} value={key}>
+                    {TABS[key].label}
+                  </TabsTrigger>
+                ))}
+              </TabsList>
+            </div>
+          )}
+          <TabsContent value={tab} className="min-h-0 flex-1 overflow-y-auto">
+            <div className="pb-3">
+              <div className="pb-safe">
+                <Results
+                  key={JSON.stringify(query)}
+                  query={query}
+                  indexed={indexed}
+                  catching={catching}
+                  onBare={setEmpty}
+                  onLeave={onLeave}
+                />
+              </div>
+            </div>
+          </TabsContent>
+        </Tabs>
+      )}
     </div>
   )
 }
@@ -197,12 +293,19 @@ function Results({
 function NameSearch({
   name,
   onChange,
+  focus = false,
 }: {
   name: string
   onChange: (name: string) => void
+  /** Takes focus as it appears: only after the person tapped Search, since a field focused on its own would raise the keyboard. */
+  focus?: boolean
 }) {
   const [typed, setTyped] = useState(name)
   const [sent, setSent] = useState(name)
+  const field = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (focus) field.current?.focus()
+  }, [focus])
   if (name !== sent) {
     setSent(name)
     setTyped(name)
@@ -221,6 +324,7 @@ function NameSearch({
       <Input
         type="search"
         aria-label="Search files"
+        ref={field}
         autoCapitalize="none"
         autoCorrect="off"
         spellCheck={false}

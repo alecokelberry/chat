@@ -146,9 +146,7 @@ test.describe(() => {
   }) => {
     await signInAsDev(page)
     await hydrated(page)
-    const files = page
-      .getByRole("button", { name: "Files", exact: true })
-      .and(page.locator(":visible"))
+    const files = page.getByRole("button", { name: "Files", exact: true })
     await expect(files).toBeVisible()
     await settled(page)
     await context.clearCookies()

@@ -8,15 +8,9 @@ import {
   useState,
   type ReactNode,
 } from "react"
-import {
-  Link,
-  ScriptOnce,
-  useNavigate,
-  useSearch,
-} from "@tanstack/react-router"
+import { Link, ScriptOnce, useNavigate } from "@tanstack/react-router"
 import { EllipsisIcon, FilesIcon, Trash2Icon } from "lucide-react"
 
-import type { FilesSeed } from "@/lib/chat/library-items"
 import {
   AccountButton,
   AccountRow,
@@ -31,10 +25,11 @@ import {
 } from "@/components/chat/selection-header"
 import { useChatList, type ChatRef } from "@/components/chat/chat-list"
 import {
-  createFilesController,
   FilesDialog,
+  FilesScreen,
   preloadFiles,
 } from "@/components/library/files-dialog"
+import { useFiles } from "@/components/library/use-files"
 import {
   createSearchController,
   SearchButton,
@@ -96,6 +91,7 @@ import type { Customize } from "@/lib/ai/style"
 import { textDirection } from "@/lib/direction"
 import { cn } from "@/lib/utils"
 import { usePhone } from "@/lib/media"
+import { TabBar } from "@/components/ui/tab-bar"
 import { saveSidebarCollapsed } from "@/lib/sidebar"
 import type { ChatSummary } from "@/lib/chat/store"
 
@@ -159,22 +155,8 @@ export function ChatSidebar({
   // A phone turned sideways passes the computer breakpoint, which hides the drawer without telling it: reset, or it reopens on the way back.
   if (phone === false && open) close()
   const [search] = useState(createSearchController)
-  const [files] = useState(createFilesController)
-  const [filesOpen, setFilesOpen] = useState(false)
-  // A /library link arrives as ?find=files&tab=&q=: open Files with them, then clear the address.
-  const { find, tab, q } = useSearch({ from: "/_app" })
-  const [seed, setSeed] = useState<FilesSeed>()
-  useEffect(() => {
-    if (find !== "files") return
-    // oxlint-disable-next-line react/set-state-in-effect -- the link is read once, then leaves the address
-    setSeed({ tab, q })
-    void files.open()
-    void navigate({
-      to: ".",
-      search: (prev) => ({ data: prev.data }),
-      replace: true,
-    })
-  }, [find, tab, q, files, navigate])
+  const { files, filesOpen, screen, setScreen, seed, setSeed, setDialogOpen } =
+    useFiles(phone)
   const [settings] = useState(createSettingsController)
   const trigger = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -243,37 +225,36 @@ export function ChatSidebar({
         onOpenChangeComplete={setOpened}
       >
         <SidebarDrawerOutlet className="relative flex min-w-0 flex-1 flex-col">
-          <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
-            <ScriptOnce>{EARLY_TAP}</ScriptOnce>
-            <SidebarDrawerTrigger
-              id={TRIGGER_ID}
-              ref={trigger}
-              className="pointer-events-auto"
+          <div className="relative flex min-h-0 flex-1 flex-col">
+            <div inert={screen} className="flex min-h-0 flex-1 flex-col">
+              <header className="pointer-events-none relative z-10 box-content flex h-header shrink-0 items-center gap-2 px-4 pt-safe md:hidden">
+                <ScriptOnce>{EARLY_TAP}</ScriptOnce>
+                <SidebarDrawerTrigger
+                  id={TRIGGER_ID}
+                  ref={trigger}
+                  className="pointer-events-auto"
+                />
+                <div id={HEADER_END} className="pointer-events-auto ms-auto" />
+              </header>
+              {children}
+            </div>
+            <FilesScreen
+              open={screen}
+              seed={seed}
+              close={() => {
+                setScreen(false)
+                setSeed(undefined)
+              }}
             />
-            <div id={HEADER_END} className="pointer-events-auto ms-auto" />
-          </header>
-          {children}
+          </div>
+          <PhoneTabs show={phone === true} files={screen} onFiles={setScreen} />
         </SidebarDrawerOutlet>
         {phone === true && (
           <SidebarDrawerContent title="Chats">
-            {/* The same space whether selecting or not, so the list never moves: selection's header sits over the spacer through a portal (SelectionHeader), and the Files row only hides. */}
+            {/* Selection's header sits over this spacer through a portal (SelectionHeader), so starting it never moves the list. */}
             <div className="relative shrink-0 bg-background">
               <div aria-hidden className="h-sidebar-header" />
               <div ref={setSlot} className="absolute inset-x-0 top-0 z-20" />
-              <div
-                className={cn(
-                  "relative z-10 flex flex-col gap-1 bg-background px-2.5 pb-1",
-                  selected !== null && "invisible"
-                )}
-                inert={selected !== null}
-              >
-                <FilesRow
-                  files={files}
-                  open={filesOpen}
-                  tooltip={false}
-                  onClick={close}
-                />
-              </div>
             </div>
             <ChatList
               chats={chats}
@@ -318,9 +299,10 @@ export function ChatSidebar({
       />
       <FilesDialog
         controller={files}
-        onOpenChange={setFilesOpen}
+        onOpenChange={setDialogOpen}
         seed={seed}
         onSeedUsed={() => setSeed(undefined)}
+        hidden={phone !== false}
       />
       <SettingsDialog
         controller={settings}
@@ -383,16 +365,33 @@ function NewChatLink() {
 }
 
 /** The "Files" row under New Chat: opens Files alone, and stays lit while it is open. */
+/** The phone's one Chat and Files bar; a computer has none. */
+function PhoneTabs({
+  show,
+  files,
+  onFiles,
+}: {
+  show: boolean
+  files: boolean
+  onFiles: (open: boolean) => void
+}) {
+  if (!show) return null
+  return (
+    <TabBar
+      value={files ? "files" : "chat"}
+      onValueChange={(next) => onFiles(next === "files")}
+    />
+  )
+}
+
 function FilesRow({
   files,
   open,
   tooltip,
-  onClick,
 }: {
   files: DialogController
   open: boolean
   tooltip: boolean
-  onClick?: () => void
 }) {
   return (
     <Tooltip disabled={!tooltip}>
@@ -402,10 +401,7 @@ function FilesRow({
             variant="nav"
             aria-current={open ? "true" : undefined}
             onPointerEnter={preloadFiles}
-            onClick={() => {
-              onClick?.()
-              void files.open()
-            }}
+            onClick={() => void files.open()}
           />
         }
       >

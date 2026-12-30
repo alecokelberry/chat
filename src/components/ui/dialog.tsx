@@ -1,6 +1,6 @@
 // Dialog: ui-sdk's dialog as a raised panel, a sheet from the bottom on a touch phone. It appears at once (keyboard actions never animate, DESIGN.md › Motion); only the scrim fades.
 // A phone sheet floats 8px inside the screen's edges (sheet-float) and moves only by ui-sdk's own translate; `edge` (the chat's image viewer) and `full` (the library's) stay edge to edge, so a photo's corners aren't cut, with the fill carried below (sheet-bleed).
-// `screen` makes the phone's sheet a whole screen instead (no handle, corners or dim, since no page shows behind it; Search): data-screen tells the status bar not to dim.
+// `screen` makes the phone's sheet a whole screen instead (no handle, corners or dim, since no page shows behind it; Search); `full` (the library's viewers, always a plain full-screen dialog) covers the page too: data-screen tells the status bar not to dim, on any presentation.
 import type * as React from "react"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
 import {
@@ -62,6 +62,10 @@ const sheetSize = (fit: boolean, screen: boolean) =>
       ? "data-[presentation=sheet]:sheet-screen"
       : "data-[presentation=sheet]:sheet-tall"
 
+/** `data-screen` marks a surface that covers the whole page (Search's sheet, the library's full-screen viewers), so the status bar keeps the page color under it instead of dimming. */
+const wholeScreen = (screen: boolean, full: boolean) =>
+  screen || full ? "" : undefined
+
 const sheetShape = (full: boolean, edge: boolean, screen: boolean) =>
   screen
     ? null
@@ -101,7 +105,7 @@ function DialogContent({
           sheetShape(full, edge, screen),
           className
         )}
-        data-screen={screen ? "" : undefined}
+        data-screen={wholeScreen(screen, full)}
         {...props}
       >
         {children}

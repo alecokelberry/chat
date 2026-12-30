@@ -301,13 +301,20 @@ export async function expectFillsScreen(locator: Locator) {
 /** Taps `item` once the sheet has finished sliding up: Playwright's own tap scrolls first, which the sheet reads as a swipe. */
 /** Scrolls the drawer list to its end (rows there clear the bottom bar, which `scrollIntoViewIfNeeded` would leave them under) when `atEnd`, then waits for `row` to stop moving, so a long press lands on it. */
 export async function restRow(row: Locator, atEnd: boolean) {
-  if (atEnd)
+  if (atEnd) {
+    // The oldest seeded chat sits at the end, behind "Show more" once other specs have added chats.
+    const more = row
+      .page()
+      .getByRole("dialog", { name: "Chats" })
+      .getByRole("button", { name: "Show more" })
+    if ((await more.count()) > 0) await more.click()
     await row.evaluate((el) => {
       let parent = el.parentElement
       while (parent !== null && parent.scrollHeight <= parent.clientHeight)
         parent = parent.parentElement
       parent?.scrollTo(0, parent.scrollHeight)
     })
+  }
   let top = -1
   await expect
     .poll(async () => {
@@ -514,27 +521,33 @@ export async function deleteChatAt(page: Page, path: string) {
   await page.getByRole("menu").getByRole("menuitem", { name: "Delete" }).click()
 }
 
-/** Search's dialog. */
+/** Files: a computer's dialog, or a phone's screen in the shell (a region). */
 export const filesDialog = (page: Page) =>
-  page.getByRole("dialog", { name: "Files" })
+  page
+    .getByRole("dialog", { name: "Files" })
+    .or(page.getByRole("region", { name: "Files" }))
 
-/** Opens Files from the sidebar's "Files" row (a phone opens the drawer first) and returns the dialog. */
+/** Opens Files from the sidebar's "Files" row, or on a phone from the tab bar's Files tab, and returns the dialog. */
 export async function openFiles(page: Page) {
   await hydrated(page)
-  const trigger = page.locator("#sidebar-trigger")
-  if (await trigger.isVisible()) await trigger.click()
-  await page
-    .getByRole("button", { name: "Files", exact: true })
-    .and(page.locator(":visible"))
-    .click()
+  const tab = page.getByRole("tab", { name: "Files", exact: true })
+  // A phone is narrower than 48rem; a window just resized to one takes a moment to swap the row for the tab.
+  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  if (phone) await expect(tab).toBeVisible()
+  if (phone) await tab.click()
+  else
+    await page
+      .getByRole("button", { name: "Files", exact: true })
+      .and(page.locator(":visible"))
+      .click()
   const dialog = filesDialog(page)
   await expect(dialog).toBeVisible()
   return dialog
 }
 
-/** The full-screen dialog (image viewer or reader) opened over Search. */
+/** The full-screen dialog (image viewer or reader) opened over Files. */
 export const viewerOf = (page: Page) =>
-  page.getByRole("dialog").and(page.locator("[data-nested]"))
+  page.getByRole("dialog").and(page.locator("[data-viewer]"))
 
 /** Waits for a closed dialog's history entry to go (Back after Escape would otherwise race a navigation). */
 export async function overlaysGone(page: Page) {

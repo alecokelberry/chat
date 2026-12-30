@@ -25,32 +25,13 @@ test("a title uses the whole row on touch", async ({ page }) => {
   expect(gap).toBeCloseTo(8, 0)
 })
 
-// Rows scroll up under the Files row, so it must not be see-through.
-test("the Files row has the drawer's own background", async ({ page }) => {
-  await signInAsOwner(page)
-  await page.getByRole("button", { name: "Open sidebar" }).tap()
-  const drawer = page.getByRole("dialog", { name: "Chats" })
-  // The row's wrapper and the column holding it, which paints the drawer.
-  const fills = await drawer
-    .getByRole("button", { name: "Files" })
-    .evaluate((files) => {
-      const wrap = files.parentElement
-      const column = wrap?.parentElement
-      if (!wrap || !column) throw new Error("The Files row has no wrapper")
-      return [wrap, column].map((el) => getComputedStyle(el).backgroundColor)
-    })
-  expect(fills[0]).not.toBe("rgba(0, 0, 0, 0)")
-  expect(fills[0]).toBe(fills[1])
-})
-
-// DESIGN.md: rows in the phone drawer are 17px type on 44px rows (a title, the Files row, Show more).
+// DESIGN.md: rows in the phone drawer are 17px type on 44px rows (a title, Show more).
 test("the drawer's rows are 17px on 44px", async ({ page }) => {
   await signInAsOwner(page)
   await page.getByRole("button", { name: "Open sidebar" }).tap()
   const drawer = page.getByRole("dialog", { name: "Chats" })
   const rows = [
     drawer.getByRole("link").first(),
-    drawer.getByRole("button", { name: "Files" }),
     drawer.getByRole("button", { name: "Show more" }),
   ]
   for (const row of rows) {

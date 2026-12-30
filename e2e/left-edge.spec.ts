@@ -21,9 +21,13 @@ const textLeft = (target: Locator) =>
 const boxLeft = (target: Locator) =>
   target.evaluate((el) => el.getBoundingClientRect().left)
 
-// The drawer's New Chat and avatar are round buttons in its bottom bar, so only the column has them on the line, and the drawer lists chats with no day labels, so only the column has "Older".
+// The drawer's New Chat and avatar are round buttons in its bottom bar, and its Files is the tab bar's, so only the computer's column has them on the line, and the drawer lists chats with no day labels, so only the column has "Older".
 async function expectOneLine(scope: Locator, { column = true } = {}) {
   const row = scope.getByRole("link", { name: "Seeded for an agent" })
+  // Other specs in the same run add chats, which can push the seeded one behind "Show more".
+  await expect(scope.getByRole("link").first()).toBeVisible()
+  const more = scope.getByRole("button", { name: "Show more" })
+  if ((await more.count()) > 0) await more.click()
   await expect(row).toBeVisible()
   const line = await textLeft(row)
   const near = (value: number) => expect(value).toBeCloseTo(line, 0)
@@ -32,15 +36,14 @@ async function expectOneLine(scope: Locator, { column = true } = {}) {
   near(
     await textLeft(scope.getByRole("button", { name: "Chats", exact: true }))
   )
-  for (const icon of [
-    ...(column
-      ? [
-          scope.getByRole("link", { name: "New Chat" }).locator("svg").first(),
-          scope.locator("[data-slot=avatar]"),
-        ]
-      : []),
-    scope.getByRole("button", { name: "Files" }).locator("svg").first(),
-  ])
+  const icons = column
+    ? [
+        scope.getByRole("link", { name: "New Chat" }).locator("svg").first(),
+        scope.locator("[data-slot=avatar]"),
+        scope.getByRole("button", { name: "Files" }).locator("svg").first(),
+      ]
+    : []
+  for (const icon of icons)
     expect(Math.abs((await boxLeft(icon)) - line)).toBeLessThanOrEqual(
       TOLERANCE
     )

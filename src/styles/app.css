@@ -47,6 +47,24 @@
 /* An empty composer with no focus inside and no model list open: the phone shows it as one row. */
 @custom-variant resting (&[data-resting]:not(:focus-within, :has([aria-label^="Model"][aria-expanded="true"])));
 @custom-variant resting-in (:where(form[data-resting]:not(:focus-within, :has([aria-label^="Model"][aria-expanded="true"]))) &);
+/* A text field has focus on a touch screen: the keyboard is rising or up. Focus moves with the keyboard, unlike ui-sdk's data-keyboard, which clears a beat after it closes. */
+@custom-variant typing {
+  @media (pointer: coarse) {
+    :root:has(
+        textarea:focus,
+        input:not(
+            [type="checkbox"],
+            [type="radio"],
+            [type="button"],
+            [type="submit"],
+            [type="file"]
+          ):focus
+      )
+      & {
+      @slot;
+    }
+  }
+}
 @custom-variant keyboard (&:where(:root:not([data-pointer]) *));
 /* ui-sdk keeps the row a finger tapped highlighted, which read as stuck on an iPhone. */
 @custom-variant highlighted (&[data-highlighted]:where(:root:not([data-pointer="touch"]) *));
@@ -935,6 +953,20 @@
   [data-sd-animate],
   [data-sd-animate-marker]::marker {
     animation: none;
+  }
+}
+
+/* The name that pops up over a tapped tab-bar tab: it grows from the tab, by opacity and scale only. */
+@keyframes tab-tip-in {
+  from {
+    opacity: 0;
+    scale: 0.85;
+  }
+}
+.tab-tip {
+  transform-origin: bottom center;
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tab-tip-in var(--duration-base) var(--ease-spring);
   }
 }
 

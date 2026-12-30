@@ -182,7 +182,11 @@ export function LibraryViewer({
         if (!open) onClose()
       }}
     >
-      <DialogContent full initialFocus="[data-slot=carousel-viewport]">
+      <DialogContent
+        full
+        data-viewer=""
+        initialFocus="[data-slot=carousel-viewport]"
+      >
         {item !== undefined && at !== null && (
           <>
             <Bar item={item} onClose={onClose} onLeave={onLeave}>
@@ -264,7 +268,7 @@ export function DocumentReader({
         if (!open) onClose()
       }}
     >
-      <DialogContent full>
+      <DialogContent full data-viewer="">
         {item !== null && (
           <>
             <Bar item={item} onClose={onClose} onLeave={onLeave}>
