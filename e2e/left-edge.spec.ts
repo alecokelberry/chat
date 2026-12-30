@@ -21,7 +21,7 @@ const textLeft = (target: Locator) =>
 const boxLeft = (target: Locator) =>
   target.evaluate((el) => el.getBoundingClientRect().left)
 
-// The drawer's New Chat and avatar are round buttons in its bottom bar and its Files is the tab bar's, so only the computer's column has them on the line.
+// The drawer's New Chat and avatar are round buttons in its bottom bar, and its Files is the tab bar's, so only the computer's column has them on the line, and the drawer lists chats with no day labels, so only the column has "Older".
 async function expectOneLine(scope: Locator, { column = true } = {}) {
   const row = scope.getByRole("link", { name: "Seeded for an agent" })
   // Other specs in the same run add chats, which can push the seeded one behind "Show more".
@@ -31,7 +31,7 @@ async function expectOneLine(scope: Locator, { column = true } = {}) {
   await expect(row).toBeVisible()
   const line = await textLeft(row)
   const near = (value: number) => expect(value).toBeCloseTo(line, 0)
-  for (const label of ["Pinned", "Older"])
+  for (const label of column ? ["Pinned", "Older"] : ["Pinned"])
     near(await textLeft(scope.getByRole("heading", { name: label })))
   near(
     await textLeft(scope.getByRole("button", { name: "Chats", exact: true }))

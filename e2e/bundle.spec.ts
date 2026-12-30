@@ -41,7 +41,8 @@ const KB = 1024
 // The Budget page's removal (Dec 23) brought them down: sign-in 277, a new chat 401, a saved chat 693 (measured 274.5, 397.4 and 689.0).
 // Dec 26, tightened after the code highlighter moved to a Worker and the redesign was undone: sign-in 274, a new chat 399, a saved chat 665 (measured 269.7, 394.8 and 660.0).
 // Dec 29, selecting chats in the phone drawer (#686): a new chat 399 to 402 and a saved chat 665 to 668 (measured 400.9 and 666.8 with main's composer change: the round Checkbox, the selection header and its menu, which the drawer holds from the first load).
-// Dec 29, the phone's Chat and Files tab bar (#682): ui-sdk's Tabs and its indicator join every signed-in first load, since the bar is on screen at once: a new chat 399 to 403 (measured 401.4, main 398.2), a saved chat 665 to 669. Together with selecting chats (measured 405.5 for a new chat): a new chat 407, a saved chat 673.
+// Dec 29, the phone's Chat and Files tab bar (#682): ui-sdk's Tabs and its indicator join every signed-in first load, since the bar is on screen at once: a new chat 399 to 403 (measured 401.4, main 398.2), a saved chat 665 to 669. Together with selecting chats (measured 405.7 and 671.5): a new chat 407, a saved chat 673.
+// Dec 30, one Chats heading in the phone drawer (#687) and the background flush (#686): a new chat 402 to 403 (measured 402.1, 73 bytes over).
 const budgets = {
   "sign-in": 274,
   "a new chat": 407,

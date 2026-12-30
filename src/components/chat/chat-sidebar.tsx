@@ -261,6 +261,7 @@ export function ChatSidebar({
               limit={opened ? undefined : FIRST_SCREEN}
               onPick={close}
               clearBar
+              oneList
               selection={{ selected, onChange: setSelected, slot }}
             />
             <SidebarBar
@@ -439,12 +440,15 @@ function ChatList({
   limit,
   onPick,
   clearBar = false,
+  oneList,
   selection,
 }: {
   chats: ChatSummary[]
   limit?: number
   onPick?: () => void
   clearBar?: boolean
+  /** The chats below Pinned as one list with no day labels (Today, Yesterday…), as the phone drawer shows them. */
+  oneList?: boolean
   /** The phone drawer's selection mode (src/lib/chat/selection.ts); left out on a computer. */
   selection?: Selection
 }) {
@@ -562,11 +566,7 @@ function ChatList({
               </DropdownMenu>
             }
           >
-            {dated.map((group) => (
-              <ChatGroup key={group.label} label={group.label}>
-                {rows(group.chats)}
-              </ChatGroup>
-            ))}
+            <DatedChats groups={dated} oneList={oneList} rows={rows} />
             {more && (
               <div className="px-1.5 py-0.5">
                 <div className="mx-1">
@@ -606,13 +606,39 @@ function rowSelection(selection: Selection | undefined, id: string) {
   }
 }
 
+/** The chats below Pinned: under day labels, or as one list when the list has none. */
+function DatedChats({
+  groups,
+  oneList,
+  rows,
+}: {
+  groups: { label: string; chats: ChatSummary[] }[]
+  oneList?: boolean
+  rows: (chats: ChatSummary[]) => ReactNode
+}) {
+  if (oneList === true)
+    return <ChatGroup>{rows(groups.flatMap((group) => group.chats))}</ChatGroup>
+  return groups.map((group) => (
+    <ChatGroup key={group.label} label={group.label}>
+      {rows(group.chats)}
+    </ChatGroup>
+  ))
+}
+
+/** A day's chats under its label, or (no label) the chats of a list that has no day labels. */
 function ChatGroup({
   label,
   children,
 }: {
-  label: string
+  label?: string
   children: ReactNode
 }) {
+  if (label === undefined)
+    return (
+      <div className="px-1.5 py-0.5">
+        <SidebarMenu>{children}</SidebarMenu>
+      </div>
+    )
   return (
     <SidebarGroup label={label}>
       <SidebarMenu>{children}</SidebarMenu>
