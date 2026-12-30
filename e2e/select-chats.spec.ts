@@ -191,16 +191,20 @@ test("Undo after deleting one chat from the open drawer restores it and keeps th
 }) => {
   await twoChats(page)
   const drawer = await openDrawer(page)
-  const rows = drawer.getByRole("link", { name: TITLE })
-  const before = await rows.count()
-  await longPress(page, rows.first())
+  // One chat by its address, not by a count: other tests start and delete chats of Dev's meanwhile.
+  const href = await drawer
+    .getByRole("link", { name: TITLE })
+    .first()
+    .getAttribute("href")
+  const row = drawer.locator(`a[href="${href}"]`)
+  await longPress(page, row)
   const menu = page.getByRole("menu")
   await tapInSheet(menu, menu.getByRole("menuitem", { name: "Delete" }))
   const toasts = page.getByRole("region", { name: "Notifications" })
   await expect(toasts).toContainText("Chat deleted")
-  await expect(rows).toHaveCount(before - 1)
+  await expect(row).toHaveCount(0)
   await toasts.getByRole("button", { name: "Undo" }).tap()
-  await expect(rows).toHaveCount(before)
+  await expect(row).toHaveCount(1)
   await expect(drawer).toBeVisible()
 })
 
