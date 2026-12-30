@@ -17,6 +17,14 @@ import {
   unique,
 } from "./session"
 
+/** A Dev account of this test's own (3 digits, apart from the workers' 0 to 15 and the screenshots' 100s): these tests send chats and files, which would otherwise pile onto the shared list that other specs' seeded rows sit in, in every run and burn-in repeat. */
+function ownAccount() {
+  const { title, repeatEachIndex, retry } = test.info()
+  let hash = 0
+  for (const char of title) hash = (hash * 31 + char.charCodeAt(0)) % 50
+  return String(400 + hash * 10 + ((repeatEachIndex * 2 + retry) % 10))
+}
+
 /** Sending leaves the composer focused, which hides the bar (a keyboard is up): let go of it. */
 async function letGo(page: Page) {
   await page.evaluate(() => {
@@ -68,7 +76,7 @@ test.describe("at 390", () => {
   test("sits under the composer on a new chat and a saved one, and the drawer has no Files row", async ({
     page,
   }) => {
-    await signInAsDev(page)
+    await signInAsDev(page, ownAccount())
     await hydrated(page)
     await expectBarUnder(page)
     await send(page, unique("Tab bar"))
@@ -81,7 +89,7 @@ test.describe("at 390", () => {
   test("Files is a screen above the one bar, which never moves, and Chat closes it", async ({
     page,
   }) => {
-    await signInAsDev(page)
+    await signInAsDev(page, ownAccount())
     await sendAFile(page)
     const bars = page.getByRole("tablist", { name: "Chat or Files" })
     const rest = await boxOf(bars)
@@ -161,7 +169,7 @@ test.describe("at 390", () => {
   })
 
   test("the filter picks what Files shows", async ({ page }) => {
-    await signInAsDev(page)
+    await signInAsDev(page, ownAccount())
     await sendAFile(page)
     await page.getByRole("tab", { name: "Files", exact: true }).tap()
     const files = filesDialog(page)
@@ -174,7 +182,7 @@ test.describe("at 390", () => {
   })
 
   test("closing Search clears the name it filtered by", async ({ page }) => {
-    await signInAsDev(page)
+    await signInAsDev(page, ownAccount())
     await sendAFile(page)
     await page.getByRole("tab", { name: "Files", exact: true }).tap()
     const files = filesDialog(page)
