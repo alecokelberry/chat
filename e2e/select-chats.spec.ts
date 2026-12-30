@@ -87,8 +87,7 @@ test("a row keeps its size when selecting starts, and takes quick taps", async (
 }) => {
   await signInAsDev(page)
   const drawer = await openDrawer(page)
-  // The pinned row stays on screen however many chats other specs add to the shared list.
-  const title = "Seeded pinned"
+  const title = "Seeded for an agent"
   const measure = (row: Locator) =>
     row.evaluate((el) => {
       const box = el.getBoundingClientRect()
@@ -112,9 +111,6 @@ test("Chats stays open while selecting, and what is ticked is what Delete takes"
   await signInAsDev(page)
   const drawer = await startSelecting(page, "Seeded pinned")
   await drawer.getByRole("button", { name: "Chats", exact: true }).click()
-  // Chats other specs add in the same run can push the seeded one behind "Show more".
-  const more = drawer.getByRole("button", { name: "Show more" })
-  if ((await more.count()) > 0) await more.click()
   await expect(
     drawer.getByRole("checkbox", { name: "Seeded for an agent" })
   ).toBeVisible()
@@ -237,7 +233,7 @@ for (const [where, title] of [
   })
 }
 
-// Starting and ending selection shows the header over the top spacer, which must not move or resize the list (it would jump, and scrolled to its end leave the last row under the bar). The list's own box is compared, since other tests add and delete Dev's chats and so move rows inside it.
+// Starting and ending selection swaps the Files row for the header, which must not move or resize the list (it would jump, and scrolled to its end leave the last row under the bar). The list's own box is compared, since other tests add and delete Dev's chats and so move rows inside it.
 test("the list keeps its place when selection starts and ends", async ({
   page,
 }) => {
