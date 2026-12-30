@@ -61,6 +61,9 @@ function focusNewPage() {
     document.getElementById("main")?.focus()
 }
 
+/** How long the toast with Undo stays: the only way back from a delete, and 5 s let a tap that just missed open the chat under it. Plain toasts keep ui-sdk's 5 s. */
+const UNDO_FOR = 10_000
+
 export function ChatListProvider({
   chats: loaded,
   children,
@@ -154,6 +157,7 @@ export function ChatListProvider({
     let undone = false
     ids.forEach((id) => waitingDelete.current.add(id))
     toast(ids.length === 1 ? "Chat deleted" : `Deleted ${ids.length} chats`, {
+      duration: UNDO_FOR,
       action: {
         label: "Undo",
         onAction: () => {

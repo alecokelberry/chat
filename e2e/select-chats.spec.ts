@@ -229,27 +229,66 @@ for (const [where, title] of [
   })
 }
 
-// Starting and ending selection swaps the Files row for the header, which must not move the list: not at the top, and not scrolled to the end (where the last row would end up under the bar).
-for (const [where, title, atEnd] of [
-  ["at the top", "Seeded pinned", false],
-  ["scrolled to the end", "Seeded a month ago", true],
-] as const) {
-  test(`rows stay put when selection starts and ends, ${where}`, async ({
-    page,
-  }) => {
-    await signInAsDev(page)
-    const drawer = await openDrawer(page)
-    const row = drawer.getByRole("link", { name: title }).first()
-    await restRow(row, atEnd)
-    const before = (await row.boundingBox())?.y
-    await longPress(page, row)
-    const menu = page.getByRole("menu")
-    await tapInSheet(menu, menu.getByRole("menuitem", { name: "Select" }))
-    const ticked = drawer.getByRole("checkbox", { name: title })
-    await expect(ticked).toBeChecked()
-    const label = ticked.locator("xpath=ancestor::label")
-    await expect.poll(async () => (await label.boundingBox())?.y).toBe(before)
-    await drawer.getByRole("button", { name: "Done" }).click()
-    await expect.poll(async () => (await row.boundingBox())?.y).toBe(before)
+// Starting and ending selection swaps the Files row for the header, which must not move or resize the list (it would jump, and scrolled to its end leave the last row under the bar). The list's own box is compared, since other tests add and delete Dev's chats and so move rows inside it.
+test("the list keeps its place when selection starts and ends", async ({
+  page,
+}) => {
+  await signInAsDev(page)
+  const drawer = await openDrawer(page)
+  const list = drawer.getByRole("group", { name: "Chat list" })
+  const before = await list.boundingBox()
+  await startSelecting(page, "Seeded pinned", drawer)
+  await expect(drawer.getByRole("status")).toHaveText("1 selected")
+  await expect.poll(() => list.boundingBox()).toEqual(before)
+  await drawer.getByRole("button", { name: "Done" }).click()
+  await expect(drawer.getByRole("status")).toHaveCount(0)
+  await expect.poll(() => list.boundingBox()).toEqual(before)
+})
+
+// The toast with Undo is the only way back from a delete, so it stays 10 s (a plain toast stays 5 s): still up and still able to undo at 7 s.
+test("the Undo toast is still up, and still undoes, 7 s after a delete", async ({
+  page,
+}) => {
+  await twoChats(page)
+  const drawer = await startSelecting(page, TITLE)
+  const rows = drawer.getByRole("checkbox", { name: TITLE })
+  const before = await rows.count()
+  await rows.nth(1).click()
+  // The page's timers are the test's, from here, so the toast's 10 s pass at once.
+  await page.clock.install()
+  await drawer.getByRole("button", { name: "Delete" }).click()
+  const toasts = page.getByRole("region", { name: "Notifications" })
+  await expect(toasts).toContainText("Deleted 2 chats")
+  await page.clock.runFor(7000)
+  await expect(toasts).toContainText("Deleted 2 chats")
+  await toasts.getByRole("button", { name: "Undo" }).tap()
+  await expect(drawer.getByRole("link", { name: TITLE })).toHaveCount(before)
+})
+
+test("the Undo toast goes after 10 s and the chats are deleted", async ({
+  page,
+}) => {
+  await twoChats(page)
+  const drawer = await startSelecting(page, TITLE)
+  const rows = drawer.getByRole("checkbox", { name: TITLE })
+  const before = await rows.count()
+  await rows.nth(1).click()
+  await drawer.getByRole("button", { name: "Delete" }).click()
+  const toasts = page.getByRole("region", { name: "Notifications" })
+  await expect(toasts).toContainText("Deleted 2 chats")
+  // Waits on the toast leaving (about 10 s), not on a fixed time.
+  await expect(page.getByText("Deleted 2 chats")).toHaveCount(0, {
+    timeout: 20000,
   })
-}
+  await expect(async () => {
+    await page.reload()
+    const after = await openDrawer(page)
+    await expect(
+      after.getByRole("link", { name: "Seeded pinned" })
+    ).toBeVisible()
+    await expect(after.getByRole("link", { name: TITLE })).toHaveCount(
+      before - 2,
+      { timeout: 500 }
+    )
+  }).toPass()
+})

@@ -257,7 +257,7 @@ export function ChatSidebar({
         {phone === true && (
           <SidebarDrawerContent title="Chats">
             {/* The same space whether selecting or not, so the list never moves: selection's header sits over the spacer through a portal (SelectionHeader), and the Files row only hides. */}
-            <div className="relative shrink-0">
+            <div className="relative shrink-0 bg-background">
               <div aria-hidden className="h-sidebar-header" />
               <div ref={setSlot} className="absolute inset-x-0 top-0 z-20" />
               <div
