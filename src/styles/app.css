@@ -618,6 +618,7 @@
     --fade-end: var(--fade-size, 1.5rem);
   }
 }
+/* keepInView in chat-actions.tsx mirrors this 3.5rem as 56px, to keep a renamed row above the fade. */
 @utility fade-size-long {
   --fade-size: 3.5rem;
 }

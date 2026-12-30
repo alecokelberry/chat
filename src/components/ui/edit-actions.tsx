@@ -1,4 +1,4 @@
-// EditActions: ✕ and ✓ at the end of a field being edited, as InputGroup buttons that keep focus in the field.
+// EditActions: ✕ and ✓ at the end of a field being edited, as InputGroup buttons that keep focus in the field. On touch the gap is 16px so their 40px touch areas (24px buttons plus 8px each side) don't overlap.
 import { CheckIcon, XIcon } from "lucide-react"
 import type * as React from "react"
 
@@ -31,7 +31,7 @@ function EditActions({
   onSave: () => void
 }) {
   return (
-    <InputGroupAddon data-slot="edit-actions">
+    <InputGroupAddon data-slot="edit-actions" className="pointer-coarse:gap-4">
       <EditAction label="Cancel" onClick={onCancel}>
         <XIcon aria-hidden />
       </EditAction>

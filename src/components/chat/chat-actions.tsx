@@ -167,7 +167,9 @@ export function RenameField({
   )
 }
 
-/** Scrolls the nearest scrolling ancestor of `el` just far enough to show all of it. */
+const FADE = 56
+
+/** Scrolls the nearest scrolling ancestor of `el` just far enough to show all of it above the list's bottom fade (3.5rem, fade-size-long), where text would look faded. */
 function keepInView(el: HTMLElement) {
   let scroller = el.parentElement
   while (
@@ -181,8 +183,8 @@ function keepInView(el: HTMLElement) {
   if (scroller === null) return
   const row = el.getBoundingClientRect()
   const view = scroller.getBoundingClientRect()
-  if (row.bottom > view.bottom)
-    scroller.scrollTop += row.bottom - view.bottom + 8
+  const limit = view.bottom - FADE - 8
+  if (row.bottom > limit) scroller.scrollTop += row.bottom - limit
   else if (row.top < view.top) scroller.scrollTop -= view.top - row.top + 8
 }
 
