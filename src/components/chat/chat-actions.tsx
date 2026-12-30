@@ -121,6 +121,15 @@ export function RenameField({
       input.select()
     }
     input.scrollLeft = coarse ? input.scrollWidth : 0
+    if (!coarse) return
+    // The keyboard shortens the drawer a little after focus, and a row in its lower half would sit under it: keep the row on screen as the viewport settles.
+    const row =
+      input.closest<HTMLElement>("[data-slot=sidebar-row-edit]") ?? input
+    const visual = window.visualViewport
+    const keep = () => keepInView(row)
+    keep()
+    visual?.addEventListener("resize", keep)
+    return () => visual?.removeEventListener("resize", keep)
   }, [])
   return (
     <>
@@ -146,6 +155,27 @@ export function RenameField({
       />
     </>
   )
+}
+
+const FADE = 56
+
+/** Scrolls the nearest scrolling ancestor of `el` just far enough to show all of it above the list's bottom fade (3.5rem, fade-size-long), where text would look faded. */
+function keepInView(el: HTMLElement) {
+  let scroller = el.parentElement
+  while (
+    scroller !== null &&
+    !(
+      scroller.scrollHeight > scroller.clientHeight &&
+      /auto|scroll/.test(getComputedStyle(scroller).overflowY)
+    )
+  )
+    scroller = scroller.parentElement
+  if (scroller === null) return
+  const row = el.getBoundingClientRect()
+  const view = scroller.getBoundingClientRect()
+  const limit = view.bottom - FADE - 8
+  if (row.bottom > limit) scroller.scrollTop += row.bottom - limit
+  else if (row.top < view.top) scroller.scrollTop -= view.top - row.top + 8
 }
 
 function OpenInNewTab({ id }: { id: string }) {

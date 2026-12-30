@@ -67,7 +67,7 @@ WCAG 2.2 AA is the floor. Lint can't check it; axe catches some, so check the re
 
 - **Focus:** a solid 2px `ring` (3.5:1 light, 3.7:1 dark) on keyboard focus only, and the same 2px for an invalid field. Never a soft glow under 3:1. `outline-hidden` keeps an outline in forced colors.
 - **Skip to content:** the first Tab on a signed-in page shows a pill at the top left that moves focus to the page's `<main id="main">` (`ui/skip-link.tsx`). A new signed-in page's `main` takes `id="main" tabIndex={-1}`.
-- **Targets:** at least 24px. Small buttons keep their look and get a bigger invisible touch area from `::after` (40px on touch screens).
+- **Targets:** at least 24px. Small buttons keep their look and get a bigger invisible touch area from `::after` (40px on touch screens); two such buttons side by side keep 16px between them there, so the areas don't overlap.
 - **Text:** every word is 4.5:1, labels and placeholders included: the quietest ink is `muted-foreground` (and `sidebar-muted` for section labels), 5.0:1 light and 5.8:1 dark. Red text on a red tint is `destructive-foreground`.
 - **Wrapping:** headings balance and paragraphs wrap pretty (`text-wrap`, set once in app.css).
 - **Transparency:** under `prefers-reduced-transparency` nothing blurs. Panels are opaque, so menus never use `backdrop-blur`. The two things that float over scrolling content are the exception, and both go opaque under it (the `reduced-transparency:` variant): glass buttons and the header's blur edge. iOS Safari doesn't support `prefers-reduced-transparency`, so on an iPhone they always blur; there is no setting for it.
