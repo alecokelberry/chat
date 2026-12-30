@@ -36,9 +36,6 @@ async function startSelecting(
   atEnd = false
 ) {
   const drawer = open ?? (await openDrawer(page))
-  // The oldest seeded chat sits at the end of the list, behind "Show more" once other specs have added chats.
-  const more = drawer.getByRole("button", { name: "Show more" })
-  if (atEnd && (await more.count()) > 0) await more.click()
   const row = drawer.getByRole("link", { name: title }).first()
   await restRow(row, atEnd)
   await longPress(page, row)
