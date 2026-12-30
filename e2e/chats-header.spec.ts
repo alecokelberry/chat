@@ -163,4 +163,21 @@ test.describe("on a phone", () => {
     await header.tap()
     await expect(firstUnpinned).toBeVisible()
   })
+
+  // The drawer reads like Claude's Recents: Pinned, then one Chats heading, and no day labels (the computer list keeps its days).
+  test("the drawer lists chats under one heading with no day labels", async ({
+    page,
+  }) => {
+    await signInAsDev(page)
+    const drawer = await openDrawer(page)
+    await expect(drawer.getByRole("heading", { name: "Pinned" })).toBeVisible()
+    await expect(
+      drawer.getByRole("button", { name: "Chats", exact: true })
+    ).toBeVisible()
+    for (const day of ["Today", "Yesterday", "Previous 7 days", "Older"])
+      await expect(drawer.getByRole("heading", { name: day })).toHaveCount(0)
+    await expect(
+      drawer.getByRole("region", { name: "Chats" }).getByRole("link")
+    ).not.toHaveCount(0)
+  })
 })
