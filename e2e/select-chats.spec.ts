@@ -112,6 +112,9 @@ test("Chats stays open while selecting, and what is ticked is what Delete takes"
   await signInAsDev(page)
   const drawer = await startSelecting(page, "Seeded pinned")
   await drawer.getByRole("button", { name: "Chats", exact: true }).click()
+  // Chats other specs add in the same run can push the seeded one behind "Show more".
+  const more = drawer.getByRole("button", { name: "Show more" })
+  if ((await more.count()) > 0) await more.click()
   await expect(
     drawer.getByRole("checkbox", { name: "Seeded for an agent" })
   ).toBeVisible()
