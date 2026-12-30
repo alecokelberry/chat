@@ -524,7 +524,10 @@ export const filesDialog = (page: Page) =>
 export async function openFiles(page: Page) {
   await hydrated(page)
   const tab = page.getByRole("tab", { name: "Files", exact: true })
-  if (await tab.isVisible()) await tab.click()
+  // A phone is narrower than 48rem; a window just resized to one takes a moment to swap the row for the tab.
+  const phone = (page.viewportSize()?.width ?? 1280) < 768
+  if (phone) await expect(tab).toBeVisible()
+  if (phone) await tab.click()
   else
     await page
       .getByRole("button", { name: "Files", exact: true })
