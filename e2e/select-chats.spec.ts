@@ -88,6 +88,12 @@ test("a row keeps its size when selecting starts, and takes quick taps", async (
   await signInAsDev(page)
   const drawer = await openDrawer(page)
   const title = "Seeded for an agent"
+  // Other specs in the same run add chats, which can push the seeded one behind "Show more".
+  await expect(
+    drawer.getByRole("link", { name: "Seeded pinned" })
+  ).toBeVisible()
+  const more = drawer.getByRole("button", { name: "Show more" })
+  if ((await more.count()) > 0) await more.click()
   const measure = (row: Locator) =>
     row.evaluate((el) => {
       const box = el.getBoundingClientRect()
