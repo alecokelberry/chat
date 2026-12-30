@@ -174,6 +174,9 @@ test.describe("on a phone", () => {
     await expect(
       drawer.getByRole("button", { name: "Chats", exact: true })
     ).toBeVisible()
+    await expect(
+      drawer.getByRole("button", { name: "Chats options" })
+    ).toBeVisible()
     for (const day of ["Today", "Yesterday", "Previous 7 days", "Older"])
       await expect(drawer.getByRole("heading", { name: day })).toHaveCount(0)
     await expect(
