@@ -575,6 +575,16 @@
     env(safe-area-inset-left);
 }
 
+/* The library's viewers as a sheet: the whole screen like Search's, but keeping the viewer's own safe-area padding, so its header clears the status bar. */
+@utility sheet-full {
+  --sheet-backdrop: transparent;
+  height: var(--available-height, 100dvh);
+  width: 100%;
+  border-width: 0;
+  border-radius: 0;
+  background: var(--color-background);
+}
+
 @utility sheet-fit {
   max-height: min(
     var(--available-height, 100dvh) - var(--sheet-gap, 0px),

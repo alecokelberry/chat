@@ -179,6 +179,32 @@ export function AttachmentsInput({
   )
 }
 
+let waiting = false
+
+/** On a touch screen, lets go of the text box once the file chooser closes (cancelled or chosen). iOS hands focus back to the box without raising the keyboard, which left the tab bar hidden and the composer two rows tall (#693). + keeps focus until its click, so the chooser still opens on one tap. */
+function blurWhenChooserCloses() {
+  if (waiting || !matchMedia("(pointer: coarse)").matches) return
+  waiting = true
+  const done = (event: Event) => {
+    if (
+      !(event.target instanceof HTMLInputElement) ||
+      event.target.type !== "file"
+    )
+      return
+    waiting = false
+    document.removeEventListener("cancel", done, true)
+    document.removeEventListener("change", done, true)
+    const field = document.activeElement
+    if (
+      field instanceof HTMLTextAreaElement ||
+      field instanceof HTMLInputElement
+    )
+      field.blur()
+  }
+  document.addEventListener("cancel", done, true)
+  document.addEventListener("change", done, true)
+}
+
 export function AttachButton({
   controller,
   className,
@@ -196,7 +222,10 @@ export function AttachButton({
             className={className}
             // Pressing + leaves focus in the text: blurring it drops the phone's one-row rest layout and + moves away before the click lands.
             onMouseDown={keepFocus}
-            onClick={() => controller.open()}
+            onClick={() => {
+              controller.open()
+              blurWhenChooserCloses()
+            }}
           />
         }
       >

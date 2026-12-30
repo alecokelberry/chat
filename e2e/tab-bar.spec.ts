@@ -234,6 +234,40 @@ test.describe("at 390", () => {
     await box.blur()
     await expect(bars).toBeVisible()
   })
+
+  // iOS gives focus back to the text box when the + chooser closes, without a keyboard: the bar stayed hidden and the composer two rows tall (#693). + still opens the chooser on one tap with the keyboard up.
+  test("the bar returns when the + chooser is dismissed", async ({ page }) => {
+    await signInAsDev(page)
+    await hydrated(page)
+    const bars = page.getByRole("tablist", { name: "Chat or Files" })
+    const box = page.getByRole("textbox", { name: "Message" })
+    await box.focus()
+    await expect(bars).toBeHidden()
+    const chooser = page.waitForEvent("filechooser")
+    await page.getByRole("button", { name: "Attach" }).tap()
+    await chooser
+    await box.focus()
+    await page
+      .locator("input[type=file]")
+      .dispatchEvent("cancel", {}, { timeout: 5000 })
+    await expect(box).not.toBeFocused()
+    await expect(bars).toBeVisible()
+  })
+
+  test("a photo opened from Files covers the whole screen", async ({
+    page,
+  }) => {
+    await signInAsDev(page, ownAccount())
+    await sendAFile(page)
+    await letGo(page)
+    await page.getByRole("tab", { name: "Files", exact: true }).tap()
+    const files = filesDialog(page)
+    await files.locator("img").first().tap()
+    const viewer = page.getByRole("dialog").and(page.locator("[data-viewer]"))
+    await expect(viewer).toBeVisible()
+    const box = await boxOf(viewer)
+    expect([box.x, box.y, box.width, box.height]).toEqual([0, 0, 390, 844])
+  })
 })
 
 test.describe("at 1440", () => {

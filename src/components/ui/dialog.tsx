@@ -1,5 +1,5 @@
 // Dialog: ui-sdk's dialog as a raised panel, a sheet from the bottom on a touch phone. It appears at once (keyboard actions never animate, DESIGN.md › Motion); only the scrim fades.
-// A phone sheet floats 8px inside the screen's edges (sheet-float) and moves only by ui-sdk's own translate; `edge` (the chat's image viewer) and `full` (the library's) stay edge to edge, so a photo's corners aren't cut, with the fill carried below (sheet-bleed).
+// A phone sheet floats 8px inside the screen's edges (sheet-float) and moves only by ui-sdk's own translate; `edge` (the chat's image viewer) stays edge to edge, so a photo's corners aren't cut, with the fill carried below (sheet-bleed); `full` (the library's viewers) is a whole screen like `screen`, but keeps its own safe-area padding.
 // `screen` makes the phone's sheet a whole screen instead (no handle, corners or dim, since no page shows behind it; Search): data-screen tells the status bar not to dim.
 import type * as React from "react"
 import { useShortcut } from "@ui-sdk/react/shortcuts"
@@ -55,17 +55,23 @@ function DialogOverlay({
   )
 }
 
-const sheetSize = (fit: boolean, screen: boolean) =>
+const sheetSize = (fit: boolean, screen: boolean, full: boolean) =>
   fit
     ? "data-[presentation=sheet]:sheet-fit"
     : screen
       ? "data-[presentation=sheet]:sheet-screen"
-      : "data-[presentation=sheet]:sheet-tall"
+      : full
+        ? "data-[presentation=sheet]:sheet-full"
+        : "data-[presentation=sheet]:sheet-tall"
+
+/** `data-screen` marks a whole-screen sheet, so the status bar keeps the page color under it. */
+const wholeScreen = (screen: boolean, full: boolean) =>
+  screen || full ? "" : undefined
 
 const sheetShape = (full: boolean, edge: boolean, screen: boolean) =>
-  screen
+  screen || full
     ? null
-    : full || edge
+    : edge
       ? "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:w-full data-[presentation=sheet]:rounded-t-overlay data-[presentation=sheet]:border-b-0 data-[presentation=sheet]:pt-2 data-[presentation=sheet]:sheet-bleed"
       : "data-[presentation=sheet]:sheet-handle data-[presentation=sheet]:sheet-float data-[presentation=sheet]:rounded-overlay data-[presentation=sheet]:pt-2 data-[presentation=sheet]:pb-safe"
 
@@ -95,13 +101,13 @@ function DialogContent({
             : "flex flex-col overflow-hidden border border-border-strong bg-popover text-popover-foreground outline-hidden",
           !full &&
             "data-[presentation=dialog]:fixed data-[presentation=dialog]:top-dialog-top data-[presentation=dialog]:dialog-inset data-[presentation=dialog]:mx-auto data-[presentation=dialog]:max-h-dialog-height data-[presentation=dialog]:max-w-dialog data-[presentation=dialog]:rounded-overlay data-[presentation=dialog]:shadow-dialog",
-          sheetSize(fit, screen),
+          sheetSize(fit, screen, full),
           wide &&
             "md:data-[presentation=dialog]:h-dialog-height md:data-[presentation=dialog]:max-w-dialog-wide",
           sheetShape(full, edge, screen),
           className
         )}
-        data-screen={screen ? "" : undefined}
+        data-screen={wholeScreen(screen, full)}
         {...props}
       >
         {children}
