@@ -94,9 +94,9 @@ export function ChatListProvider({
     const pending = timers.current
     return () => pending.forEach(clearTimeout)
   }, [])
-  // Deletes waiting on their toast. Closing or reloading the page ends
-  // the wait, so each is sent then, with keepalive so it outlives the page.
+  // Deletes waiting on their toast. The page closing or going to the background ends the wait, so each is sent then, with keepalive so it outlives the page, and their Undo toasts close (Undo would no longer work). iOS kills a backgrounded app without a pagehide, so visibilitychange to hidden is the signal there.
   const waitingDelete = useRef(new Set<string>())
+  const undoToasts = useRef(new Set<string>())
   useEffect(() => {
     const send = () => {
       for (const id of waitingDelete.current)
@@ -105,9 +105,18 @@ export function ChatListProvider({
           fetch: (input, init) => fetch(input, { ...init, keepalive: true }),
         }).catch(() => undefined)
       waitingDelete.current.clear()
+      for (const id of undoToasts.current) toast.dismiss(id)
+      undoToasts.current.clear()
+    }
+    const hide = () => {
+      if (document.visibilityState === "hidden") send()
     }
     addEventListener("pagehide", send)
-    return () => removeEventListener("pagehide", send)
+    document.addEventListener("visibilitychange", hide)
+    return () => {
+      removeEventListener("pagehide", send)
+      document.removeEventListener("visibilitychange", hide)
+    }
   }, [])
   const change = async (
     next: Patch,
@@ -156,36 +165,41 @@ export function ChatListProvider({
       void router.navigate({ to: "/" }).then(focusNewPage)
     let undone = false
     ids.forEach((id) => waitingDelete.current.add(id))
-    toast(ids.length === 1 ? "Chat deleted" : `Deleted ${ids.length} chats`, {
-      duration: UNDO_FOR,
-      action: {
-        label: "Undo",
-        onAction: () => {
-          undone = true
-          ids.forEach((id) => waitingDelete.current.delete(id))
-          hide(false)
+    const toastId = toast(
+      ids.length === 1 ? "Chat deleted" : `Deleted ${ids.length} chats`,
+      {
+        duration: UNDO_FOR,
+        action: {
+          label: "Undo",
+          onAction: () => {
+            undone = true
+            ids.forEach((id) => waitingDelete.current.delete(id))
+            hide(false)
+          },
         },
-      },
-      onDismiss: () => {
-        if (undone) return
-        const sending = ids.filter((id) => waitingDelete.current.delete(id))
-        if (sending.length === 0) return
-        void (async () => {
-          const results = await Promise.allSettled(
-            sending.map((id) => deleteChat({ data: { id } }))
-          )
-          const failed = results.filter(({ status }) => status === "rejected")
-          if (failed.length > 0)
-            toast.error(
-              failed.length === 1
-                ? "Couldn't delete the chat"
-                : `Couldn't delete ${failed.length} chats`
+        onDismiss: () => {
+          undoToasts.current.delete(toastId)
+          if (undone) return
+          const sending = ids.filter((id) => waitingDelete.current.delete(id))
+          if (sending.length === 0) return
+          void (async () => {
+            const results = await Promise.allSettled(
+              sending.map((id) => deleteChat({ data: { id } }))
             )
-          await router.invalidate()
-          hide(false)
-        })()
-      },
-    })
+            const failed = results.filter(({ status }) => status === "rejected")
+            if (failed.length > 0)
+              toast.error(
+                failed.length === 1
+                  ? "Couldn't delete the chat"
+                  : `Couldn't delete ${failed.length} chats`
+              )
+            await router.invalidate()
+            hide(false)
+          })()
+        },
+      }
+    )
+    undoToasts.current.add(toastId)
   }
   const actions: Omit<ChatList, "chats"> = {
     rename: (chat, title) => {

@@ -292,3 +292,35 @@ test("the Undo toast goes after 10 s and the chats are deleted", async ({
     )
   }).toPass()
 })
+
+// iOS kills a backgrounded app without a pagehide: only visibilitychange to hidden comes first, so that must send the deletes and close the Undo toast.
+test("going to the background sends the deletes and closes the Undo toast", async ({
+  page,
+}) => {
+  await twoChats(page)
+  const drawer = await startSelecting(page, TITLE)
+  const rows = drawer.getByRole("checkbox", { name: TITLE })
+  const before = await rows.count()
+  await rows.nth(1).click()
+  await drawer.getByRole("button", { name: "Delete" }).click()
+  await expect(page.getByText("Deleted 2 chats")).toBeVisible()
+  await page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", {
+      configurable: true,
+      get: () => "hidden",
+    })
+    document.dispatchEvent(new Event("visibilitychange"))
+  })
+  await expect(page.getByText("Deleted 2 chats")).toHaveCount(0)
+  await expect(async () => {
+    await page.reload()
+    const after = await openDrawer(page)
+    await expect(
+      after.getByRole("link", { name: "Seeded pinned" })
+    ).toBeVisible()
+    await expect(after.getByRole("link", { name: TITLE })).toHaveCount(
+      before - 2,
+      { timeout: 500 }
+    )
+  }).toPass()
+})
