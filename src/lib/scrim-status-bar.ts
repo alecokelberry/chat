@@ -26,11 +26,9 @@ function dimmedBackground(alpha: number) {
 
 const ENDING = "data-ending-style"
 
-/** The phone drawer's fill, once it is open and not on its way out. The bar is one color across the whole width, so under an open drawer it takes the drawer's fill (the drawer is most of the width), not the page's, or a strip of page color shows above the drawer. A full-screen sheet over the drawer hides it, and the bar keeps the page color. */
+/** The phone drawer's fill, once it is open and not on its way out. The bar is one color across the whole width, so under an open drawer it takes the drawer's fill (the drawer is most of the width), not the page's, or a strip of page color shows above the drawer. A full-screen sheet or viewer over the drawer hides it, and the bar keeps the page color. */
 function drawerFill() {
-  const screen = document.querySelector(
-    '[data-presentation="sheet"][data-screen]'
-  )
+  const screen = document.querySelector("[data-screen]")
   if (screen !== null && !screen.hasAttribute(ENDING)) return undefined
   const open = [
     ...document.querySelectorAll<HTMLElement>(":popover-open"),
@@ -51,10 +49,8 @@ const leaving = (el: HTMLElement) =>
 
 /** The share of the page the scrims dim: each dimming popover (a backdrop of its own, or a ::backdrop) adds its layer, so a sheet over the drawer dims twice. One that has begun to close no longer counts. */
 function scrimAlpha() {
-  // A full-screen sheet (Search) hides the page and every scrim under it, and the bar keeps the page color the whole time it is open, even under its own menus, which render inside it. Its own ending style (not a menu's, which its viewport would also show) means it is closing.
-  const screen = document.querySelector(
-    '[data-presentation="sheet"][data-screen]'
-  )
+  // A full-screen sheet (Search) or viewer (the library's, a plain dialog) hides the page and every scrim under it, and the bar keeps the page color the whole time it is open, even under its own menus, which render inside it. Its own ending style (not a menu's, which its viewport would also show) means it is closing.
+  const screen = document.querySelector("[data-screen]")
   if (screen !== null && !screen.hasAttribute(ENDING)) return 0
   const layer = resolved("--overlay").a
   let clear = 1
