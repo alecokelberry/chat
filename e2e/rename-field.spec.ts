@@ -89,4 +89,16 @@ test("renaming a low row with the keyboard up keeps it and its ✕ ✓ reachable
       })
       .toBe(true)
   }
+  // Clear of the list's bottom fade (3.5rem), so the text isn't faded, and ✕ and ✓ have room for a 40px touch area each.
+  await expect
+    .poll(
+      async () =>
+        ((await field.boundingBox())?.y ?? 0) +
+        (await field.evaluate((el) => el.getBoundingClientRect().height))
+    )
+    .toBeLessThanOrEqual(keyboard - 56)
+  const [cancel, save] = await Promise.all(
+    buttons.map((button) => button.boundingBox())
+  )
+  expect((save?.x ?? 0) - (cancel?.x ?? 0)).toBeGreaterThanOrEqual(40)
 })
